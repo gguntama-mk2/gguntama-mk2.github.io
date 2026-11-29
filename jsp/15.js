@@ -387,6 +387,11 @@ input[type="checkbox"] { border-radius: 8px; }
   .uichk { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; font-size: .8125rem; line-height: 1.6; color: var(--text); cursor: pointer; }
   .uichk input { flex: none; margin-top: .3em; }
   dialog.catdlg { width: min(640px, 94vw); max-height: 92vh; overflow: auto; }
+/* UI_Standard01 工程2：書き出し／分類の「閉じる」を右上へ（標準の閉じるボタンと同じ形。閉じる処理は今までの id のまま） */
+#cb-ioClose, #cb-catClose { position: absolute; top: 12px; right: 12px; margin: 0 !important; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid var(--pop-edge, var(--line)); border-radius: 50%; background: var(--panel); color: var(--text); font-size: 1.125rem; line-height: 1; cursor: pointer; }
+#cb-ioClose:hover, #cb-catClose:hover { background: var(--head); }
+#cb-ioClose:focus-visible, #cb-catClose:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iodlg h2, .catdlg h2 { padding-right: 56px; }
   .catscope { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
   .catnote { margin: 0 0 10px; font-size: .75rem; line-height: 1.7; color: var(--sub); }
   .catnew { display: flex; gap: 6px; align-items: center; margin: 0 0 10px; }
@@ -505,7 +510,7 @@ input[type="checkbox"] { border-radius: 8px; }
   <div class="row">
     <button type="button" class="primary" id="cb-ioExport">書き出す（コピー）</button>
     <button type="button" id="cb-ioImport">読み込む</button>
-    <button type="button" id="cb-ioClose" style="margin-left:auto">閉じる</button>
+    <button type="button" id="cb-ioClose" aria-label="閉じる" title="閉じる">✕</button>
   </div>
   <div class="msg" id="cb-ioMsg" role="status"></div>
   <section class="stbox" aria-labelledby="cb-stTitle">
@@ -562,7 +567,7 @@ input[type="checkbox"] { border-radius: 8px; }
     <button type="button" class="btn danger" id="cb-catSelDel" disabled>削除</button>
   </div>
   <div class="msg" id="cb-catMsg" role="status"></div>
-  <div class="row"><button type="button" id="cb-catUndo" hidden>直前の操作を元に戻す</button><button type="button" id="cb-catClose" style="margin-left:auto">閉じる</button></div>
+  <div class="row"><button type="button" id="cb-catUndo" hidden>直前の操作を元に戻す</button><button type="button" id="cb-catClose" aria-label="閉じる" title="閉じる">✕</button></div>
 </dialog>
 
 <dialog class="cfdlg grdlg" id="cb-grDlg" aria-labelledby="cb-grTitle">
