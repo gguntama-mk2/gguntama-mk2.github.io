@@ -277,7 +277,7 @@
     const id=rowId(scope,row),rev=getReview(scope,id),backdrop=node("div","pt-cloud-overlay");
     const card=node("section","pt-cloud-dialog");card.setAttribute("role","dialog");card.setAttribute("aria-modal","true");
     card.setAttribute("aria-label","ID "+id+" の詳細");
-    const top=node("div","pt-cloud-dialog-head"),close=el("button","閉じる ×","btn");
+    const top=node("div","pt-cloud-dialog-head"),close=el("button","閉じる","btn pt-close-x");
     close.type="button";close.addEventListener("click",()=>hideDetail());
     top.append(el("h3","Requirements ID "+id),close);
     const desc=note(scope==="cross"?"全キャラクター構造解析の候補（キャラクター同定は未検証）":"ブライアンの未解明ID候補（関連技名は現レポートに未収録）");

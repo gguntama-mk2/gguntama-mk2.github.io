@@ -92,7 +92,7 @@
   function renderBulk() {
     var keys = Object.keys(checked), n = keys.length;
     ui.editor.replaceChildren(); ui.editor.dataset.open = "1"; if (ui.backdrop) ui.backdrop.hidden = false;
-    var closeBtn = make("button", "× 閉じる", "btn pt-mi-close"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { delete ui.editor.dataset.open; if (ui.backdrop) ui.backdrop.hidden = true; });
+    var closeBtn = make("button", "閉じる", "btn pt-mi-close pt-close-x"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { delete ui.editor.dataset.open; if (ui.backdrop) ui.backdrop.hidden = true; });
     ui.editor.appendChild(closeBtn);
     ui.editor.appendChild(make("h3", "まとめて設定：" + n + "件を選択中"));
     var save = make("button", n + "件に保存"); save.type = "button"; save.className = "btn primary";
@@ -214,7 +214,7 @@
     renderList();                                                  // 選んだ行に印を付ける（ページの位置は動かさない）
     var e = effective(c.id, mv, k), have = { c: {}, g: {}, a: {} }; ["c", "g", "a"].forEach(function (z) { e.place[z].forEach(function (id) { have[z][id] = 1; }); });
     ui.editor.replaceChildren(); ui.editor.dataset.open = "1"; if (ui.backdrop) ui.backdrop.hidden = false;
-    var closeBtn = make("button", "× 閉じる", "btn pt-mi-close"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { closeEditor(); renderList(); });
+    var closeBtn = make("button", "閉じる", "btn pt-mi-close pt-close-x"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { closeEditor(); renderList(); });
     ui.editor.appendChild(closeBtn);
     ui.editor.appendChild(make("h3", c.name + "　" + k + " · " + mv.name));
     var save = make("button", "この内容で保存"); save.type = "button"; save.className = "btn primary";
