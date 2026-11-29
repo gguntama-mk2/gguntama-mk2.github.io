@@ -140,3 +140,44 @@
   // Shadow DOM モジュールは後から作られるため、少し遅れてもう一度つなぐ
   [800, 2500, 6000].forEach(t => setTimeout(watch, t));
 })();
+
+// UI_Final01：保存に失敗したときの共通通知（PTUINotice）。技チェックシート・コンボ集・確定反撃表で共通。
+// 成功時は何も出さない（今までどおり）。エラーは自動で消さず、押すと閉じる。
+(() => {
+  'use strict';
+  let state = null;
+  let box = null;
+
+  function paint(channel, view) {
+    if (view.kind === 'idle') {
+      box?.remove();
+      box = null;
+      return;
+    }
+    if (!box) {
+      box = document.createElement('button');
+      box.type = 'button';
+      box.id = 'ptSaveNotice';
+      box.className = 'pt-ui-toast pt-ui-notice';
+      box.setAttribute('role', 'alert');
+      box.style.pointerEvents = 'auto';
+      box.style.cursor = 'pointer';
+      box.addEventListener('click', () => state.clear(channel));
+      document.body.appendChild(box);
+    }
+    box.dataset.kind = view.kind;
+    box.textContent = view.message;
+  }
+
+  window.PTUISave = Object.freeze({
+    fail() {
+      const notice = window.PTUIExtra?.notice;
+      if (!notice || !document.body) return;
+      state ||= notice.createNoticeState(
+        paint, (f, ms) => setTimeout(f, ms), t => clearTimeout(t));
+      const token = state.begin('save', '保存中');
+      state.set('save', token, 'error',
+        '保存できませんでした。ブラウザの保存設定や空き容量を確認してください（押すと閉じます）');
+    }
+  });
+})();
