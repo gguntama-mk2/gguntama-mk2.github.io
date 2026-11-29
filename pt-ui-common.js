@@ -13,7 +13,13 @@
   if (!links) return;
 
   // プレイヤーの直前にVS戦績を追加
-  let stats = links.querySelector('[data-pt-stats]');
+  const nativeStats = links.querySelector('[data-go="stats"]');
+  let stats = nativeStats || links.querySelector('[data-pt-stats]');
+  if (nativeStats) {
+    links.querySelectorAll('[data-pt-stats]').forEach(b => {
+      if (b !== nativeStats) b.remove();
+    });
+  }
 
   if (!stats) {
     stats = document.createElement('button');
@@ -28,7 +34,8 @@
     links.insertBefore(stats, players);
   }
 
-  stats.addEventListener('click', () => {
+  // Native navigation already handles data-go=stats on PC/SP.
+  if (!nativeStats) stats.addEventListener('click', () => {
     window.MN?.close();
     if (!isStats) {
       location.href = 'match-stats.html?from=' + version;
