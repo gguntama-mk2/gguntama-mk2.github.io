@@ -95,3 +95,13 @@
 /* UI_Standard02：キャラクター選択の検索結果件数（パソコン版の選択画面・スマホ版の選択画面・管理者ページで共通） */
 .chd-count{margin:6px 4px 0;font-size:.75rem;line-height:1.4;color:var(--sub,#9a9dc0)}
 .chd-drawer .chd-count{margin:8px 20px 4px}
+
+/* UI_Final02：PCの上部ナビ「プライバシーポリシー」が枠からはみ出さないようにする（文字を枠に収める） */
+.titlebar > .pagenav [data-go="privacy"] .lf {
+  font-size: .86em;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.titlebar > .pagenav [data-go="privacy"] {
+  padding-inline: 8px;
+}
