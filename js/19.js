@@ -65,6 +65,7 @@ const CSS=`
   .bar .nav { display: flex; gap: 6px; }
   .bb { pointer-events: auto; min-width: 40px; height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, .68); color: #fff; font-size: .875rem; font-weight: 800; cursor: pointer; }
   .bb:hover { background: rgba(0, 0, 0, .85); }
+  @media (pointer:coarse) { #sg-dlg .bar .bb { min-width:44px; min-height:44px; } }
   .det { padding: 14px 16px 18px; }
   .det h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
   .det .ja2 { margin: 2px 0 0; color: var(--sub); font-size: .8125rem; }
@@ -273,6 +274,15 @@ const bin=atob(m[2]),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)
 window.open(blobUrls[s.id],"_blank","noopener");}catch(_){}}
 const step=d=>{const n=STAGES.length;openDetail((openIdx+d+n)%n);};$("q").addEventListener("input",e=>{st.q=e.target.value;render();});root.addEventListener("click",e=>{const t=e.target.closest?e.target.closest("button, .ov"):null;if(!t)return;if(t.dataset&&t.dataset.f){st.f=t.dataset.f;render();}
 else if(t.classList.contains("card"))openDetail(+t.dataset.i,t);else if(t.hasAttribute("data-full"))openFull(openIdx);else if(t.hasAttribute("data-close"))closeDetail();else if(t.dataset&&t.dataset.nav)step(+t.dataset.nav);else if(t.hasAttribute("data-reset")){st.q="";st.f="all";$("q").value="";render();}
-else if(t.id==="sg-ov"&&e.target===t)closeDetail();});root.addEventListener("error",e=>{const im=e.target;if(im&&im.tagName==="IMG"){im.style.display="none";const a=im.closest?im.closest("a, .full"):null;if(a){a.removeAttribute("href");a.removeAttribute("data-full");const h=a.querySelector(".hint");if(h)h.style.display="none";}}},true);document.addEventListener("keydown",e=>{if(openIdx<0)return;if(e.key==="Escape"){e.preventDefault();closeDetail();}
+else if(t.id==="sg-ov"&&e.target===t)closeDetail();});root.addEventListener("error",e=>{const im=e.target;if(im&&im.tagName==="IMG"){im.style.display="none";const a=im.closest?im.closest("a, .full"):null;if(a){a.removeAttribute("href");a.removeAttribute("data-full");const h=a.querySelector(".hint");if(h)h.style.display="none";}}},true);/* UI_Operation01: keep keyboard focus inside the open stage detail. */
+document.addEventListener("keydown",e=>{if(openIdx<0||$("ov").hidden||e.defaultPrevented||e.isComposing||e.keyCode===229)return;
+if(e.key==="Tab"){
+  const items=Array.from($("dlg").querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]')).filter(x=>x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[hidden],[inert]'));
+  const active=root.activeElement,first=items[0],last=items[items.length-1];
+  if(!first){e.preventDefault();return;}
+  if(!items.includes(active)||(e.shiftKey?active===first:active===last)){e.preventDefault();(e.shiftKey?last:first).focus({preventScroll:true});}return;
+}
+if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+if(e.key==="Escape"){e.preventDefault();closeDetail();}
 else if(e.key==="ArrowLeft"){e.preventDefault();step(-1);}
 else if(e.key==="ArrowRight"){e.preventDefault();step(1);}});window.SG={show(){shown=true;render();},hide(){shown=false;closeDetail();},count:()=>STAGES.length,stages:()=>STAGES};render();})();
