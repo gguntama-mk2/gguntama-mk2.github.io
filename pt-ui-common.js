@@ -203,3 +203,23 @@
     fit();
   });
 })();
+
+// Close_UI02：コンボ集・VS・ステージは Shadow DOM の中なので、閉じるボタンの見た目をここから入れる（画像は共通CSSの変数を使う）。
+(() => {
+  'use strict';
+  const CSS = '@media not (forced-colors: active){:is(button#cb-ioClose,button#cb-catClose,button.vlb-x,button.vs-side-close){background:transparent var(--pt-close-art) center/contain no-repeat!important;border-color:transparent!important;border-radius:0!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important}:is(button#cb-ioClose,button#cb-catClose,button.vlb-x,button.vs-side-close):hover{filter:brightness(1.2)}:is(button#cb-ioClose,button#cb-catClose,button.vlb-x,button.vs-side-close):active{filter:brightness(.88)}:is(button#cb-ioClose,button#cb-catClose,button.vlb-x,button.vs-side-close):focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:2px}}button.pt-close-x::before{content:"";display:inline-block;width:20px;height:20px;margin-right:6px;vertical-align:-5px;background:var(--pt-close-art) center/contain no-repeat}';
+  function apply() {
+    for (const id of ['cbHost', 'vsHost', 'sgHost']) {
+      const sr = document.getElementById(id)?.shadowRoot;
+      if (!sr || sr.querySelector('style[data-pt-close]')) continue;
+      const style = document.createElement('style');
+      style.dataset.ptClose = '';
+      style.textContent = CSS;
+      sr.appendChild(style);
+    }
+  }
+  // あとから読み込まれる画面は、そのスクリプトの読み込み完了時に反映する
+  document.addEventListener('load', e => { if (e.target?.tagName === 'SCRIPT') apply(); }, true);
+  window.addEventListener('pageshow', apply);
+  apply();
+})();

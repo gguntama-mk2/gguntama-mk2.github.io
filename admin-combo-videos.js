@@ -132,7 +132,7 @@
     renderList();
     var ch = chars.find(function (x) { return x.id === cid; }), reg = regOf(cid, c.k), own = ytParse(c.yt);
     ui.editor.replaceChildren(); ui.editor.dataset.open = "1"; ui.backdrop.hidden = false;
-    var closeBtn = make("button", "× 閉じる", "btn pt-cv-close"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { closeEditor(); renderList(); });
+    var closeBtn = make("button", "閉じる", "btn pt-cv-close pt-close-x"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { closeEditor(); renderList(); });
     ui.editor.appendChild(closeBtn);
     ui.editor.appendChild(make("h3", (ch ? ch.name : cid) + "　#" + c.k + " · " + label(c)));
     if (c.c) ui.editor.appendChild(make("p", c.c, "pt-cv-cmd"));
