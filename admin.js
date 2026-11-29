@@ -1070,7 +1070,7 @@
       h("div", { class: "row pt-ord-tools" }, search, undoBtn, baseBtn),
       h("div", { class: "row pt-ord-tools" }, renumBtn, h("span", { class: "muted pt-ord-note", text: "番号がぐちゃぐちゃになったとき用。公開中の技の番号が変わると、訪問者の端末のチェック等がずれます（実行前に確認が出ます）。" })),
       meta, list,
-      h("div", { class: "row mact" }, h("button", { type: "button", class: "btn primary", id: "ptOrdClose", text: "閉じる", onclick: close })));
+      h("div", { class: "row mact" }, h("button", { type: "button", class: "btn primary pt-close-pin", id: "ptOrdClose", text: "閉じる", onclick: close })));
     back.appendChild(panel); back.addEventListener("mousedown", function (ev) { if (ev.target === back) close(); });
     document.body.appendChild(back); draw();
     var sr = list.querySelector(".sel"); if (sr) sr.scrollIntoView({ block: "center" });
@@ -1603,7 +1603,7 @@
       var d = await api("/api/v1/admin/users/" + encodeURIComponent(pid) + "/detail");
       renderUserDetail(dlg, d);
     } catch (e) {
-      dlg.replaceChildren(h("p", { class: "err", text: "取得できませんでした：" + e.message }), h("button", { type: "button", class: "btn", text: "閉じる", onclick: function () { dlg.close(); } }));
+      dlg.replaceChildren(h("p", { class: "err", text: "取得できませんでした：" + e.message }), h("button", { type: "button", class: "btn pt-close-pin", "aria-label": "閉じる", text: "閉じる", onclick: function () { dlg.close(); } }));
     }
   }
   function renderUserDetail(dlg, d) {
@@ -1636,7 +1636,7 @@
       h("h4", { text: "管理者メモ" }), ta,
       h("label", { class: "pt-note-contact", for: "ptNoteContact" }, cb, " 連絡が必要"),
       d.note_updated_at ? h("p", { class: "muted", text: "最終更新：" + fmtAt(d.note_updated_at) }) : null,
-      h("div", { class: "row" }, save, h("button", { type: "button", class: "btn", text: "閉じる", onclick: function () { dlg.close(); } })), msg);
+      h("div", { class: "row" }, save, h("button", { type: "button", class: "btn pt-close-pin", "aria-label": "閉じる", text: "閉じる", onclick: function () { dlg.close(); } })), msg);
   }
   function setUsersStatus(s) { S.usersStatus = s; S.usersOffset = 0; loadUsers(undefined, true); }
   function toggleUsersSort(col) {
