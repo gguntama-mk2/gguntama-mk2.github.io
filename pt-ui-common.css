@@ -382,3 +382,29 @@ html body #menuSheet.sheet .menulist > :is(button#howBtn,button#rvClear):not(:di
     box-shadow: 0 8px 24px #0008,inset 0 0 0 1px #a7aab0;
   }
 }
+
+/* CharPanel01: PC character drawer only; preserve native scrolling and full portrait. */
+html body #chdDrawer {
+  bottom: auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100%;
+  overflow: hidden;
+}
+html body #chdDrawer #chdCount { flex: 0 0 auto; }
+html body #chdDrawer #chdGrid {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  grid-auto-rows: max-content;
+}
+html body #chdDrawer #chdGrid > button.panel > .pimg {
+  width: 100%;
+  flex: 0 0 auto;
+}
+html body #chdDrawer #chdGrid > button.panel > .pname {
+  position: static;
+  flex: 0 0 auto;
+  padding: 2px 1px;
+}
