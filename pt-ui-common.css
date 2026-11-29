@@ -91,3 +91,7 @@
     gap: 8px;
   }
 }
+
+/* UI_Standard02：キャラクター選択の検索結果件数（パソコン版の選択画面・スマホ版の選択画面・管理者ページで共通） */
+.chd-count{margin:6px 4px 0;font-size:.75rem;line-height:1.4;color:var(--sub,#9a9dc0)}
+.chd-drawer .chd-count{margin:8px 20px 4px}

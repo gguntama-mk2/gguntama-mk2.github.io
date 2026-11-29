@@ -38,6 +38,11 @@
   #chars { display:flex; flex-wrap:wrap; gap:6px; }
   #chars button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:4px 9px; cursor:pointer; font:inherit; display:flex; gap:6px; align-items:center; }
   #chars button[aria-pressed="true"] { border-color:var(--accent); outline:1px solid var(--accent); }
+  #chars button[hidden] { display:none; }
+  /* UI_Standard02：キャラクター検索（共通部品）。幅のせまい画面では、一覧ごと隠れる（そこは選択メニュー） */
+  #secSheet .pt-sheet-char-search { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  #secSheet .pt-sheet-char-q { flex:1 1 220px; max-width:360px; min-width:0; }
+  .chd-count { font-size:12px; color:var(--sub); }
   .pt-pk-field { display:flex; gap:6px; align-items:stretch; min-width:0; } .pt-pk-field input { flex:1 1 auto; min-width:0; } .pt-pk-btn { flex:0 0 auto; white-space:nowrap; font-size:12px; padding:4px 10px; }
   .pt-pk-back { position:fixed; inset:0; z-index:80; } .pt-pk-back.sheet { background:rgba(5,6,12,.55); }
   .pt-pk { position:fixed; display:flex; flex-direction:column; background:var(--panel); color:var(--text); border:1px solid var(--accent); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.5); overflow:hidden; }
@@ -279,7 +284,7 @@
   #secCloud h2, #secCloud h3, #secMedia h2 { overflow-wrap:anywhere; }
   @media (max-width:800px) {
     #secSheet .pt-sheet-character-panel { padding:12px; }
-    #secSheet .pt-sheet-char-caption, #secSheet #chars { display:none; }
+    #secSheet .pt-sheet-char-caption, #secSheet #chars, #secSheet .pt-sheet-char-search { display:none; }
     #secSheet .pt-sheet-mobile-picker { display:grid; gap:6px; }
     #secSheet .pt-sheet-mobile-picker label { font-size:13px; color:var(--sub); font-weight:600; }
     #secSheet .pt-sheet-mobile-picker select { display:block; width:100%; min-width:0; min-height:46px; padding:9px 12px; font-size:16px; }
@@ -563,6 +568,7 @@
 <script src="net-http-store.js?v=current-net03" defer></script>
 <script src="net-admin-punish.js?v=net-slotdelete01" defer></script>
 <script src="net-host.js?v=current-net03" defer></script>
+<script src="pt-ui-characters.js" defer></script>
 <script src="admin.js?v=admin-harden01" defer></script>
 <script src="admin-move-media.js?v=admin-harden01" defer></script>
 <script src="admin-move-icons.js?v=admin-harden01" defer></script>

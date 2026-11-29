@@ -246,6 +246,8 @@
   function buildSheetSkeleton() {
     D.banner = h("div", { id: "banner" });
     D.chars = h("div", { id: "chars" });
+    D.charQ = h("input", { type: "search", id: "ptSheetCharSearch", class: "pt-sheet-char-q", "aria-label": "キャラクターを検索", placeholder: "キャラ名で検索（日本語・英語）", autocomplete: "off", spellcheck: "false", oninput: function () { applyCharFilter(); } });
+    D.charCount = h("span", { class: "chd-count", role: "status", "aria-live": "polite" });
     D.tool = h("div", { class: "card pt-sheet-toolbar", id: "tool" });
     D.diff = h("div", { class: "card", id: "diffBox", hidden: true });
     D.editor = h("div", { class: "editor card", id: "editor" });
@@ -264,7 +266,7 @@
     } });
     sec.sheet.replaceChildren(D.banner, h("div", { class: "card pt-sheet-character-panel" },
       h("div", { class: "pt-sheet-mobile-picker" }, h("label", { for: "ptSheetCharPicker", text: "編集するキャラクター" }), D.charPicker),
-      h("div", { class: "pt-sheet-char-caption", text: "キャラクターを選ぶ" }), D.chars),
+      h("div", { class: "pt-sheet-char-caption", text: "キャラクターを選ぶ" }), h("div", { class: "pt-sheet-char-search" }, D.charQ, D.charCount), D.chars),
       D.tool, D.diff, D.editor, D.hist, D.pvBox);
     D.chars.textContent = "元データ（サイトの技表）を読み込んでいます…（数十秒かかることがあります）";
     // Start immediately; do not depend on the iframe load event (images/optional assets may delay it).
@@ -455,7 +457,18 @@
       if (o && o.base_status === "changed") stale = h("span", { class: "badge stale", title: "サイトの元データが、この編集のもとにした版から更新されています。最新の元データで編集し直してください", text: "元データ更新あり" });
       else if (o && o.public_live === false) stale = h("span", { class: "badge stale", text: "公開中の上書きは一時停止" });
       D.chars.appendChild(h("button", { type: "button", "data-char": c.id, "aria-pressed": String(!!S.cur && S.cur.id === c.id), onclick: function () { guardThen(function () { openChar(c.id); }); } }, c.name + "（" + c.en + "）", " ", h("span", { class: "pt-cc", "data-char": c.id, text: moveCount(c) + "技" }), badge, stale));
+    });    applyCharFilter();
+  }
+  // キャラクター検索（共通部品 pt-ui-characters.js：日本語・英語、全角半角、大文字小文字、ひらがなカタカナを区別せず探す）。見えるボタンを隠すだけで、キャラのID・順番・編集状態は変えない
+  function applyCharFilter() {
+    if (!D.chars || !D.charQ || !D.charCount) return;
+    var chars = S.chars || [], L = window.PTUICharacters, raw = D.charQ.value, shown = 0;
+    chars.forEach(function (c) {
+      var b = D.chars.querySelector('button[data-char="' + c.id + '"]'); if (!b) return;
+      var ok = L && typeof L.matches === "function" ? L.matches({ id: c.id, en: c.en, jp: c.name }, raw) : true;
+      b.hidden = !ok; if (ok) shown++;
     });
+    D.charCount.textContent = chars.length ? (raw.trim() ? shown + "件 / 全" + chars.length + "件" : "全" + chars.length + "件") : "";
   }
   function guardThen(fn) {
     if (S._sheetPending) return;
