@@ -614,3 +614,16 @@ html body #ptInfoDrawer .ichip {overflow-wrap:anywhere;}
 html body :is(#ptInfoLaunch,#ptInfoScrim,#ptInfoDrawer,#ptInfoDrawer #jumpNav)[hidden] {display:none!important;}
 html.pt-info-on body #ptInfoLaunch {visibility:hidden;}
 html.pt-info-on body #mnTab {z-index:96;}
+
+/* InfoDrawer02: reserve the right-side tab gutter on the PC move sheet. */
+html body #viewSheet {
+  width: min(1774px, calc(100% - 64px));
+  margin-left: 20px;
+  margin-right: auto;
+}
+@media (min-width:700px) and (max-width:1167px) {
+  html body #viewSheet { width: calc(100% - 44px); margin-left: 0; }
+}
+@media (max-width:699px) {
+  html body #viewSheet { width: calc(100% - 64px); margin-left: 24px; }
+}
