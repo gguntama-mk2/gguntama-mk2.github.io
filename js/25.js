@@ -6,6 +6,13 @@ const root=host.attachShadow({mode:"open"});const ICON={discord:"a/1a92950b667b.
 .hd .brand{display:flex;align-items:center;gap:11px;min-width:0}.ptmark{width:42px;height:42px;flex:none;border-radius:10px;border:1px solid var(--line);display:block}.bi{width:22px;height:22px;object-fit:contain;flex:none;display:block;margin-right:9px}.bi.yt{width:30px;height:21px;margin-right:8px}.mini .bi{width:18px;height:18px;margin-right:6px}.mini .bi.yt{width:24px;height:17px}.ico img{width:28px;height:28px;object-fit:contain;display:block}.ico img.yt{width:32px;height:22px}
 .delbox .dellab{display:block;margin-top:10px}.delbox input{width:100%;margin:6px 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2,rgba(0,0,0,.25));color:inherit}.delrow{display:flex;gap:8px;flex-wrap:wrap}.tidrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.tidrow input{flex:1 1 13rem;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2,rgba(0,0,0,.25));color:inherit;letter-spacing:.04em}.tidlab{display:block;margin-top:12px;font-size:.75rem;font-weight:700}.tidhint{margin:10px 0 0}.tidbox{margin-top:12px}.btn:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.btn{transition:none!important;transform:none!important}}
+
+/* UI_Quality01: login layout resilience at enlarged text sizes. */
+@media (min-width:761px) {
+  .grid { grid-template-columns:minmax(0,1.15fr) minmax(min(18rem,40%),.75fr); }
+  .hd { flex-wrap:wrap; }
+  .hd .brand > div { min-width:0; overflow-wrap:anywhere; }
+}
 `;root.innerHTML=`<style>${CSS}</style><div class="wrap">
     <div class="grid">
       <div>
