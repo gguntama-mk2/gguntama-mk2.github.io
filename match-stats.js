@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const C=window.PTChars;
 const page=new URLSearchParams(location.search).get('from')==='sp'?'sp':'pc';
 $('back').href=page+'.html#vs';
-document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-go]');if(b)location.href=page+'.html#'+b.dataset.go});
+document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-go], .mn-links [data-go]');if(b&&b.dataset.go!=='stats')location.href=page+'.html#'+b.dataset.go});
 for(const provider of ['google','discord']){
  const url=new URL('/auth/'+provider+'/start',api);url.searchParams.set('mode','login');url.searchParams.set('return_to',location.origin+location.pathname+'?from='+page);$(provider).href=url.href;
 }
