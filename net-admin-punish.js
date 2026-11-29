@@ -637,7 +637,7 @@
     ui.undo=h("button",{type:"button","data-act":"undo",disabled:true,text:"元に戻す",onclick:function(){applyHistory(true);}});
     ui.redo=h("button",{type:"button","data-act":"redo",disabled:true,text:"やり直す",onclick:function(){applyHistory(false);}});
     ui.pubBtn = h("button", { type: "button", "data-act": "publish", text: "公開", onclick: doPublish }); ui.unpubBtn = h("button", { type: "button", "data-act": "reset", text: "公開を解除", onclick: doReset });
-    ui.save = h("button", { type: "button", text: "下書き保存", onclick: doSave }); ui.confirm = h("button", { type: "button", text: "結果を確認", hidden: true, onclick: doConfirm });
+    ui.save = h("button", { type: "button", "data-pt-action": "save", text: "下書き保存", onclick: doSave }); ui.confirm = h("button", { type: "button", text: "結果を確認", hidden: true, onclick: doConfirm });
     ui.bar = h("div", { class: "pn-bar" }, ui.undo,ui.redo,ui.save, h("button", { type: "button", text: "プレビュー", onclick: doPreview }), h("button", { type: "button", text: "差分確認", onclick: doDiff }), h("button", { type: "button", text: "履歴", onclick: doHistory }), h("button", { type: "button", "data-act": "attest-all", text: "登録技を一括確認", onclick: doAttestAll }), ui.pubBtn, ui.unpubBtn, ui.confirm, ui.dirty);
     el.replaceChildren(h("div", { class: "pn-wrap" },h("div",{class:"pn-char-toolbar"},ui.charSearch,ui.charCount),ui.list,
       h("div", { class: "pn-body" }, ui.title, ui.note, ui.transfer, ui.recovery, ui.bar, ui.errs, ui.main, ui.pv)));

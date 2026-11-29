@@ -121,7 +121,7 @@
     file=make("input");file.type="file";file.accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm";file.required=true;
     hit=make("input");hit.type="number";hit.min="0";hit.max="30";hit.step="0.01";hit.value="0.95";hit.required=true;
     form.append(field("キャラクター",character),field("技",move),field("MP4 / MOV / WebM",file),field("サムネイル時刻（秒）",hit));
-    uploadButton=make("button","アップロードして下書き保存");uploadButton.type="submit";uploadButton.className="btn primary";
+    uploadButton=make("button","アップロードして下書き保存");uploadButton.type="submit";uploadButton.className="btn primary";uploadButton.dataset.ptAction="save";
     form.appendChild(uploadButton);form.addEventListener("submit",submit);
     notice=make("p","動画を選択してください。");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
     panel.append(form,notice);host.appendChild(panel);

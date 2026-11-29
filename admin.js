@@ -597,7 +597,7 @@
     if (!d.onlyL.length && !d.onlyR.length && !d.changed.length && !d.reordered) parts.push(h("div", { class: "muted", text: "違いはありません。" }));
     if (d.onlyL.length) {
       parts.push(sect(rn + "に無い技（" + ln + "だけにある）", d.onlyL.length));
-      d.onlyL.forEach(function (m) { parts.push(mv(m, after ? h("button", { type: "button", class: "btn", "data-take": m.k, text: "取り込む（追加）", onclick: function () { c.moves.push(clone(m)); afterTake(); } }) : null)); });
+      d.onlyL.forEach(function (m) { parts.push(mv(m, after ? h("button", { type: "button", class: "btn", "data-take": m.k, "data-pt-action": "add", text: "取り込む（追加）", onclick: function () { c.moves.push(clone(m)); afterTake(); } }) : null)); });
     }
     if (d.onlyR.length) {
       parts.push(sect(ln + "に無い技（" + rn + "だけにある）", d.onlyR.length));
@@ -898,7 +898,7 @@
       h("div", { class: "pt-sheet-mobile-picker" },
         h("label", { for: "ptSheetMovePicker", text: "編集する技" }), picker),
       h("div", { class: "row pt-sheet-list-actions" },
-        h("button", { type: "button", class: "btn", text: "＋技を追加", onclick: addMove }),
+        h("button", { type: "button", class: "btn", "data-pt-action": "add", "data-pt-plus": "1", text: "＋技を追加", onclick: addMove }),
         h("button", { type: "button", class: "btn", id: "ptSheetOrderBtn", text: "並び順を変更", title: "技の並び順を入れ替える専用画面を開きます", onclick: openOrder }),
         missingBase().length ? h("select", { "aria-label": "元データから技を復元", onchange: function (ev) { restoreBase(+ev.target.value); } },
           h("option", { value: "", text: "元データから復元…" }),
@@ -1626,7 +1626,7 @@
     var ta = h("textarea", { rows: "4", maxlength: "1000", "aria-label": "管理者メモ", placeholder: "運営用のメモ（本人には見えません・1000文字まで）" }); ta.value = d.note || "";
     var cb = h("input", { type: "checkbox", id: "ptNoteContact" }); cb.checked = !!d.contact_needed;
     var msg = h("p", { class: "muted", role: "status" });
-    var save = h("button", { type: "button", class: "btn", text: "メモを保存", onclick: async function () {
+    var save = h("button", { type: "button", class: "btn", "data-pt-action": "save", text: "メモを保存", onclick: async function () {
       save.disabled = true; msg.textContent = "保存中…";
       try { await api("/api/v1/admin/users/" + encodeURIComponent(d.project_t_id) + "/note", { method: "PUT", body: { note: ta.value, contact_needed: cb.checked } });
         msg.textContent = "保存しました。"; loadUsers(undefined, true); }

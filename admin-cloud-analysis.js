@@ -291,7 +291,7 @@
     noteLabel.append(ta);
     const record=note(rev.updated_at?"最終更新："+new Date(rev.updated_at).toLocaleString("ja-JP"):"未記録");
     const feedback=el("p","","pt-cloud-dialog-feedback");feedback.setAttribute("role","status");
-    const save=el("button","調査状況を保存","btn primary");save.type="button";
+    const save=el("button","調査状況を保存","btn primary");save.type="button";save.dataset.ptAction="save";
     if(payload?.compat_mode){save.disabled=true;feedback.textContent="サーバー更新後に保存できます。";}
     save.addEventListener("click",async()=>{
       save.disabled=true;feedback.textContent="保存中…";

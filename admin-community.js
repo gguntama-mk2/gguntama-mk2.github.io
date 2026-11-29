@@ -47,7 +47,7 @@
     return e;
   }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function btn(t, fn, cls) { return h("button", { type: "button", class: "btn" + (cls ? " " + cls : ""), onclick: fn, text: t }); }
+  function btn(t, fn, cls) { var action = !cls || cls === "primary" ? (t === "保存" ? "save" : t === "編集" ? "edit" : ["新規登録","大会を登録","イベントを追加"].includes(t) ? "add" : null) : null; return h("button", { type: "button", class: "btn" + (cls ? " " + cls : ""), "data-pt-action": action || null, onclick: fn, text: t }); }
   function lines(s) { return String(s || "").split(/\r?\n|,|、/).map(function (x) { return x.trim(); }).filter(Boolean); }
   function nowIso() { return new Date().toISOString(); }
   function isDate(s, loose) {

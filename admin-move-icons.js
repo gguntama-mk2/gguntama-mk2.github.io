@@ -95,7 +95,7 @@
     var closeBtn = make("button", "閉じる", "btn pt-mi-close pt-close-x"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { delete ui.editor.dataset.open; if (ui.backdrop) ui.backdrop.hidden = true; });
     ui.editor.appendChild(closeBtn);
     ui.editor.appendChild(make("h3", "まとめて設定：" + n + "件を選択中"));
-    var save = make("button", n + "件に保存"); save.type = "button"; save.className = "btn primary";
+    var save = make("button", n + "件に保存"); save.type = "button"; save.className = "btn primary"; save.dataset.ptAction = "save";
     var modes = make("div", undefined, "pt-mi-modes");
     var MODEHINT = { add: "いま付いているアイコンは残して、選んだアイコンを足します", remove: "選んだアイコンだけを、取り外します", replace: "選んだアイコンだけにします（選ばなかった欄は、空になります）" };
     [["add", "追加する"], ["remove", "外す"], ["replace", "置き換える"]].forEach(function (m) {
@@ -217,7 +217,7 @@
     var closeBtn = make("button", "閉じる", "btn pt-mi-close pt-close-x"); closeBtn.type = "button"; closeBtn.addEventListener("click", function () { closeEditor(); renderList(); });
     ui.editor.appendChild(closeBtn);
     ui.editor.appendChild(make("h3", c.name + "　" + k + " · " + mv.name));
-    var save = make("button", "この内容で保存"); save.type = "button"; save.className = "btn primary";
+    var save = make("button", "この内容で保存"); save.type = "button"; save.className = "btn primary"; save.dataset.ptAction = "save";
     var reset = make("button", "自動に戻す"); reset.type = "button"; reset.className = "btn"; reset.disabled = !e.custom;
     save.addEventListener("click", function () { act(save, "set"); }); reset.addEventListener("click", function () { act(reset, "reset"); });
     var row = make("div", undefined, "pt-mi-actions"); row.append(save, reset); ui.editor.appendChild(row);   // 保存ボタンは上に置く
