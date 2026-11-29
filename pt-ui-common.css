@@ -436,8 +436,10 @@ html body #chdDrawer #chdGrid > button.panel > .pimg {
   aspect-ratio: auto;
 }
 html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
-  object-fit: contain;
-  object-position: center;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center top;
 }
 
 /* Charcoal_UI01: standard dark-theme card surfaces; preserve state colours. */
