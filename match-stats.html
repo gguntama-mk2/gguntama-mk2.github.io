@@ -74,6 +74,9 @@ html:not([data-ver="sp"]) a.vsgo-btn{min-width:180px;padding:7px 17px;font-size:
 html:not([data-ver="sp"]) a.vsgo-btn:hover{background:color-mix(in srgb,var(--accent) 42%,transparent);transform:translateY(-3px);box-shadow:0 7px 0 var(--pop-shadow,rgba(0,0,0,.5))}
 html:not([data-ver="sp"]) a.vsgo-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pop-shadow,rgba(0,0,0,.5))}
 a.vsgo-btn{box-sizing:border-box;min-width:120px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.75rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 var(--pop-shadow,rgba(0,0,0,.5));transition:transform .22s var(--pop-ease,ease),box-shadow .22s var(--pop-ease,ease)}a.vsgo-btn:hover{border-color:var(--accent);color:var(--text);background:var(--accent-soft);transform:translateY(-2px);box-shadow:0 5px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(prefers-reduced-motion:reduce){a.vsgo-btn{transition:none!important;transform:none!important}}
+/* ページ先頭ボタン（pt-ui-extra.css の見た目に、位置固定だけを足す） */
+#toTopBar.pt-ui-top{position:fixed;z-index:17;cursor:pointer;font:inherit}
+#toTopBar.pt-ui-top:hover,#toTopBar.pt-ui-top:focus-visible{border-color:var(--accent)}
 /* ===== ここから match-stats 固有。値は VS 画面（pc.html / js/26.js の VS モジュール）の規則を流用 ===== */
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -102,6 +105,8 @@ select.ins-sort{min-height:32px;width:auto;border:1px solid var(--line);border-r
 .box{margin:0;border:2px solid var(--pop-edge,var(--line));border-radius:22px;background:var(--panel);box-shadow:0 5px 0 var(--pop-shadow,rgba(0,0,0,.5));overflow:hidden}
 .boxhd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:11px 14px;border-bottom:1px solid var(--line)}
 .boxhd h2{margin:0;font-size:.9375rem;font-weight:800}
+.boxhd .bulk{display:flex;gap:6px;flex-wrap:wrap}
+.boxhd .bulk .btn{min-height:36px;padding:4px 12px}
 .boxhd .sub{color:var(--sub);font-size:.75rem;font-variant-numeric:tabular-nums}
 .boxbody{padding:12px 14px 14px;min-width:0}
 .filtergrid{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
@@ -319,7 +324,7 @@ html[data-ver="sp"] nav.pagenav.hdr-sp{grid-auto-flow:row;grid-template-columns:
 <section class="box" id="secTotal"><div class="boxhd"><h2>絞り込み後の全試合</h2></div><div class="boxbody"><div id="total" class="summary"></div></div></section>
 <section class="box" id="secRecent"><div class="boxhd"><h2>直近の勝敗（左が最新）</h2><span id="recentStats" class="sub"></span></div><div class="boxbody"><div id="recent" class="markers"></div></div></section>
 <section class="box" id="secGroups"><div class="boxhd"><h2>キャラ別戦績</h2></div><div class="boxbody"><div class="table"><table class="tbl"><thead id="groupsHead"></thead><tbody id="groups"></tbody></table></div></div></section>
-<section class="box" id="secOwn"><div class="boxhd"><h2>自キャラ別戦績</h2></div><div class="boxbody"><p class="empty">使用キャラの行をクリックすると、その直下に対戦相手キャラ別の詳細戦績を開きます（もう一度クリックで閉じます）。開くだけでは上の絞り込みは変わりません。列の見出しをクリックすると並び替えます。</p><div class="table"><table class="tbl owntbl"><thead id="ownHead"></thead><tbody id="own"></tbody></table></div><p id="ownNote" class="empty"></p></div></section>
+<section class="box" id="secOwn"><div class="boxhd"><h2>自キャラ別戦績</h2><span class="bulk"><button type="button" class="btn" id="ownOpenAll">すべて開く</button> <button type="button" class="btn" id="ownCloseAll">すべて閉じる</button></span></div><div class="boxbody"><p class="empty">使用キャラの行をクリックすると、その直下に対戦相手キャラ別の詳細戦績を開きます（もう一度クリックで閉じます）。開くだけでは上の絞り込みは変わりません。列の見出しをクリックすると並び替えます。</p><div class="table"><table class="tbl owntbl"><thead id="ownHead"></thead><tbody id="own"></tbody></table></div><p id="ownNote" class="empty"></p></div></section>
 <section class="box wide" id="secWeak"><div class="boxhd"><h2>苦手キャラクター分析</h2></div><div class="boxbody"><p class="empty">使用キャラ別に表示します。決着（勝ち＋負け）5戦以上、かつ同じ使用キャラの他の相手との決着10戦以上があるものだけが対象です。</p><div id="weak"></div></div></section>
 <section class="box wide" id="secTrend"><div class="boxhd"><h2>段位・勝率・鉄拳力の推移</h2></div><div class="boxbody"><label class="trendsel field">使用キャラ<select id="trendOwn"></select></label><p class="empty">日ごとの最後の値（直近180日）。記録が無い日は線を結びません。</p><div id="trend"></div></div></section>
 <section class="box full" id="secMatrix"><div class="boxhd"><h2>キャラ相性マトリックス</h2></div><div class="boxbody"><div class="legend"><span>勝率 低</span><span class="lg"></span><span>高</span><span>／ 灰色「—」＝未対戦（または勝敗が確定した試合なし）／ 点線・斜体＝参考値（勝敗確定5戦未満）／ マスをクリック＝その組み合わせで絞り込み</span></div><div class="mxctl" id="mxCtl"><span class="axg">縦軸（使用キャラ）<select class="ins-sort" data-mxsort="Row" aria-label="縦軸の並び替え項目"><option value="name">キャラ名</option><option value="total">対戦数</option><option value="rate">勝率</option></select><button type="button" class="btn" data-mxdir="Row">▲ 昇順</button></span><span class="axg">横軸（相手キャラ）<select class="ins-sort" data-mxsort="Col" aria-label="横軸の並び替え項目"><option value="name">キャラ名</option><option value="total">対戦数</option><option value="rate">勝率</option></select><button type="button" class="btn" data-mxdir="Col">▲ 昇順</button></span></div><div id="matrix" class="mwrap"></div></div></section>
