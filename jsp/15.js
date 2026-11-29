@@ -179,6 +179,10 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   dialog.cfdlg { width: min(420px, 92vw); }
   .cfdlg p.cfmsg { color: var(--text); font-size: .875rem; line-height: 1.7; white-space: pre-line; }
   dialog .row button.danger.strong { background: color-mix(in srgb, var(--danger) 16%, transparent); font-weight: 800; }
+  /* UI_Standard01 工程3：ダイアログのボタン並びを統一（右端＝決定、その左＝キャンセル、いちばん左＝削除・元に戻す）。ボタンの id と処理は今までのまま、見える順番だけ変える */
+  #cb-grDlg .row, #cb-cfDlg .row { justify-content: flex-end; }
+  #cb-grNo, #cb-cfNo { order: 1; } #cb-grOk, #cb-cfOk { order: 2; }
+  #cb-edDel { order: 0; } #cb-edRevert { order: 1; margin-left: 0 !important; } #cb-edCancel { order: 2; margin-left: auto; } #cb-edSave { order: 3; }
   .fld { display: grid; gap: 4px; margin: 0 0 12px; min-width: 0; }
   .fld > label, .fld > .lbl { font-size: .75rem; font-weight: 700; color: var(--sub); }
   .fld input[type="text"], .fld select, .fld textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 16px; }
