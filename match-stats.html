@@ -66,6 +66,10 @@ html[data-theme="navy"][data-page="players"] .pagenav [data-go="players"],html[d
 @media(max-width:780px){html:not([data-ver="sp"]) .pagenav{grid-template-columns:repeat(8,minmax(0,1fr))!important}html:not([data-ver="sp"]) .pagenav button{font-size:clamp(.55rem,2.05vw,.8125rem)!important;padding-left:0!important;padding-right:0!important}}
 @font-face{font-family: "Dela Gothic One";font-style: normal;font-weight: 400;font-display: block;src: url(a/efde6ab7a352.woff2) format("woff2");unicode-range: U+6226,U+7E3E;}
 
+/* 「VSに戻る」ボタン：pc.html / sp.html の「VS戦績ページへ」と同じ見た目・同じ位置（見出しの直下・右端） */
+.vsgo{display:flex;justify-content:flex-end;margin:0 0 8px}
+html:not([data-ver="sp"]) .vsgo{margin-right:calc(max(12px,(100% - 1752px)/2) - 24px)}
+a.vsgo-btn{box-sizing:border-box;min-width:120px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.75rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 var(--pop-shadow,rgba(0,0,0,.5));transition:transform .22s var(--pop-ease,ease),box-shadow .22s var(--pop-ease,ease)}a.vsgo-btn:hover{border-color:var(--accent);color:var(--text);background:var(--accent-soft);transform:translateY(-2px);box-shadow:0 5px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(prefers-reduced-motion:reduce){a.vsgo-btn{transition:none!important;transform:none!important}}
 /* ===== ここから match-stats 固有。値は VS 画面（pc.html / js/26.js の VS モジュール）の規則を流用 ===== */
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -216,8 +220,9 @@ html[data-ver="sp"] .titlebar>.pagenav{grid-template-columns:repeat(var(--pt-nav
 html:not([data-ver="sp"]) .hdr-sp{display:none!important}
 html[data-ver="sp"] .hdr-pc{display:none!important}
 html[data-ver="sp"] body{padding:0 0 64px;font-size:.9375rem;line-height:1.5}
-html[data-ver="sp"] .wrap{padding:12px 12px 0}
+html[data-ver="sp"] .wrap{padding:10px 12px 0}
 html[data-ver="sp"] .top{margin:0}
+html[data-ver="sp"] nav.pagenav.hdr-sp{grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr))}
 </style></head><body>
 <header class="top hdr-sp"><div class="top-row"><div class="gtitle">VS戦績</div></div></header>
 <nav class="pagenav hdr-sp" aria-label="ページの切り替え">
@@ -257,7 +262,8 @@ html[data-ver="sp"] .top{margin:0}
       <button type="button" data-go="price">利用料金</button>
     </nav>
   </div>
-<p class="lead">現在のVS表示対象のみを集計します。ゲームの全対戦履歴ではありません。　<a id="back" class="btn" href="pc.html#vs">VSに戻る</a></p>
+<div class="vsgo"><a id="back" class="vsgo-btn" href="pc.html#vs">VSに戻る</a></div>
+<p class="lead">現在のVS表示対象のみを集計します。ゲームの全対戦履歴ではありません。</p>
 <p id="status" class="stat" role="status" aria-live="polite"></p>
 <p id="login" hidden><a id="google" class="btn">Googleでログイン</a>　<a id="discord" class="btn">Discordでログイン</a></p>
 <main class="grid">
