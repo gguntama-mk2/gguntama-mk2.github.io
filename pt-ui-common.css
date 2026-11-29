@@ -264,3 +264,121 @@ html body :is(.ptg-result-entry,.ptc-event-card):not(:hover,:focus-visible,:acti
 html body :is(.ptg-result-entry,.ptc-event-card):not(:hover,:focus-visible,:active,[aria-selected="true"],[aria-pressed="true"]){border-color:#92959b;}
 html body #viewSheet .card:not(.done,.kd-ho,.kd-hs,.kd-ra,.sh-hit) > .head:not(:hover,:focus-visible,:active){background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 30%,transparent 80%,rgba(0,0,0,.09));}
 }
+
+/* Menu_UI01: remaining smartphone operation menu buttons only. */
+@media not (forced-colors:active){
+html body #menuSheet.sheet .menulist > :is(button#howBtn,button#rvClear):not(:disabled,[aria-disabled="true"],:active,[aria-pressed="true"]){--pt-menu-top:#343a43;--pt-menu-bottom:#0a1018;--pt-menu-ring:#c8cbd0;background:linear-gradient(135deg,transparent 84%,#ffffff66 84.5%,#ffffff22 87%,transparent 87.5%),linear-gradient(180deg,#ffffff40 0%,#ffffff12 9%,#ffffff05 46%,#00000024 49%,transparent 53%,#00000035 92%,#ffffff1c 100%),linear-gradient(155deg,var(--pt-menu-top),var(--pt-menu-bottom) 78%)!important;color:#fff!important;border-color:var(--pt-menu-ring)!important;box-shadow:inset 0 0 0 1px #06080b,inset 0 2px 0 #ffffffa0,inset 0 -2px 0 var(--pt-menu-ring),inset 0 -4px 4px #0008!important}
+html body #menuSheet.sheet .menulist > button#rvClear.danger:not(:disabled,[aria-disabled="true"],:active,[aria-pressed="true"]){--pt-menu-top:#752329;--pt-menu-bottom:#26080b;--pt-menu-ring:#ff7777;color:#fff!important}
+html body #menuSheet.sheet .menulist > button#rvClear.danger:not(:disabled,[aria-disabled="true"],:active,[aria-pressed="true"]) small{color:#f2d5d5!important}
+html body #menuSheet.sheet .menulist > :is(button#howBtn,button#rvClear):not(:disabled,[aria-disabled="true"]):focus-visible{outline:2px solid var(--pt-menu-ring,#c8cbd0);outline-offset:2px}
+@media (hover:hover){html body #menuSheet.sheet .menulist > :is(button#howBtn,button#rvClear):not(:disabled,[aria-disabled="true"],:active):hover{filter:brightness(1.12)}}
+}
+
+/* Char_UI01: character picker paint only; retain images, layout and controls. */
+@media not (forced-colors:active) {
+  html body :is(#chars,#chdGrid) > button.panel,
+  html body #chargrid > button.chbtn,
+  html body :is(button#charBtn,button#chdLaunch) {
+    background:linear-gradient(155deg,#303236,#17191c 48%,#0c0d10)!important;
+    color:#f3f3f4!important;
+    border-color:#92959b!important;
+    box-shadow:inset 0 0 0 1px #101114,inset 0 1px 0 #ffffff45!important;
+  }
+  html body :is(#chars,#chdGrid) > button.panel > .pname {
+    background:linear-gradient(180deg,#34363a,#17191c)!important;
+    color:#f3f3f4!important;
+  }
+  html body :is(#chars,#chdGrid) > button.panel[aria-pressed="true"],
+  html body #chargrid > button.chbtn[aria-pressed="true"],
+  html body :is(button#charBtn,button#chdLaunch)[aria-expanded="true"] {
+    background:linear-gradient(155deg,#55585e,#292b30 48%,#17191c)!important;
+    border-color:#f1f2f3!important;
+    box-shadow:inset 0 0 0 1px #f1f2f3,inset 0 -2px 0 #bfc2c7!important;
+  }
+  html body :is(#chars,#chdGrid) > button.panel[aria-pressed="true"] > .pname {
+    background:linear-gradient(180deg,#f0f1f2,#aeb1b6)!important;
+    color:#141619!important;
+  }
+  html body #charBtn :is(.ce,.chev),html body #chdLaunch .chd-arw {color:#d1d3d7!important;}
+  html body #chdLaunch::before,html body #chdDrawer::after,html body #charSheet::after {
+    background:linear-gradient(180deg,#f0f1f2,#777b82 45%,#c4c7cc)!important;
+  }
+  html body #chdDrawer {border-right-color:#bfc2c7!important;}
+  @media (hover:hover) {
+    html body :is(#chars,#chdGrid) > button.panel:not(:disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-expanded="true"]):hover,
+    html body #chargrid > button.chbtn:not(:disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-expanded="true"]):hover,
+    html body :is(button#charBtn,button#chdLaunch):not(:disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-expanded="true"]):hover {border-color:#f3f3f4!important;}
+  }
+  html body :is(#chars,#chdGrid) > button.panel:focus-visible,
+  html body #chargrid > button.chbtn:focus-visible,
+  html body :is(button#charBtn,button#chdLaunch):focus-visible {outline-color:#f4f4f5!important;}
+  html body :is(#chars,#chdGrid) > button.panel:is(:disabled,[aria-disabled="true"]),
+  html body #chargrid > button.chbtn:is(:disabled,[aria-disabled="true"]),
+  html body :is(button#charBtn,button#chdLaunch):is(:disabled,[aria-disabled="true"]) {border-color:#777a80!important;color:#b6b8bc!important;}
+}
+
+/* Check_UI01: checklist checkbox paint only; preserve state, hit areas and geometry. */
+@media not (forced-colors:active){
+  html body #viewSheet td.cell input[type="checkbox"],
+  html body #viewSheet button.cell[role="checkbox"] > .box{
+    background:linear-gradient(150deg,#36393e 0%,#202226 30%,#101215 72%,#222429 100%)!important;
+    border-color:#a7aab0!important;
+    box-shadow:inset 0 1px 1px #ffffff32,inset 0 -1px 2px #0009!important;
+  }
+  html body #viewSheet td.cell input[type="checkbox"]:checked:not(:disabled),
+  html body #viewSheet button.cell[role="checkbox"][aria-checked="true"]:not(.na,[aria-disabled="true"],:disabled) > .box{
+    background:linear-gradient(150deg,#fafafa 0%,#d6d8dc 24%,#a7aab0 49%,#e7e8ea 76%,#c6c8cc 100%)!important;
+    border-color:#f1f2f3!important;
+    box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #4b4d54!important;
+  }
+  html body #viewSheet td.cell input[type="checkbox"]:checked:not(:disabled)::after,
+  html body #viewSheet button.cell[role="checkbox"][aria-checked="true"]:not(.na,[aria-disabled="true"],:disabled) > .box::after{
+    border-left-color:#17191c!important;
+    border-bottom-color:#17191c!important;
+  }
+  html body #viewSheet td.cell input[type="checkbox"]:disabled,
+  html body #viewSheet button.cell[role="checkbox"]:is(.na,[aria-disabled="true"],:disabled) > .box{
+    background:repeating-linear-gradient(135deg,#17191c 0 3px,#303236 3px 6px)!important;
+    border-color:#96999f!important;
+    box-shadow:none!important;
+  }
+  html body #viewSheet td.cell input[type="checkbox"]:disabled::after,
+  html body #viewSheet button.cell[role="checkbox"].na > .box::after{
+    color:#d6d8dc!important;
+  }
+  html body #viewSheet td.cell input[type="checkbox"]:focus-visible,
+  html body #viewSheet button.cell[role="checkbox"]:focus-visible{
+    outline-color:#d6d8dc!important;
+  }
+  html[data-theme="dojo"] body #viewSheet td.cell input[type="checkbox"]:focus-visible,
+  html[data-theme="dojo"] body #viewSheet button.cell[role="checkbox"]:focus-visible{
+    outline-color:#303236!important;
+  }
+}
+
+/* Other_UI01: paint only; retain native scrollbar size, progress state colors and behavior. */
+@media not (forced-colors:active) {
+  html body :is(#viewSheet .scroll,#chdGrid,#charSheet .scroll,#menuSheet .scroll,#nfSheet .scroll,#cfSheet .scroll,#ioSheet .scroll) {
+    scrollbar-color: #9da0a6 #1b1d20;
+  }
+  html body :is(.prog .track,#viewSheet .head .mini,#chargrid .chbtn .bar) {
+    background-color: #202226;
+    box-shadow: inset 0 0 0 1px #777a80,inset 0 1px 2px #08090b;
+  }
+  html body :is(.prog .track i,#viewSheet .head .mini i,#chargrid .chbtn .bar i) {
+    box-shadow: inset 0 1px 0 #ffffff55,inset 0 -1px 0 #00000066;
+  }
+  html body #chdDrawer .chd-hd {
+    border-bottom-color: #92959b;
+  }
+  html body :is(#menuSheet,#nfSheet,#cfSheet,#ioSheet) > .grab {
+    background-color: #b4b7bc;
+  }
+  html body #pop.pop {
+    --popbg: #202226;
+    --poptx: #f3f4f5;
+    --popsub: #d0d2d6;
+    --popempty: #b9bcc1;
+    box-shadow: 0 8px 24px #0008,inset 0 0 0 1px #a7aab0;
+  }
+}
