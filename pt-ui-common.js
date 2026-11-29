@@ -365,6 +365,13 @@
       key: '#cb-pal button:not(.dshbtn,.tchbtn,.hbbtn,.torbtn,.kkbtn,.smvbtn,.jstbtn,.hldbtn)'
     },
     pnHost: {normal: 'button.chip[data-bulk],button.more[data-more],button.more[data-next]'},
+    // UI_Remain02: existing page-specific controls; keep previously styled controls untouched.
+    glHost: {normal: 'button.rchip[data-j],button.more[data-more],.kana button[data-row],button[data-reset]'},
+    sgHost: {normal: 'button.bb[data-nav],button[data-reset]', card: 'button.card[data-i]'},
+    dlHost: {normal: 'button.pt-btn[data-pt-go="guide"]'},
+    gdHost: {normal: 'button.pt-btn:not(.primary),a.pt-btn:not(.primary),.pt-toc a[href^="#"]', lead: ':is(button,a).pt-btn.primary'},
+    prHost: {normal: 'button.chip[data-to]'},
+    pcHost: {card: 'a.lk.pic:not(.primary)', leadCard: 'a.lk.pic.primary'},
     vsHost: {
       normal: 'button[data-days],button[data-cal-days],#vs-cal-clear',
       primary: '#vs-cal-apply',
@@ -391,6 +398,8 @@
     if (t.danger && t === targets.cbHost) css += `
       :is(#cb-selBtn,#cb-catSelBtn)[aria-pressed="true"]${guard} {background:linear-gradient(155deg,#963239,#380d12)!important;border-color:#ffb1b1!important;box-shadow:inset 0 0 0 2px #ffb1b1,inset 0 -3px 4px #0008!important;}
     `;
+    if (t.lead) css += paint(t.lead,'#343a43','#0a1018','#e1b75e');
+    if (t.leadCard) css += `:is(${t.leadCard})${guard}${idle} {box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 #ffffff25;}`;
     if (t.card) css += `:is(${t.card})${guard}${idle} {border-color:#a7aab0;box-shadow:inset 0 0 0 1px #777a80,inset 0 1px 0 #ffffff25,0 5px 0 var(--pop-shadow,rgba(0,0,0,.5));}`;
     if (t.key) css += `:is(${t.key})${guard}${idle} {background:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);color:#f3f3f4;border-color:#a7aab0;box-shadow:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #0005;}`;
     if (t.field) css += `:is(${t.field})${guard}${idle} {background:var(--pt-hi-metal,var(--panel));border-color:var(--pt-hi-edge,var(--pop-edge,var(--line)));box-shadow:var(--pt-hi-glint,0 3px 0 var(--pop-shadow,rgba(0,0,0,.5)));}`;
@@ -405,6 +414,12 @@
       st.dataset.ptRemain01 = '';
       st.textContent = cssFor(t);
       sr.appendChild(st);
+    }
+    if (!document.querySelector('style[data-pt-remain02-light]')) {
+      const st = document.createElement('style');
+      st.dataset.ptRemain02Light = '';
+      st.textContent = cssFor({normal:'#updHost .updtools button,.ga-lb button.ga-lb-nav,.ga-lb button.ga-lb-rot[aria-pressed="false"]'});
+      document.head.appendChild(st);
     }
   }
   document.addEventListener('load', e => { if (e.target?.tagName === 'SCRIPT') apply(); }, true);
