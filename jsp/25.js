@@ -191,9 +191,9 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 .cal-day.start, .cal-day.end { border-color:var(--accent); background:var(--accent); color:var(--on); font-weight:900; }
 .cal-day.today { box-shadow:inset 0 0 0 1px var(--accent); }
 .cal-wheel-note { text-align:center; margin:7px 0 2px; color:var(--sub); font-size:.62rem; }
-.cal-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-.cal-two input { width:100%; height:38px; padding:5px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel2,var(--bg)); color:var(--text); cursor:pointer; }
-.cal-two input:focus { outline:none; border-color:var(--accent); }
+.cal-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:10px; }
+.cal-two input { min-width:0; width:100%; height:38px; padding:5px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel2,var(--bg)); color:var(--text); cursor:pointer; }
+.cal-two input:focus { outline:2px solid var(--ok,var(--accent)); outline-offset:2px; border-color:var(--accent); }
 .cal-actions { display:flex; justify-content:flex-end; gap:7px; margin-top:12px; }
 .cal-actions button { padding:5px 12px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--sub); cursor:pointer; }
 .cal-actions .apply { border-color:var(--accent); background:var(--accent); color:var(--on); font-weight:800; }
