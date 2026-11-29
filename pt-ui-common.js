@@ -181,3 +181,25 @@
     }
   });
 })();
+
+// UI_NavFix01：上部のページ移動ボタンを常に2段にする（列数＝表示中の項目数の半分・切り上げ）。
+// js/28.js・jsp/27.js の自動調整と同じ計算。VS戦績ページとスマホ版にも適用し、項目の増減にも追従する。
+(() => {
+  'use strict';
+  document.querySelectorAll('nav.pagenav').forEach(nav => {
+    function fit() {
+      const n = [...nav.querySelectorAll(':scope > [data-go]')]
+        .filter(b => getComputedStyle(b).display !== 'none').length;
+      if (n) nav.style.setProperty('--pt-nav-cols', String(Math.ceil(n / 2)));
+    }
+    new MutationObserver(fit).observe(nav, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'class']
+    });
+    window.addEventListener('resize', fit);
+    window.addEventListener('pageshow', fit);
+    fit();
+  });
+})();
