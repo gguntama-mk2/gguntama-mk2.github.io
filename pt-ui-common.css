@@ -627,3 +627,13 @@ html body #viewSheet {
 @media (max-width:699px) {
   html body #viewSheet { width: calc(100% - 64px); margin-left: 24px; }
 }
+
+/* TableGap01: PC move sheet fills the space between both side tabs with equal 8px gaps. */
+@media (min-width:700px) {
+  html:not([data-page]) body .wrap { max-width: none; }
+  html:not([data-page]) body .wrap > :is(.titlebar, .lead, .pagefoot) { max-width: 1800px; margin-left: auto; margin-right: auto; }
+  html:not([data-page]) body .wrap > #viewSheet { width: auto; margin-left: 26px; margin-right: 36px; }
+}
+@media (min-width:700px) and (max-width:1167px) {
+  html:not([data-page]) body .wrap > #viewSheet { margin-left: -4px; }
+}
