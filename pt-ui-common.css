@@ -1,4 +1,11 @@
 /* PROJECT T 共通UI規格 */
+
+/* Char_Font01: left character drawer uses the same typeface as the page title. */
+html body #chdDrawer > .chd-hd > h2 {
+  font-family: "Dela Gothic One","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  font-weight: 400;
+  letter-spacing: .04em;
+}
 :root {
   --pt-ui-gap: 12px;
   --pt-ui-close-size: 44px;
