@@ -160,21 +160,25 @@ html:not([data-ver="sp"]) body .titlebar.hdr-pc > nav.pagenav.pagenav {
   max-width: none !important;
 }
 
-/* Nav_Panel01: shared top navigation skin; no layout or behavior changes. */
+/* Nav_Panel02: clip only decoration; keep the real button and keyboard focus. */
 html body nav.pagenav.pagenav > button[data-go]{
   --pt-nav-art:url("data:image/webp;base64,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");
-  background:#12151d var(--pt-nav-art) center/100% 100% no-repeat border-box;
-  border-color:transparent;border-radius:0;box-shadow:none;
-  color:#f5f5f5;text-shadow:0 1px 2px #000;
+  position:relative;isolation:isolate;
+  background:transparent!important;border-color:transparent!important;border-radius:0;
+  box-shadow:none!important;color:#f5f5f5!important;text-shadow:0 1px 2px #000;
 }
-html body nav.pagenav.pagenav > button[data-go]:hover{box-shadow:inset 0 0 0 1px #ffffff80}
-html body nav.pagenav.pagenav > button[data-go][aria-current="page"]{
-  background-color:#12151d;color:#fff;
-  box-shadow:inset 0 0 0 2px var(--accent,#f4c858);
-  background-image:linear-gradient(0deg,color-mix(in srgb,var(--accent,#f4c858) 35%,transparent),transparent),var(--pt-nav-art);
+html body nav.pagenav.pagenav > button[data-go]::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--pt-nav-art) center/100% 100% no-repeat;
+  clip-path:polygon(5.3% 3.8%,94.5% 3.8%,98.6% 17.5%,98.6% 82.5%,94.5% 96.4%,5.3% 96.4%,1% 82.5%,1% 17.5%);
+}
+html body nav.pagenav.pagenav > button[data-go]:hover::before{filter:brightness(1.18)}
+html body nav.pagenav.pagenav > button[data-go][aria-current="page"]::before{
+  background-image:linear-gradient(0deg,color-mix(in srgb,var(--accent,#f4c858) 48%,transparent),transparent),var(--pt-nav-art);
 }
 html body nav.pagenav.pagenav > button[data-go]:focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:1px}
 @media(forced-colors:active){
-  html body nav.pagenav.pagenav > button[data-go]{background:ButtonFace;color:ButtonText;box-shadow:none;border:1px solid ButtonText;text-shadow:none}
-  html body nav.pagenav.pagenav > button[data-go][aria-current="page"]{background:Highlight;color:HighlightText;border-color:Highlight}
+  html body nav.pagenav.pagenav > button[data-go]{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important;text-shadow:none}
+  html body nav.pagenav.pagenav > button[data-go]::before{display:none}
+  html body nav.pagenav.pagenav > button[data-go][aria-current="page"]{background:Highlight!important;color:HighlightText!important;border-color:Highlight!important}
 }
