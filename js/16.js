@@ -470,6 +470,16 @@ input[type="checkbox"] { border-radius: 8px; }
     box-shadow:var(--pt-hi-inset,none);
   }
 }
+
+/* UI_Low01: isolated empty-state paint only. */
+@media not (forced-colors:active) {
+  :is(div.empty:not(.recipe),.empty-msg) {
+    background:var(--pt-low-empty-bg,transparent);
+    border-color:var(--pt-low-empty-edge,var(--line));
+    color:var(--pt-low-empty-text,var(--sub));
+    box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
+  }
+}
 `;const GRIP_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5.5" r="1.7"/><circle cx="15" cy="5.5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18.5" r="1.7"/><circle cx="15" cy="18.5" r="1.7"/></svg>';const PENCIL_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';const COPY_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';const TRASH_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';const CB_HTML=`
 <p class="ver">ゲームバージョン：Ver.3.03.01（2026年11月12日配信）時点</p>
 <div class="collsw" role="group" aria-label="コンボ集の切り替え"><button type="button" class="fchip" id="cb-collAdmin" aria-pressed="true">管理人コンボ集</button><button type="button" class="fchip" id="cb-collUser" aria-pressed="false">ユーザーコンボ集</button></div>

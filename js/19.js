@@ -242,6 +242,16 @@ input[type="checkbox"] { border-radius: 8px; }
 .card:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 9px 0 var(--pop-shadow, rgba(0, 0, 0, .5)); }
 .card:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--pop-shadow, rgba(0, 0, 0, .5)); }
 /*POP-END*/
+
+/* UI_Low01: isolated empty-state paint only. */
+@media not (forced-colors:active) {
+  :is(div.empty:not(.recipe),.empty-msg) {
+    background:var(--pt-low-empty-bg,transparent);
+    border-color:var(--pt-low-empty-edge,var(--line));
+    color:var(--pt-low-empty-text,var(--sub));
+    box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
+  }
+}
 `;const FILTERS=[["all","すべて"],["wall","ウォール系"],["floor","フロア系"],["balc","バルコニー"],["multi","階層変化"],["none","ギミックなし"]];const match=(s,f)=>f==="all"||(f==="wall"&&s.wall)||(f==="floor"&&s.floor)||(f==="balc"&&s.balc)||(f==="multi"&&s.multi)||(f==="none"&&s.none);const st={q:"",f:"all"};let shown=false,openIdx= -1,lastFocus=null,htmlOverflow="";root.innerHTML="<style>"+CSS+`</style>
 <div class="wrapsg">
   <div class="sbox"><input class="search" id="sg-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" aria-label="ステージを検索" placeholder="ステージ名・ギミック・キャラで検索"></div>
