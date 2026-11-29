@@ -167,3 +167,37 @@ html body #app :is(.pt-mobile-table,.pt-mi-list,.pt-cv-list) tbody tr:not([data-
 html body #app :is(.pt-mobile-table,.pt-mi-list,.pt-cv-list) tbody tr:not([data-sel],[aria-selected="true"],:hover,:focus-within){border-color:#92959b;}
 }
 }
+
+/* Admin_Design01: existing admin tabs/actions already styled; ordinary surfaces only. */
+@media not (forced-colors:active) {
+  html body > header:has(> #tabs) {
+    background-image:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
+    border-bottom-color:#92959b;
+  }
+  html body #app [class="card"]:not([style]) {
+    background-image:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
+    border-color:#92959b;
+  }
+  /* Admin_Check01: keep native controls, size, focus, disabled and indeterminate behavior. */
+  html body #app input[type="checkbox"]:not(:disabled,[aria-disabled="true"]) {
+    accent-color:#c9ccd0;
+    color-scheme:dark;
+  }
+  /* Badge_UI01: retain public/stale/category/status colors. */
+  html body #app :is(.badge,.pt-cm-badge) {
+    background-image:linear-gradient(180deg,#ffffff19,transparent 45%,#00000019);
+    box-shadow:inset 0 1px 0 #ffffff24;
+  }
+  /* Upload_UI01: existing native file picker, no hidden file input changes. */
+  html body #app input[type="file"]:not(:disabled,[aria-disabled="true"],[hidden])::file-selector-button {
+    background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    color:#f2f3f4;
+    border-color:#a7aab0;
+  }
+  /* Control_UI01: existing native crop range and icon mode radio controls. */
+  html body [role="dialog"][aria-modal="true"] input[type="range"][aria-label="拡大縮小"]:not(:disabled,[aria-disabled="true"]),
+  html body #app input[type="radio"][name="pt-mi-mode"]:not(:disabled,[aria-disabled="true"]) {
+    accent-color:#c9ccd0;
+    color-scheme:dark;
+  }
+}

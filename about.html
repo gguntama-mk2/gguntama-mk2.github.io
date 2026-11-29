@@ -54,6 +54,22 @@ th,td{padding:9px 11px;border:1px solid var(--line);text-align:left;vertical-ali
 th{background:var(--head);white-space:nowrap}
 .note{color:var(--sub);font-size:.875rem}
 @media(max-width:700px){.grid{grid-template-columns:1fr}.hero h1{font-size:1.6rem}th{white-space:normal}}
+
+/* Legal_UI01 / Footer_UI01: style only, preserve legal text, URLs and print styles. */
+@media screen {
+  @media not (forced-colors:active) {
+    .site nav a:not(.go,:hover,:focus-visible,:active) {
+      background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+      border-color:#a7aab0;
+    }
+    :is(.toc,.terms .section,.grid .card) {
+      background:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
+      border-color:#92959b;
+    }
+    footer {border-top-color:#92959b;}
+    footer a {text-decoration-color:#a7aab0;}
+  }
+}
 </style>
 </head>
 <body>

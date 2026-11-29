@@ -53,7 +53,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .gh .car { flex: none; width: 1em; color: var(--accent); transition: transform .15s; }
   .gh[aria-expanded="false"] .car { transform: rotate(-90deg); }
   .gh .gc { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--sub); font-variant-numeric: tabular-nums; }
-  .combo { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .combo { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; background: var(--pt-neutral-card-bg,var(--panel)); border: 1px solid var(--line); border-radius: 10px; }
   .chead { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
   .cn { margin: 0; flex: 1 1 8em; min-width: 0; font-size: 1rem; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
   .cn.none { color: var(--sub); font-weight: 600; }
@@ -70,7 +70,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .tag { padding: 0 .65em; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 99px; background: var(--accent-soft); color: var(--text); font-weight: 700; }
   .lv { color: var(--accent); letter-spacing: .06em; font-size: .8125rem; white-space: nowrap; }
   .lv i { font-style: normal; color: var(--line); }
-  .recipe { padding: 6px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: .9375rem; font-weight: 700; line-height: 2.5; overflow-wrap: anywhere; }
+  .recipe { padding: 6px 10px; background: var(--pt-neutral-inset-bg,var(--bg)); border: 1px solid var(--line); border-radius: 8px; font-size: .9375rem; font-weight: 700; line-height: 2.5; overflow-wrap: anywhere; }
   .recipe.raw { font-family: var(--font-ui); line-height: 1.7; padding: 9px 10px; }
   .recipe.empty { color: var(--sub); font-weight: 500; line-height: 1.7; padding: 9px 10px; }
   .recipe .ct { font-weight: 800; }
@@ -99,7 +99,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .cfoot .edit, .cfoot .copy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; }
   .cfoot .edit svg, .cfoot .copy svg { flex: none; }
   .edhint { margin: 0 0 12px; }
-  textarea.memo { display: block; width: 100%; min-height: 34px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: .8125rem; line-height: 1.5; }
+  textarea.memo { display: block; width: 100%; min-height: 34px; resize: vertical; background: var(--pt-neutral-inset-bg,var(--bg)); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: .8125rem; line-height: 1.5; }
   textarea.memo::placeholder { color: var(--ph2); }
   @media (max-width: 819px) { textarea.memo { font-size: 16px; } }
   /* 動画つきのコンボ：枠は確定反撃表のジャンプリンク（.pc.jp）と同じ色。メモの上に「動画を再生」ボタン */
@@ -112,7 +112,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .vbox video { display: block; width: 100%; max-height: 70vh; border-radius: 8px; background: #000; }
   .vnote { margin: 6px 0 0; color: var(--sub); font-size: .8125rem; line-height: 1.6; }
   /* YouTube の動画：カードの中の小さなプレーヤー（ミニウィンドウ） */
-  .vbox.yt { align-self: flex-start; width: min(100%, 480px); box-sizing: border-box; border: 2px solid var(--pop-edge, var(--line)); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .vbox.yt { align-self: flex-start; width: min(100%, 480px); box-sizing: border-box; border: 2px solid var(--pop-edge, var(--line)); border-radius: 14px; background: var(--pt-neutral-card-bg,var(--panel)); overflow: hidden; }
   .ytbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px; }
   .ytbtn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; }
   .ytbtn:hover { border-color: var(--text); }
@@ -159,7 +159,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .note { color: var(--sub); font-size: .75rem; margin-top: 16px; }
 
   /* ---- 書き出し・読み込み／コンボの追加・編集（ダイアログ） ---- */
-  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  dialog { background: var(--pt-neutral-card-bg,var(--panel)); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
   dialog::backdrop { background: rgba(0, 0, 0, .55); }
   dialog h2 { margin: 0 0 10px; font-size: 1.125rem; }
   dialog p { margin: 0 0 10px; color: var(--sub); font-size: .8125rem; }
@@ -222,7 +222,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .pal .holdbtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
   .pal .wide { padding: 0 10px; min-width: 0; }
   .pal .sub { font-size: .6875rem; color: var(--sub); width: 100%; }
-  .preview { min-height: 3.4em; padding: 4px 10px; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; font-size: .9375rem; font-weight: 700; line-height: 2.5; overflow-wrap: anywhere; }
+  .preview { min-height: 3.4em; padding: 4px 10px; background: var(--pt-neutral-inset-bg,var(--bg)); border: 1px dashed var(--line); border-radius: 8px; font-size: .9375rem; font-weight: 700; line-height: 2.5; overflow-wrap: anywhere; }
   .preview:empty::before { content: "アイコン表示のプレビューがここに表示されます"; color: var(--ph2); font-weight: 500; font-size: .8125rem; line-height: 2.8; }
   .preview .sep { margin: 0 .3em; color: var(--accent); font-weight: 800; }
   .preview .ct { font-weight: 800; }
@@ -256,7 +256,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .list.selmode { padding-bottom: 120px; }
   .selbox:checked { background: var(--danger); border-color: var(--danger); }
   .combo.sel { box-shadow: 0 0 0 2px var(--danger); }
-  .bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px max(12px, calc((100% - 1000px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0, 0, 0, .4); }
+  .bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px max(12px, calc((100% - 1000px) / 2)) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--pt-neutral-card-bg,var(--panel)); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0, 0, 0, .4); }
   .bulk .cnt { margin-right: auto; font-weight: 800; font-size: .9375rem; font-variant-numeric: tabular-nums; }
   .bulk .btn { min-height: 40px; }
   .toast { position: fixed; left: 12px; right: 12px; width: fit-content; margin: 0 auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100vw - 24px)); padding: 10px 12px 10px 16px; background: var(--head); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 26px rgba(0, 0, 0, .5); font-size: .875rem; font-weight: 700; }
@@ -415,7 +415,7 @@ input[type="checkbox"] { border-radius: 8px; }
   .cattools .btn:disabled { cursor: not-allowed; }
   .catlist, .catcombos { list-style: none; margin: 0; padding: 0; }
   .catlist { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-  .catrow { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 6px 8px; }
+  .catrow { border: 1px solid var(--line); border-radius: 8px; background: var(--pt-neutral-inset-bg,var(--bg)); padding: 6px 8px; }
   .cathd { display: flex; align-items: center; gap: 8px; min-height: 40px; }
   .cathd .catgpick { flex: none; width: 20px; height: 20px; }
   .catnm { font-weight: 800; font-size: .9375rem; color: var(--text); overflow-wrap: anywhere; }
@@ -427,12 +427,12 @@ input[type="checkbox"] { border-radius: 8px; }
   .catcombos label { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: .8125rem; color: var(--text); cursor: pointer; }
   .catcombos input { flex: none; width: 18px; height: 18px; }
   .catcn { min-width: 0; overflow-wrap: anywhere; }
-  .catbulk { position: sticky; bottom: -20px; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 -20px; padding: 10px 20px; background: var(--panel); border-top: 1px solid var(--line); }
+  .catbulk { position: sticky; bottom: -20px; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 -20px; padding: 10px 20px; background: var(--pt-neutral-card-bg,var(--panel)); border-top: 1px solid var(--line); }
   .catbulk .cnt { margin-right: auto; font-weight: 800; font-size: .9375rem; font-variant-numeric: tabular-nums; }
   .catbulk .btn { min-height: 40px; }
   @media (max-width: 600px) { .catbulk .cnt { flex: 1 1 100%; } .catbulk .btn { flex: 1 1 0; } }
   .bklist { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .bkrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .bkrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--pt-neutral-inset-bg,var(--bg)); }
   .bktx { flex: 1 1 220px; min-width: 0; font-size: .8125rem; line-height: 1.5; color: var(--text); }
   .bktx small { display: block; color: var(--sub); font-size: .75rem; overflow-wrap: anywhere; }
   .bkbt { display: flex; gap: 6px; flex: none; }
@@ -450,6 +450,26 @@ input[type="checkbox"] { border-radius: 8px; }
   .iodlg .pubset { margin-top: 14px; }
   .iodlg .pubset summary { font-weight: 700; color: var(--sub); }
   .iodlg .pubset .fld { margin-top: 8px; }
+
+/* UI_High01: combo number, group heading and drag handles. */
+@media not (forced-colors:active) {
+  .combo .cno {
+    background-image:var(--pt-hi-metal,none);
+    border-color:var(--pt-hi-edge,var(--line));
+    box-shadow:var(--pt-hi-glint,none);
+  }
+  .ghr:not(.dragging,.ghost,.moved) {
+    border-bottom-color:var(--pt-hi-separator,var(--line));
+  }
+  .ghr:not(.dragging,.ghost,.moved) > .gh:not(:hover,:focus-visible,:active,:disabled) {
+    background-image:var(--pt-hi-metal,none);
+    box-shadow:var(--pt-hi-inset,none);
+  }
+  :is(button.grip,button.ggrip):not(:hover,:focus-visible,:active,:disabled) {
+    background-image:var(--pt-hi-metal,none);
+    box-shadow:var(--pt-hi-inset,none);
+  }
+}
 `;const GRIP_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5.5" r="1.7"/><circle cx="15" cy="5.5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18.5" r="1.7"/><circle cx="15" cy="18.5" r="1.7"/></svg>';const PENCIL_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';const COPY_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';const TRASH_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';const CB_HTML=`
 <p class="ver">ゲームバージョン：Ver.3.03.01（2026年11月12日配信）時点</p>
 <div class="collsw" role="group" aria-label="コンボ集の切り替え"><button type="button" class="fchip" id="cb-collAdmin" aria-pressed="true">管理人コンボ集</button><button type="button" class="fchip" id="cb-collUser" aria-pressed="false">ユーザーコンボ集</button></div>
