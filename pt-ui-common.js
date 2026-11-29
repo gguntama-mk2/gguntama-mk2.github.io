@@ -102,7 +102,7 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const SEL = '#mn.on, dialog[open], .pt-lb, html.chd-on';
+  const SEL = '#mn.on, dialog[open], .pt-lb, html.chd-on, html.pt-info-on';
   const SHADOW = '.vs-side-open, #vbox.lb, .lbopen';
   let raf = 0;
   const hosts = new Set();
@@ -258,3 +258,93 @@
 
 // Table_UI01: apply presentation only to existing lazy shadow roots.
 (()=>{const css="/* Table_UI01: decoration only; preserve semantic colours and geometry. */\n@media not (forced-colors:active){\n.ins table thead th:not([aria-sort=\"ascending\"],[aria-sort=\"descending\"]),.scroll table thead th:not(.ck,[aria-sort=\"ascending\"],[aria-sort=\"descending\"]){background-image:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.045) 46%,rgba(0,0,0,.10) 49%,rgba(0,0,0,.16) 96%,rgba(255,255,255,.18))!important;background-color:var(--pt-table-head,#25272b)!important;}\n #pn-body :is(.fr,.mv):not(.done,.sS,.sC),#pn-body .pc:not(.jp,.cd,.he,.hs,.uk){background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 30%,transparent 80%,rgba(0,0,0,.09));}\n#pn-body :is(.fr,.mv):not(.done,.sS,.sC),#pn-body .pc:not(.jp,.cd,.he,.hs,.uk){border-color:#92959b;}\n@media(max-width:819px){.scroll table thead tr{background-image:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.045) 46%,rgba(0,0,0,.10) 49%,rgba(0,0,0,.16) 96%,rgba(255,255,255,.18));}\n}\n}\n";function apply(){for(const id of ["pnHost","vsHost"]){const sr=document.getElementById(id)?.shadowRoot;if(!sr||sr.querySelector("style[data-pt-table-ui]"))continue;const st=document.createElement("style");st.dataset.ptTableUi="";st.textContent=css;sr.appendChild(st);}}document.addEventListener("load",e=>{if(e.target?.tagName==="SCRIPT")apply();},true);window.addEventListener("pageshow",apply);apply();})();
+
+// InfoDrawer01: move the live PC move-sheet controls, never clone them.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const sheet = document.getElementById('viewSheet');
+  const jump = document.getElementById('jumpNav');
+  const info = document.getElementById('infoChips');
+  const main = document.getElementById('mn');
+  const mainTab = document.getElementById('mnTab');
+  if (!sheet || !jump || !info || !document.getElementById('chdLaunch') ||
+      !main || !mainTab || !sheet.contains(jump) || !sheet.contains(info) ||
+      document.getElementById('ptInfoDrawer')) return;
+  const launch = document.createElement('button');
+  launch.type = 'button';
+  launch.id = 'ptInfoLaunch';
+  launch.textContent = '技の表示設定';
+  launch.setAttribute('aria-label', '技の表示設定・ジャンプメニューを開く');
+  launch.setAttribute('aria-controls', 'ptInfoDrawer');
+  launch.setAttribute('aria-expanded', 'false');
+  launch.setAttribute('aria-haspopup', 'dialog');
+  const scrim = document.createElement('div');
+  scrim.id = 'ptInfoScrim';
+  scrim.hidden = true;
+  const drawer = document.createElement('aside');
+  drawer.id = 'ptInfoDrawer';
+  drawer.hidden = true;
+  drawer.setAttribute('role', 'dialog');
+  drawer.setAttribute('aria-labelledby', 'ptInfoTitle');
+  drawer.innerHTML = '<div class="chd-hd"><h2 id="ptInfoTitle">技の表示設定</h2><button type="button" class="pt-ui-close" aria-label="閉じる">✕</button></div><div class="pt-info-body"><h3>技へジャンプ</h3></div>';
+  const closeBtn = drawer.querySelector('.pt-ui-close');
+  const body = drawer.querySelector('.pt-info-body');
+  document.body.append(launch, scrim, drawer);
+  body.append(jump, info);
+  const isSheet = () => !root.dataset.page || root.dataset.page === 'sheet';
+  const mainOpen = () => main.classList.contains('on');
+  let opened = false;
+  function close(restore = true) {
+    if (!opened) return;
+    opened = false;
+    drawer.hidden = true;
+    scrim.hidden = true;
+    root.classList.remove('pt-info-on');
+    launch.setAttribute('aria-expanded', 'false');
+    if (restore && !launch.hidden && !mainOpen()) launch.focus({preventScroll:true});
+  }
+  function open() {
+    if (opened || !isSheet() || mainOpen() || root.classList.contains('chd-on') || document.querySelector('dialog[open]')) return;
+    opened = true;
+    drawer.hidden = false;
+    scrim.hidden = false;
+    root.classList.add('pt-info-on');
+    launch.setAttribute('aria-expanded', 'true');
+    closeBtn.focus({preventScroll:true});
+  }
+  function sync() {
+    const blocked = !isSheet() || mainOpen() || root.classList.contains('chd-on') || !!document.querySelector('dialog[open]');
+    launch.hidden = blocked;
+    if (blocked) close(false);
+  }
+  launch.addEventListener('click', open);
+  closeBtn.addEventListener('click', () => close());
+  scrim.addEventListener('click', () => close());
+  scrim.addEventListener('wheel', e => e.preventDefault(), {passive:false});
+  scrim.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+  mainTab.addEventListener('click', () => close(false), true);
+  // Close before the existing jump handler calculates scrolling; keep the same button and handler.
+  jump.addEventListener('click', e => {
+    const b = e.target.closest('button.jchip');
+    if (!opened || !b || b.disabled) return;
+    if (jump.classList.contains('sorted')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    close();
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (!opened || mainOpen() || root.classList.contains('chd-on')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...drawer.querySelectorAll('button:not(:disabled)'),mainTab].filter(b => b.getClientRects().length && !b.closest('[hidden]') && !(jump.classList.contains('sorted') && jump.contains(b)));
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    const next = i < 0 ? (e.shiftKey ? f.length-1 : 0) : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length;
+    f[next].focus();
+  }, true);
+  const observer = new MutationObserver(sync);
+  observer.observe(root, {attributes:true, attributeFilter:['data-page','class']});
+  observer.observe(main, {attributes:true, attributeFilter:['class']});
+  for (const d of document.querySelectorAll('dialog')) observer.observe(d, {attributes:true, attributeFilter:['open']});
+  sync();
+})();
