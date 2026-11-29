@@ -348,3 +348,66 @@
   for (const d of document.querySelectorAll('dialog')) observer.observe(d, {attributes:true, attributeFilter:['open']});
   sync();
 })();
+
+// UI_Remain01: paint only, scoped to existing controls in five lazy views.
+(() => {
+  'use strict';
+  const targets = {
+    lgHost: {
+      normal: '#login-discord,#login-google,#discord-connect,#google-connect,#youtube-connect,#lg-del-cancel,#lg-tid-edit,#lg-tid-cancel,#lg-tid-rm-cancel',
+      primary: '#lg-tid-save',
+      danger: '#lg-logout,#lg-delete-open,#lg-del-go,#discord-disconnect,#google-disconnect,#youtube-disconnect,#lg-tid-remove,#lg-tid-rm-go'
+    },
+    hoHost: {normal: 'button.btn[data-go],.foot button[data-go]', card: 'button.card[data-go]'},
+    cbHost: {
+      normal: 'button.btn.vid[aria-expanded="false"],button.ytzoom,button.ytclose,#cb-selEnd,#cb-selAll,#cb-selNone,#cb-catSelEnd,#cb-catSelAll,#cb-catSelNone',
+      danger: '#cb-selBtn,#cb-catSelBtn',
+      key: '#cb-pal button:not(.dshbtn,.tchbtn,.hbbtn,.torbtn,.kkbtn,.smvbtn,.jstbtn,.hldbtn)'
+    },
+    pnHost: {normal: 'button.chip[data-bulk],button.more[data-more],button.more[data-next]'},
+    vsHost: {
+      normal: 'button[data-days],button[data-cal-days],#vs-cal-clear',
+      primary: '#vs-cal-apply',
+      field: '.field:not(:has(.charopt[aria-pressed="true"],.rankopt[aria-pressed="true"])) > button.selectlike:not(.active,[aria-expanded="true"])',
+      clear: 'button.clearmini[data-clear]'
+    }
+  };
+  const guard = ':not(:disabled,[aria-disabled="true"],[hidden])';
+  const idle = ':not(:active,:hover,:focus-visible)';
+  const paint = (selector, top, bottom, edge) => selector ? `
+    :is(${selector})${guard} {
+      background:linear-gradient(135deg,transparent 84%,#ffffff66 84.5%,#ffffff22 87%,transparent 87.5%),linear-gradient(180deg,#ffffff40 0%,#ffffff12 9%,#ffffff05 46%,#00000024 49%,transparent 53%,#00000035 92%,#ffffff1c 100%),linear-gradient(155deg,${top},${bottom} 78%)!important;
+      color:#fff!important;border-color:${edge}!important;
+      box-shadow:inset 0 0 0 1px #06080b,inset 0 2px 0 #ffffffa0,inset 0 -2px 0 ${edge},inset 0 -4px 4px #0008!important;
+    }
+    :is(${selector})${guard}:hover {filter:brightness(1.12);}
+    :is(${selector})${guard}:active {filter:brightness(.88);}
+    :is(${selector})${guard}:focus-visible {outline:2px solid ${edge};outline-offset:2px;}
+  ` : '';
+  function cssFor(t) {
+    let css = paint(t.normal,'#343a43','#0a1018','#c1c5cc') +
+      paint(t.primary,'#22558e','#06192f','#63afff') +
+      paint(t.danger,'#752329','#26080b','#ff7777');
+    if (t.danger && t === targets.cbHost) css += `
+      :is(#cb-selBtn,#cb-catSelBtn)[aria-pressed="true"]${guard} {background:linear-gradient(155deg,#963239,#380d12)!important;border-color:#ffb1b1!important;box-shadow:inset 0 0 0 2px #ffb1b1,inset 0 -3px 4px #0008!important;}
+    `;
+    if (t.card) css += `:is(${t.card})${guard}${idle} {border-color:#a7aab0;box-shadow:inset 0 0 0 1px #777a80,inset 0 1px 0 #ffffff25,0 5px 0 var(--pop-shadow,rgba(0,0,0,.5));}`;
+    if (t.key) css += `:is(${t.key})${guard}${idle} {background:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);color:#f3f3f4;border-color:#a7aab0;box-shadow:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #0005;}`;
+    if (t.field) css += `:is(${t.field})${guard}${idle} {background:var(--pt-hi-metal,var(--panel));border-color:var(--pt-hi-edge,var(--pop-edge,var(--line)));box-shadow:var(--pt-hi-glint,0 3px 0 var(--pop-shadow,rgba(0,0,0,.5)));}`;
+    if (t.clear) css += `:is(${t.clear})${guard}${idle} {color:var(--pt-low-empty-text,var(--sub));text-decoration-color:var(--pt-hi-edge,currentColor);}`;
+    return '@media not (forced-colors:active) {\n' + css + '\n}';
+  }
+  function apply() {
+    for (const [id, t] of Object.entries(targets)) {
+      const sr = document.getElementById(id)?.shadowRoot;
+      if (!sr || sr.querySelector('style[data-pt-remain01]')) continue;
+      const st = document.createElement('style');
+      st.dataset.ptRemain01 = '';
+      st.textContent = cssFor(t);
+      sr.appendChild(st);
+    }
+  }
+  document.addEventListener('load', e => { if (e.target?.tagName === 'SCRIPT') apply(); }, true);
+  window.addEventListener('pageshow', apply);
+  apply();
+})();
