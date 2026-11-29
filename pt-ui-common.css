@@ -419,3 +419,23 @@ html body #chars > button.panel > .pname {
   flex: 0 0 auto;
   padding: 2px 1px;
 }
+
+/* CharPanel03: square PC character cards without covering the portraits. */
+html body :is(#chars,#chdGrid) > button.panel {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: start;
+  min-width: 0;
+  min-height: 0;
+}
+html body #chars > button.panel > .pimg,
+html body #chdDrawer #chdGrid > button.panel > .pimg {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
+  object-fit: contain;
+  object-position: center;
+}
