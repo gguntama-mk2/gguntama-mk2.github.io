@@ -580,3 +580,37 @@ html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
   html body .vsgo > a.vsgo-btn:active { filter:brightness(.88); }
   html body .vsgo > a.vsgo-btn:focus-visible { outline:2px solid #d3d5d9; outline-offset:2px; }
 }
+
+/* InfoDrawer01: right-side PC move-sheet controls; main menu takes priority. */
+html body #ptInfoLaunch {
+  position:fixed; right:0; top:50%; z-index:17; transform:translateY(-50%);
+  writing-mode:vertical-rl; padding:12px 6px; min-width:30px;
+  border:2px solid #a7aab0; border-right:0; border-radius:14px 0 0 14px;
+  background:linear-gradient(155deg,#303236,#17191c 48%,#0c0d10);
+  color:#f3f3f4; font:inherit; font-weight:700; cursor:pointer;
+  box-shadow:-3px 3px 10px #0006;
+}
+html body #ptInfoLaunch:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+html body #ptInfoScrim {position:fixed;inset:0;z-index:85;background:rgba(5,6,12,.62);}
+html body #ptInfoDrawer {
+  position:fixed;top:0;right:0;z-index:90;box-sizing:border-box;
+  width:min(31rem,calc(100vw - 28px));height:100vh;height:100dvh;
+  display:flex;flex-direction:column;overflow:hidden;
+  color:var(--text);background:var(--bg);border-left:2px solid #bfc2c7;
+  border-radius:24px 0 0 24px;box-shadow:-12px 0 40px #0008;
+}
+html body #ptInfoDrawer > .chd-hd {padding-right:max(64px,calc(var(--mn-tab,48px) + 8px));border-bottom-color:#92959b;}
+html body #ptInfoDrawer .pt-info-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px 20px;scrollbar-color:#9da0a6 #1b1d20;}
+html body #ptInfoDrawer .pt-info-body h3 {margin:0 0 12px;font-size:.95rem;}
+html body #ptInfoDrawer #jumpNav {gap:12px;margin:0 0 16px;}
+html body #ptInfoDrawer .jrow {grid-template-columns:minmax(0,1fr);gap:6px;}
+html body #ptInfoDrawer .jlbl {grid-column:1/-1;font-size:.8125rem;line-height:1.4;}
+html body #ptInfoDrawer .jchips {max-height:none;overflow:visible;}
+html body #ptInfoDrawer .jmore {display:none!important;}
+html body #ptInfoDrawer #infoChips {margin:0;gap:6px;padding-top:12px;border-top:1px solid #92959b;}
+html body #ptInfoDrawer #infoChips .ilbl {flex-basis:100%;font-size:.95rem;font-weight:700;color:var(--text);margin:0 0 6px;}
+html body #ptInfoDrawer :is(.ichip,.jchip) {max-width:100%;white-space:normal;height:auto;min-height:26px;}
+html body #ptInfoDrawer .ichip {overflow-wrap:anywhere;}
+html body :is(#ptInfoLaunch,#ptInfoScrim,#ptInfoDrawer,#ptInfoDrawer #jumpNav)[hidden] {display:none!important;}
+html.pt-info-on body #ptInfoLaunch {visibility:hidden;}
+html.pt-info-on body #mnTab {z-index:96;}
