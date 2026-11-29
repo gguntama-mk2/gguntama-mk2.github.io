@@ -268,6 +268,16 @@ input[type="checkbox"] { border-radius: 8px; }
   /* Tag_UI01: leave existing move type colors unchanged. */
   .mv .bd {box-shadow:inset 0 1px 0 #ffffff28,inset 0 -1px 0 #0003;}
 }
+
+/* UI_Low01: isolated empty-state paint only. */
+@media not (forced-colors:active) {
+  :is(div.empty:not(.recipe),.empty-msg) {
+    background:var(--pt-low-empty-bg,transparent);
+    border-color:var(--pt-low-empty-edge,var(--line));
+    color:var(--pt-low-empty-text,var(--sub));
+    box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
+  }
+}
 `;/* 確定反撃表：公開済みの設定（枠ごとの 自動／手動／表示なし）を、PC版・スマホ版の表へ反映する共通部品。
    公開データは GET /api/v1/net-published（ログイン不要）。取得できないときは、これまでの表示のまま何も変えない。 */
 (function (g) {

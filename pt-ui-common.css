@@ -508,3 +508,58 @@ html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
     --pt-hi-glint:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #0005;
   }
 }
+
+/* UI_Mid01: neutral community surfaces only; retain REGION SELECT and semantic colors. */
+@media not (forced-colors:active) {
+  html:is([data-theme="gold"],:not([data-theme])) {
+    --pt-mid-metal:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);
+    --pt-mid-card:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body .ptg-modal .ptg-chipgroup > .ptg-chip {
+    background:var(--pt-mid-metal);
+    border-color:#a7aab0;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body #viewPlayers .ptg-person:not(:hover,:focus-visible,:active,:disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-selected="true"],.is-current) {
+    background:var(--pt-mid-card);
+    border-color:#92959b;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body #viewPlayers #ptgRosterTab.ptg-roster-tab:not(:hover,:focus-visible,:active,:disabled,[aria-disabled="true"],[aria-expanded="true"]) {
+    background:var(--pt-mid-metal);
+    border-color:#a7aab0;
+  }
+  /* Table_UI01 already supplies the event card overlay and border. Change only its base. */
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments .ptc-event-card:not(:hover,:focus-visible,:active,:disabled,[aria-disabled="true"],[aria-selected="true"],[aria-pressed="true"]) {
+    background-color:#141619;
+  }
+  /* Keep the blue left stripe and the cancelled event colors. */
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments .ptc-mini:not(.is-cancelled,:hover,:focus-visible,:active,:disabled,[aria-disabled="true"],[aria-pressed="true"],[aria-selected="true"]) {
+    background:var(--pt-mid-metal);
+    border-top-color:#92959b;
+    border-right-color:#92959b;
+    border-bottom-color:#92959b;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments .ptc-tabs button[data-ptc-mode]:not(.active,[aria-selected="true"],:hover,:focus-visible,:active,:disabled,[aria-disabled="true"]) {
+    background:var(--pt-mid-metal);
+    box-shadow:inset 0 0 0 1px #777a80;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments .ptc-monthbar :is(button[data-ptc-prev],button[data-ptc-next],button[data-ptc-today]):not(:hover,:focus-visible,:active,:disabled,[aria-disabled="true"]) {
+    background:var(--pt-mid-metal);
+    border-color:#a7aab0;
+  }
+}
+
+/* UI_Low01: empty-state surfaces, no geometry or interaction changes. */
+@media not (forced-colors:active) {
+  html:is([data-theme="gold"],:not([data-theme])) {
+    --pt-low-empty-bg:linear-gradient(160deg,#25272b,#101215 70%,#191b1e);
+    --pt-low-empty-edge:#92959b;
+    --pt-low-empty-text:#c8cbd0;
+    --pt-low-empty-glint:inset 0 0 0 1px #777a80,inset 0 1px 0 #ffffff28;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body :is(#viewSheet td.empty,#viewSheet #list > .empty,#chargrid > .empty,#gaHost .ga-empty,#ptgTournaments .ptc-empty,section.box[id^="sec"] p.empty,.pt-ui-notice[data-kind="empty"]) {
+    background:var(--pt-low-empty-bg);
+    border-color:var(--pt-low-empty-edge);
+    color:var(--pt-low-empty-text);
+    box-shadow:var(--pt-low-empty-glint);
+  }
+}
