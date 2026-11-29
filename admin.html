@@ -541,6 +541,40 @@
     #secCombo .pt-cv-list tbody td:nth-child(7) .btn { min-height:44px; min-width:90px; }
     #secCombo .pt-cv-actions .btn { min-height:44px; } #secCombo .pt-cv-more { width:100%; min-height:46px; }
   }
+
+/* UI_Admin01: remaining admin paint only; keep existing NET action and state skins. */
+@media not (forced-colors:active) {
+  :root {
+    --bg:#111316; --panel:#1b1d21; --panel2:#292c31; --line:#62656c;
+    --text:#f1f2f3; --sub:#b9bbc1;
+    --pt-adm-metal:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);
+    --pt-adm-action:linear-gradient(135deg,transparent 84%,#ffffff66 84.5%,#ffffff22 87%,transparent 87.5%),linear-gradient(180deg,#ffffff40 0%,#ffffff12 9%,#ffffff05 46%,#00000024 49%,transparent 53%,#00000035 92%,#ffffff1c 100%),linear-gradient(155deg,var(--pt-adm-top,#343a43),var(--pt-adm-bottom,#0a1018) 78%);
+  }
+  /* Fallback for controls not covered by the approved action selectors. */
+  button.btn:not([data-pt-action],#btnSave,#btnPublish,.pt-close-x,.pt-chip,.pt-pk-add,.pt-pk-del,#ptOrdUndo,:disabled,[aria-disabled="true"],[hidden],[aria-pressed="true"],[aria-selected="true"],.is-current) {
+    background:var(--pt-adm-action);color:#fff;border-color:var(--pt-adm-edge,#c1c5cc);
+    box-shadow:inset 0 0 0 1px #06080b,inset 0 2px 0 #ffffffa0,inset 0 -2px 0 var(--pt-adm-edge,#c1c5cc),inset 0 -4px 4px #0008;
+  }
+  button.btn:not([data-pt-action],#btnSave,#btnPublish,.pt-close-x,.pt-chip,.pt-pk-add,.pt-pk-del,#ptOrdUndo,:disabled,[aria-disabled="true"],[hidden],[aria-pressed="true"],[aria-selected="true"],.is-current):hover {filter:brightness(1.12);}
+  button.btn:not([data-pt-action],#btnSave,#btnPublish,.pt-close-x,.pt-chip,.pt-pk-add,.pt-pk-del,#ptOrdUndo,:disabled,[aria-disabled="true"],[hidden],[aria-pressed="true"],[aria-selected="true"],.is-current):active {filter:brightness(.88);}
+  button.btn.primary {--pt-adm-top:#22558e;--pt-adm-bottom:#06192f;--pt-adm-edge:#63afff;}
+  button.btn.danger {--pt-adm-top:#752329;--pt-adm-bottom:#26080b;--pt-adm-edge:#ff7777;}
+  button.btn:not([data-pt-action],#btnSave,#btnPublish,.pt-close-x,.pt-chip,.pt-pk-add,.pt-pk-del,#ptOrdUndo,:disabled,[aria-disabled="true"],[hidden]):focus-visible {outline:2px solid var(--pt-adm-edge,#d3d5d9);outline-offset:2px;}
+  #chars button:not([aria-pressed="true"],:disabled,[aria-disabled="true"],[hidden],:hover,:active,:focus-visible),
+  #secNet .pn-list button:not([aria-current="true"],:disabled,[aria-disabled="true"],[hidden],:hover,:active,:focus-visible) {background:var(--pt-adm-metal);border-color:#a7aab0;box-shadow:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #0005;}
+  #chars button[aria-pressed="true"] {background:var(--pt-adm-metal);border-color:var(--accent);}
+  #secNet .pn-list button[aria-current="true"] {background:linear-gradient(155deg,#35332c,#161718 55%,#090a0c);}
+  /* Unskinned editor surfaces; retain selected/invalid/recovery state colours. */
+  #secIcons .pt-mi-editor,#secCombo .pt-cv-editor,.pt-cm-crop,.pt-cloud-section:not([open]),.pt-cloud-metric,.pt-cloud-compare-item,.pt-pb-status > div:not([data-state]),#secNet .pn-row:not([data-invalid="true"]),#secNet .pn-history-compare,#secNet .pn-transfer {
+    background-image:var(--pt-adm-metal);border-color:#92959b;
+  }
+  .banner {background-image:linear-gradient(160deg,#303236,#141619 70%,#1b1d21);box-shadow:inset 0 1px 0 #ffffff25;}
+  .banner.warn {border-color:var(--warn);}
+  .banner.err {border-color:var(--ng);}
+  .banner.ok {border-color:var(--ok);}
+  input:is([type="date"],[type="month"],[type="time"],[type="datetime-local"]):not(:disabled,[aria-disabled="true"],[aria-invalid="true"],:invalid) {background-color:#111316;color:#f2f2f3;border-color:#a6a9ae;color-scheme:dark;}
+  :is(.modal,.pt-pk,.pt-cloud-dialog) input[type="checkbox"]:not(#app *,:disabled,[aria-disabled="true"]) {accent-color:#c9ccd0;color-scheme:dark;}
+}
 </style>
 </head>
 <body>
