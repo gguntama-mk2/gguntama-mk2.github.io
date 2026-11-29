@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const C=window.PTChars;
 const page=new URLSearchParams(location.search).get('from')==='sp'?'sp':'pc';
 $('back').href=page+'.html#vs';
-document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-go]');if(b)location.href=page+'.html#'+b.dataset.go});
+document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-go], .mn-links [data-go]');if(b&&b.dataset.go!=='stats')location.href=page+'.html#'+b.dataset.go});
 for(const provider of ['google','discord']){
  const url=new URL('/auth/'+provider+'/start',api);url.searchParams.set('mode','login');url.searchParams.set('return_to',location.origin+location.pathname+'?from='+page);$(provider).href=url.href;
 }
@@ -46,7 +46,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const pct=v=>v===null||v===undefined?'—':(v*100).toFixed(1)+'%';
 const num=v=>Number.isFinite(v)?Math.round(v).toLocaleString('ja-JP'):'—';
 const f2=v=>Number.isFinite(v)?v.toFixed(2):'—';
-let ext=null,trendOwn=null;const openOwn=new Set(),allOwn=new Set(),rankOpen=new Set();
+let ext=null,trendOwn=null,visibleOwn=[];const openOwn=new Set(),allOwn=new Set(),rankOpen=new Set();
 const si=v=>Number.isSafeInteger(v)&&v>=0;
 const rateOk=(r,n,d)=>d===0?r===null:typeof r==='number'&&Math.abs(r-n/d)<1e-9;
 const cntOk=m=>m&&['wins','losses','draws','unknown','total','decided'].every(k=>si(m[k]))&&m.total===m.wins+m.losses+m.draws+m.unknown&&m.decided===m.wins+m.losses&&rateOk(m.rate,m.wins,m.decided);
@@ -82,6 +82,7 @@ function paintOwn(ex){const agg=new Map();for(const m of ex.a.matrix){const g=ag
  const st=SORT.own;const list=[...agg].map(([id,g])=>({id,...g,rate:g.decided?g.wins/g.decided:null}));
  const rows=sortRows(list,(g,k)=>k==='name'?nameVal(g.id):g[k],st,(x,y)=>byName(nameVal(x.id),nameVal(y.id)));
  $('ownHead').innerHTML='<tr>'+th('own','name','使用キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['rate','勝率']].map(([k,l])=>th('own',k,l,st)).join('')+'<th scope="col">勝敗比率</th></tr>';
+ visibleOwn=rows.map(g=>g.id);
  const tb=$('own');tb.replaceChildren();
  for(const g of rows){const open=openOwn.has(g.id);const tr=document.createElement('tr');tr.className='ownrow'+(open?' open':'');
   tr.innerHTML='<td class="nm"><button type="button" class="ownbtn" data-own="'+g.id+'" aria-expanded="'+open+'"><span class="arr">'+(open?'▼':'▶')+'</span>'+lab(g.id)+'</button></td><td>'+g.total+'</td><td>'+g.wins+'</td><td>'+g.losses+'</td><td>'+g.draws+'</td><td>'+pct(g.rate)+'</td><td>'+bar(g)+'</td>';tb.append(tr);
@@ -159,6 +160,52 @@ $('mxCtl').addEventListener('change',e=>{const s=e.target.closest('[data-mxsort]
 $('mxCtl').addEventListener('click',e=>{const b=e.target.closest('[data-mxdir]');if(!b)return;const ax='mx'+b.dataset.mxdir;SORT[ax]={k:SORT[ax].k,d:SORT[ax].d==='asc'?'desc':'asc'};if(ext)paintMatrix(ext)});
 $('trendOwn').addEventListener('change',e=>{trendOwn=Number(e.target.value);if(ext)paintTrend(ext)});
 $('weak').addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a)return;try{if(a.dataset.nav==='loss')sessionStorage.setItem('project-t-vs-jump',JSON.stringify({own:C.vsName(Number(a.dataset.own)),opponent:C.vsName(Number(a.dataset.opp)),result:'loss'}));else localStorage.setItem('tekken-checksheet-last',a.dataset.site)}catch(_){}});
-async function render(){const g=++generation;if(active)active.abort();active=new AbortController();clear();if(location.origin!=='https://www.project-t-god.com'){ $('status').textContent='隔離候補：本番サイト以外では通信しません';return;}const version=versionInput.value.trim();if(version&&!/^[0-9]{1,12}$/.test(version)){ $('status').textContent='ゲーム版番号は半角数字で入力してください';return;}$('status').textContent='取得中';const [p,m,a,b,axis,n]=controls.map(x=>x.value);const q=new URLSearchParams({axis,recent:n});if(version)q.set('version',version);if(p!=='all')q.set('start',new Date(Date.now()-Number(p)*86400000).toISOString());for(const [k,x] of [['mode',m],['own',a],['opponent',b]])if(x!=='all')q.set(k,x);
- try{const r=await fetch(api+'/api/v1/me/match-stats?'+q.toString(),{method:'GET',credentials:'include',cache:'no-store',redirect:'error',signal:active.signal});if(g!==generation)return;if(r.status===401){$('status').textContent='ログインしてください';$('login').hidden=false;return}if(r.status===423){$('status').textContent='戦績機能は準備中です';return}if(!r.ok)throw Error('HTTP');const j=await r.json();const s=validate(j);if(g!==generation)return;const status=j.wavu;let message=s.total.total?'集計完了':'条件に合う表示対象の試合はありません';message+=` / VS表示対象 ${j.visible_history_count}件 / 公開対戦データ照合済 ${status.matched_visible_rows}件`;if(!status.registered)message+=' / TEKKEN ID未登録';else if(!status.enabled||!status.service_enabled)message+=' / 公開対戦データ連携停止中';if(status.last_sync_at&&Number.isFinite(Date.parse(status.last_sync_at)))message+=' / 最終同期 '+new Date(status.last_sync_at).toLocaleString('ja-JP');$('status').textContent=message;paint(s);paintExt(j.data)}catch(e){if(g!==generation)return;clear();$('status').textContent='戦績を取得できません。再取得してください。'}}
-$('refresh').addEventListener('click',render);window.addEventListener('pagehide',()=>{generation++;if(active)active.abort();clear();$('status').textContent='';});window.addEventListener('pageshow',e=>{if(e.persisted)render()});render();
+// ===== UI_Standard03：表示状態の保存と復元（PTUIState：このタブの中だけ・8時間まで。取得済みの戦績データそのものは保存しない）=====
+const US=window.PTUIState,SCOPE=page+':stats';let noSave=false,pend=null,touched=false;
+const SORT_KEYS={groups:['name','total','wins','losses','draws','unknown','denominator','rate'],own:['name','total','wins','losses','draws','rate'],weak:['name','decided','wins','losses','rate','baseline','score'],mini:['rank','wins','losses','draws','unknown','rate'],mxRow:['name','total','rate'],mxCol:['name','total','rate']};
+const okSort=(v,keys)=>v&&typeof v==='object'&&keys.includes(v.k)&&(v.d==='asc'||v.d==='desc')?{k:v.k,d:v.d}:null;
+const okId=v=>Number.isSafeInteger(v)&&C.has(v);
+const okInt=v=>Number.isFinite(v)?Math.max(0,Math.min(1e6,Math.round(v))):0;
+// 保存前・復元前の共通の検査：許可した項目と値だけを通す（キャラIDは PTChars.has で確認）
+function cleanState(r){if(!r||typeof r!=='object')return null;const o={};
+ if(Array.isArray(r.c)&&r.c.length===controls.length&&r.c.every((v,i)=>typeof v==='string'&&[...controls[i].options].some(op=>op.value===v)&&((i!==2&&i!==3)||v==='all'||okId(Number(v)))))o.c=r.c.slice();
+ if(typeof r.v==='string'&&(r.v===''||/^[0-9]{1,12}$/.test(r.v)))o.v=r.v;
+ if(r.s&&typeof r.s==='object'){const s={};for(const k of Object.keys(SORT_KEYS)){const x=okSort(r.s[k],SORT_KEYS[k]);if(x)s[k]=x}o.s=s}
+ const ids=a=>Array.isArray(a)?[...new Set(a.filter(okId))].slice(0,64):[];
+ if(Array.isArray(r.o))o.o=r.o.filter(e=>Array.isArray(e)&&okId(e[0])).map(e=>[e[0],okSort(e[1],OPP_KEYS.map(x=>x[0]))]).filter(e=>e[1]).slice(0,64);
+ o.oo=ids(r.oo);o.ao=ids(r.ao);
+ if(Array.isArray(r.ro))o.ro=r.ro.filter(x=>typeof x==='string'&&/^\d+,\d+$/.test(x)&&x.split(',').every(v=>okId(Number(v)))).slice(0,512);
+ if(okId(r.t))o.t=r.t;
+ o.y=okInt(r.y);o.mx=Array.isArray(r.mx)&&r.mx.length===2?[okInt(r.mx[0]),okInt(r.mx[1])]:[0,0];
+ return o}
+function snapshot(){const mx=$('matrix');return {c:controls.map(x=>x.value),v:versionInput.value.trim(),s:SORT,o:[...oppSort],oo:[...openOwn],ao:[...allOwn],ro:[...rankOpen],t:trendOwn,y:window.scrollY,mx:[mx?mx.scrollLeft:0,mx?mx.scrollTop:0]}}
+function saveNow(){if(!US||noSave)return;try{US.save(SCOPE,snapshot(),cleanState)}catch(_){}}
+// 絞り込み条件・並び替え・展開状態は最初の描画の前に戻す（通信は今までどおり1回だけ）。スクロールは描画が終わってから戻す
+function restore(){if(!US)return;let st=null;try{st=US.load(SCOPE,cleanState)}catch(_){}if(!st)return;
+ if(st.c)st.c.forEach((v,i)=>{controls[i].value=v});if(st.v!==undefined)versionInput.value=st.v;
+ if(st.s)for(const k of Object.keys(st.s))SORT[k]=st.s[k];
+ if(st.o)for(const [id,x] of st.o)oppSort.set(id,x);for(const id of st.oo||[])openOwn.add(id);for(const id of st.ao||[])allOwn.add(id);for(const x of st.ro||[])rankOpen.add(x);
+ if(st.t!==undefined)trendOwn=st.t;
+ if(st.y||st.mx[0]||st.mx[1])pend={y:st.y,mx:st.mx}}
+function afterPaint(){const p=pend;pend=null;if(!p||touched)return;requestAnimationFrame(()=>{if(touched)return;const mx=$('matrix');if(mx){mx.scrollLeft=p.mx[0];mx.scrollTop=p.mx[1]}window.scrollTo(0,p.y)})}
+for(const ev of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(ev,()=>{touched=true;pend=null},{passive:true,capture:true,once:true});
+for(const provider of ['google','discord'])$(provider).addEventListener('click',()=>{if(US)US.clearAll();noSave=true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});
+// UI_Standard07：通知（PTUINotice）。読み込み中・結果・エラーを同じ枠(#status)に出す。古い通信結果は token で無視する
+const stNote=(()=>{const paint=(ch,v)=>{const el=$('status');el.className='stat pt-ui-notice';el.dataset.kind=v.kind;el.textContent=v.message;el.setAttribute('aria-busy',v.kind==='loading'?'true':'false')};
+ const X=window.PTUIExtra&&window.PTUIExtra.notice;return X?X.createNoticeState(paint,(f,ms)=>setTimeout(f,ms),t=>clearTimeout(t)):{begin(ch,m){paint(ch,{kind:'loading',message:m});return 0},set(ch,t,k,m){paint(ch,{kind:k,message:m});return true},clear(ch){paint(ch,{kind:'idle',message:''})}}})();
+async function render(){const g=++generation;if(active)active.abort();active=new AbortController();clear();const tk=stNote.begin('stats','取得中');const S=(k,m)=>stNote.set('stats',tk,k,m);if(location.origin!=='https://www.project-t-god.com'){ S('info','隔離候補：本番サイト以外では通信しません');return;}const version=versionInput.value.trim();if(version&&!/^[0-9]{1,12}$/.test(version)){ S('error','ゲーム版番号は半角数字で入力してください');return;}const [p,m,a,b,axis,n]=controls.map(x=>x.value);const q=new URLSearchParams({axis,recent:n});if(version)q.set('version',version);if(p!=='all')q.set('start',new Date(Date.now()-Number(p)*86400000).toISOString());for(const [k,x] of [['mode',m],['own',a],['opponent',b]])if(x!=='all')q.set(k,x);
+ try{const r=await fetch(api+'/api/v1/me/match-stats?'+q.toString(),{method:'GET',credentials:'include',cache:'no-store',redirect:'error',signal:active.signal});if(g!==generation)return;if(r.status===401){noSave=true;if(US)US.clearAll();S('auth','ログインしてください');$('login').hidden=false;return}if(r.status===423){S('info','戦績機能は準備中です');return}if(!r.ok)throw Error('HTTP');const j=await r.json();const s=validate(j);if(g!==generation)return;const status=j.wavu;let message=s.total.total?'集計完了':'条件に合う表示対象の試合はありません';message+=` / VS表示対象 ${j.visible_history_count}件 / 公開対戦データ照合済 ${status.matched_visible_rows}件`;if(!status.registered)message+=' / TEKKEN ID未登録';else if(!status.enabled||!status.service_enabled)message+=' / 公開対戦データ連携停止中';if(status.last_sync_at&&Number.isFinite(Date.parse(status.last_sync_at)))message+=' / 最終同期 '+new Date(status.last_sync_at).toLocaleString('ja-JP');S(s.total.total?'info':'empty',message);paint(s);paintExt(j.data);try{afterPaint()}catch(_){}}catch(e){if(g!==generation)return;clear();S('error','戦績を取得できません。再取得してください。')}}
+$('refresh').addEventListener('click',render);window.addEventListener('pagehide',()=>{saveNow();generation++;if(active)active.abort();clear();stNote.clear('stats');});window.addEventListener('pageshow',e=>{if(e.persisted)render()});restore();render();
+
+// UI_Standard07：ページ先頭ボタン（pc.html / sp.html と同じ右下の丸ボタン）
+(()=>{if(document.getElementById('toTopBar'))return;const b=document.createElement('button');b.type='button';b.id='toTopBar';b.className='totop-bar pt-ui-top';b.setAttribute('aria-label','ページの先頭へ');b.title='ページの先頭へ';
+ b.innerHTML='<svg class="tt-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3 2.5h10M8 14V5.5M4.1 9.3 8 5.5l3.9 3.8"/></svg><span class="tt-tx">ページの先頭へ</span>';
+ b.addEventListener('click',()=>{const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;window.scrollTo({top:0,behavior:rm?'auto':'smooth'})});
+ document.body.appendChild(b);
+ const typing=e=>{const t=(e.composedPath&&e.composedPath()[0])||e.target;return !!(t&&t.matches&&t.matches('textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button])'))};
+ document.addEventListener('focusin',e=>{if(typing(e))b.classList.add('kb')});document.addEventListener('focusout',()=>b.classList.remove('kb'));})();
+
+// UI_Standard07：自キャラ別戦績の「すべて開く／すべて閉じる」（PTUIList.setExpanded）
+(()=>{const L=window.PTUIExtra&&window.PTUIExtra.list;const bulk=open=>{if(!L||!ext)return;const next=L.setExpanded(openOwn,visibleOwn,open);openOwn.clear();next.forEach(x=>openOwn.add(x));paintOwn(ext)};
+ const o=$('ownOpenAll'),c=$('ownCloseAll');if(o)o.addEventListener('click',()=>bulk(true));if(c)c.addEventListener('click',()=>bulk(false))})();

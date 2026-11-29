@@ -1,0 +1,216 @@
+/* UI_Standard04：先頭ボタン */
+
+#toTopBar.pt-ui-top {
+  left: auto;
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  bottom: calc(
+    env(safe-area-inset-bottom, 0px)
+    + var(--pt-ui-bottom-offset, 16px)
+  );
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--pop-edge, var(--line));
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 3px 0 var(--pop-shadow, #0005);
+}
+
+#toTopBar.pt-ui-top::before,
+#toTopBar.pt-ui-top .tt-tx {
+  display: none;
+}
+
+#toTopBar.pt-ui-top .tt-ic {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--accent);
+}
+
+#toTopBar.pt-ui-top[hidden],
+html.pt-ui-overlay-open #toTopBar.pt-ui-top {
+  display: none !important;
+}
+
+/* 展開・並び替え */
+
+.pt-ui-expand-icon,
+.pt-ui-sort-arrow {
+  display: inline-block;
+  min-width: 1.2em;
+  color: var(--accent);
+  text-align: center;
+}
+
+[aria-expanded="false"] > .pt-ui-expand-icon::before {
+  content: "▶";
+}
+
+[aria-expanded="true"] > .pt-ui-expand-icon::before {
+  content: "▼";
+}
+
+th[aria-sort="ascending"] .pt-ui-sort-arrow::before {
+  content: "▲";
+}
+
+th[aria-sort="descending"] .pt-ui-sort-arrow::before {
+  content: "▼";
+}
+
+/* UI_Standard05：通知・読み込み */
+
+.pt-ui-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.pt-ui-notice[data-kind="idle"] {
+  visibility: hidden;
+}
+
+.pt-ui-notice[data-kind="success"] {
+  color: var(--ok, #73cda1);
+}
+
+.pt-ui-notice[data-kind="error"],
+.pt-ui-notice[data-kind="auth"] {
+  color: var(--danger, #ff8893);
+  border-color: currentColor;
+  background: var(--panel);
+}
+
+.pt-ui-notice[data-kind="loading"] {
+  color: var(--accent);
+}
+
+.pt-ui-notice[data-kind="empty"] {
+  color: var(--sub);
+}
+
+.pt-ui-toast {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 16px);
+  bottom: calc(
+    env(safe-area-inset-bottom, 0px)
+    + var(--pt-ui-bottom-offset, 16px)
+    + 56px
+  );
+  z-index: var(--pt-ui-toast-z, 30);
+  max-width: min(380px, calc(100vw - 32px));
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow: 0 4px 14px #0004;
+}
+
+.pt-ui-toast[data-kind="idle"],
+html.pt-ui-overlay-open .pt-ui-toast {
+  display: none;
+}
+
+.pt-ui-loading-space {
+  min-height: var(--pt-ui-content-height, 120px);
+}
+
+/* UI_Standard06：動画操作 */
+
+.pt-ui-video-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pt-ui-video-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.pt-ui-video-frame {
+  min-width: 0;
+  max-width: 100%;
+  background: #000;
+}
+
+.pt-ui-video-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+
+.pt-ui-video-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-ui-video-play {
+  background: var(--accent);
+  color: var(--on);
+}
+
+.pt-ui-video-keyzone:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.pt-ui-video-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--sub);
+}
+
+.pt-ui-video-controls button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+@media (max-width: 719px) {
+  #toTopBar.pt-ui-top.kb {
+    display: none;
+  }
+
+  .pt-ui-notice {
+    font-size: .875rem;
+  }
+
+  .pt-ui-video-controls {
+    gap: 4px;
+  }
+
+  .pt-ui-video-controls button {
+    flex: 0 1 auto;
+    padding-inline: 8px;
+  }
+}
+
+@media print {
+  #toTopBar.pt-ui-top,
+  .pt-ui-toast {
+    display: none !important;
+  }
+}
