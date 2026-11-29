@@ -601,7 +601,7 @@
     }
     if (d.onlyR.length) {
       parts.push(sect(ln + "に無い技（" + rn + "だけにある）", d.onlyR.length));
-      d.onlyR.forEach(function (m) { parts.push(mv(m, after ? h("button", { type: "button", class: "btn", "data-take": m.k, text: "この技を削除", onclick: function () { c.moves = c.moves.filter(function (x) { return x.k !== m.k; }); c.sel = Math.min(c.sel, Math.max(0, c.moves.length - 1)); afterTake(); } }) : null)); });
+      d.onlyR.forEach(function (m) { parts.push(mv(m, after ? h("button", { type: "button", class: "btn", "data-take": m.k, "data-pt-action": "delete", text: "この技を削除", onclick: function () { c.moves = c.moves.filter(function (x) { return x.k !== m.k; }); c.sel = Math.min(c.sel, Math.max(0, c.moves.length - 1)); afterTake(); } }) : null)); });
     }
     if (d.changed.length) {
       parts.push(sect("内容が違う技", d.changed.length));
@@ -648,11 +648,11 @@
       h("button", { type: "button", class: "btn primary", id: "btnPublish", text: "公開する", disabled: blocked || (!c.exists && !S.dirty),
         title: "一般公開の技チェックシートに反映します", onclick: publish }));
     var extraActions = h("div", { class: "pt-sheet-extra-actions" },
-      h("button", { type: "button", class: "btn", text: "元データを読み込む", disabled: blocked,
+      h("button", { type: "button", class: "btn", "data-pt-action": "import", text: "元データを読み込む", disabled: blocked,
         title: "サイトの最新技データを下書きとして読み込みます", onclick: loadBase }),
-      h("button", { type: "button", class: "btn", text: "公開済みに戻す", disabled: blocked || !c.published,
+      h("button", { type: "button", class: "btn", "data-pt-action": "undo", text: "公開済みに戻す", disabled: blocked || !c.published,
         title: "下書きを公開中の内容に戻します", onclick: revert }),
-      h("button", { type: "button", class: "btn danger", text: "上書きを削除", disabled: blocked || !c.exists,
+      h("button", { type: "button", class: "btn danger", "data-pt-action": "delete", text: "上書きを削除", disabled: blocked || !c.exists,
         title: "上書きを削除し元データに戻します", onclick: removeOverride }));
     var more = h("details", { class: "pt-sheet-more" },
       h("summary", { text: "その他の操作（元データ・復元・削除）" }), extraActions);
@@ -805,7 +805,7 @@
       if (!r.history.length) ul.appendChild(h("li", { class: "muted", text: "まだ履歴はありません" }));
       r.history.forEach(function (x) {
         ul.appendChild(h("li", null, "版" + x.version + "　" + (HIST_JA[x.action] || x.action) + "　" + fmtAt(x.at) + "　", h("code", { text: shortId(x.actor) }), " ", h("span", { class: "muted", title: "この版のもとにした元データの指紋（先頭8文字）", text: "元データ " + short8(x.base_hash) }), " ",
-          x.has_snapshot ? h("button", { type: "button", class: "btn", text: "読み込む", onclick: function () { if (hseq === S._histSeq && S.cur === c && gen === baseSeq) loadSnapshot(x.id); } }) : null));
+          x.has_snapshot ? h("button", { type: "button", class: "btn", "data-pt-action": "import", text: "読み込む", onclick: function () { if (hseq === S._histSeq && S.cur === c && gen === baseSeq) loadSnapshot(x.id); } }) : null));
       });
       D.hist.appendChild(ul);
     } catch (e) { if (hseq === S._histSeq && S.cur === c && gen === baseSeq) D.hist.appendChild(h("p", { class: "muted", text: "履歴を取得できませんでした：" + e.message })); }
@@ -1343,7 +1343,7 @@
       h("button", { type: "button", class: "btn", text: "↓", title: "下へ", disabled: i === c.moves.length - 1, onclick: function () { move(i, 1); } }),
       h("button", { type: "button", class: "btn", text: "複製", onclick: function () { var n = clone(m); n.k = nextK(); n.name = m.name + "（コピー）"; c.moves.splice(i + 1, 0, n); c.sel = i + 1; touch(); renderEditor(); } }),
       bm ? h("button", { type: "button", class: "btn", text: "この技を元データに戻す", onclick: function () { if (confirm("この技を元データの内容に戻します。")) { c.moves[i] = clone(bm); touch(); renderEditor(); } } }) : null,
-      h("button", { type: "button", class: "btn danger", text: "削除", onclick: function () { if (!confirm("「" + m.name + "」を削除します（保存・公開するまで反映されません）。")) return; c.moves.splice(i, 1); c.sel = Math.min(i, c.moves.length - 1); touch(); renderEditor(); } })));
+      h("button", { type: "button", class: "btn danger", "data-pt-action": "delete", text: "削除", onclick: function () { if (!confirm("「" + m.name + "」を削除します（保存・公開するまで反映されません）。")) return; c.moves.splice(i, 1); c.sel = Math.min(i, c.moves.length - 1); touch(); renderEditor(); } })));
   }
   function move(i, d) { var a = S.cur.moves, j = i + d; if (j < 0 || j >= a.length) return; var t = a[i]; a[i] = a[j]; a[j] = t; S.cur.sel = j; touch(); renderEditor(); }
   function autoTags(m) { try { var o = clone(m); delete o.t; var r = {}; S.win.moveInfo(o).tags.forEach(function (t) { r[t.id] = 1; }); return r; } catch (_) { return {}; } }
