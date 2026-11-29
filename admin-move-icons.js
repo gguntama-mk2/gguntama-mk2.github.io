@@ -167,20 +167,21 @@
     var c = currentChar(); ui.list.replaceChildren(); if (!c) return;
     var q = ui.q.value.normalize("NFKC").toLowerCase().trim(), shown = 0;
     var limit = ui.visibleLimit || pageSize();         // 表示する件数（最初は1ページ分。「さらに表示」で1ページ分ずつ増える）
-    var matchedTotal = c.moves.filter(function (mv, i) {
+    var matches = [];
+    c.moves.forEach(function (mv, i) {
       var cmd = (mv.a && mv.a.command) || "";
-      return !q || (String(kOf(mv, i)) + " " + mv.name + " " + cmd).normalize("NFKC").toLowerCase().indexOf(q) >= 0;
-    }).length;
+      if (!q || (String(kOf(mv, i)) + " " + mv.name + " " + cmd).normalize("NFKC").toLowerCase().indexOf(q) >= 0) matches.push({ mv: mv, i: i });
+    });
+    var matchedTotal = matches.length;
     var table = make("table", undefined, "pt-mi-list"), thead = make("thead"), tbody = make("tbody"), head = make("tr");
     ["k", "技名", "コマンド", "いまの表示", "設定", "", ""].forEach(function (t) { head.appendChild(make("th", t)); });
     var allTh = head.lastChild, allCb = make("input"); allCb.type = "checkbox"; allCb.title = "表示中の技をすべてチェック／解除"; allCb.setAttribute("aria-label", "表示中の技をすべてチェック"); allTh.appendChild(allCb);
     var visible = [];
     thead.appendChild(head);
     table.append(thead, tbody);
-    c.moves.forEach(function (mv, i) {
-      if (shown >= limit) return;
+    matches.slice(0, limit).forEach(function (entry) {
+      var mv = entry.mv, i = entry.i;
       var k = kOf(mv, i), cmd = (mv.a && mv.a.command) || "";
-      if (q && (String(k) + " " + mv.name + " " + cmd).normalize("NFKC").toLowerCase().indexOf(q) < 0) return;
       shown++;
       var e = effective(c.id, mv, k), tr = make("tr");
       if (sel && sel.char === c.id && sel.k === k) tr.dataset.sel = "1";
