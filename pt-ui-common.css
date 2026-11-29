@@ -409,6 +409,37 @@ html body #chdDrawer #chdGrid > button.panel > .pname {
   padding: 2px 1px;
 }
 
+/* CharPanel02: shared PC character cards; keep portraits clear of labels. */
+html body #chars > button.panel > .pimg {
+  width: 100%;
+  flex: 0 0 auto;
+}
+html body #chars > button.panel > .pname {
+  position: static;
+  flex: 0 0 auto;
+  padding: 2px 1px;
+}
+
+/* CharPanel03: square PC character cards without covering the portraits. */
+html body :is(#chars,#chdGrid) > button.panel {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-self: start;
+  min-width: 0;
+  min-height: 0;
+}
+html body #chars > button.panel > .pimg,
+html body #chdDrawer #chdGrid > button.panel > .pimg {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
+  object-fit: contain;
+  object-position: center;
+}
+
 /* Charcoal_UI01: standard dark-theme card surfaces; preserve state colours. */
 @media not (forced-colors: active) {
   html:is([data-theme="gold"],:not([data-theme])) {
