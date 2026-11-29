@@ -89,3 +89,54 @@
     restoreTheme();
   }
 })();
+
+// UI_Standard07：開いている画面（メニュー・詳細・動画・確認）の有無から pt-ui-overlay-open を決める。
+// 1つ閉じても、他が開いていれば外さない（毎回、全部の状態を数え直す）。
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const SEL = '#mn.on, dialog[open], .pt-lb, html.chd-on';
+  const SHADOW = '.vs-side-open, #vbox.lb, .lbopen';
+  let raf = 0;
+  const hosts = new Set();
+
+  function anyOpen() {
+    if (document.querySelector(SEL)) return true;
+    for (const h of ['vsHost', 'cbHost']) {
+      const sr = document.getElementById(h)?.shadowRoot;
+      if (sr && sr.querySelector(SHADOW)) return true;
+    }
+    return false;
+  }
+
+  function sync() {
+    raf = 0;
+    root.classList.toggle('pt-ui-overlay-open', anyOpen());
+  }
+
+  function schedule() {
+    if (!raf) raf = requestAnimationFrame(sync);
+  }
+
+  const mo = new MutationObserver(schedule);
+  const opts = { attributes: true, attributeFilter: ['class', 'open', 'hidden'], childList: true, subtree: true };
+
+  function watch() {
+    mo.observe(document.body, opts);
+    mo.observe(root, { attributes: true, attributeFilter: ['class'] });
+    for (const h of ['vsHost', 'cbHost']) {
+      const sr = document.getElementById(h)?.shadowRoot;
+      if (sr && !hosts.has(sr)) {
+        hosts.add(sr);
+        mo.observe(sr, opts);
+      }
+    }
+    schedule();
+  }
+
+  if (document.body) watch();
+  else document.addEventListener('DOMContentLoaded', watch);
+  window.addEventListener('pageshow', schedule);
+  // Shadow DOM モジュールは後から作られるため、少し遅れてもう一度つなぐ
+  [800, 2500, 6000].forEach(t => setTimeout(watch, t));
+})();
