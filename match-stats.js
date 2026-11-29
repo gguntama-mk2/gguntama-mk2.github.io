@@ -1,31 +1,52 @@
 'use strict';
-// Character IDs are the existing server mapping (0b06fbe7), not new guesses.
-const chars={0:'PAUL',1:'LAW',2:'KING',3:'YOSHIMITSU',4:'HWOARANG',5:'XIAOYU',6:'JIN',7:'BRYAN',8:'KAZUYA',9:'STEVE',10:'JACK-8',11:'ASUKA',12:'DEVIL JIN',13:'FENG',14:'LILI',15:'DRAGUNOV',16:'LEO',17:'LARS',18:'ALISA',19:'CLAUDIO',20:'SHAHEEN',21:'NINA',22:'LEE',23:'KUMA',24:'PANDA',28:'ZAFINA',29:'LEROY',32:'JUN',33:'REINA',34:'AZUCENA',35:'VICTOR',36:'RAVEN',38:'EDDY',39:'LIDIA',40:'HEIHACHI',41:'CLIVE',42:'ANNA',43:'FAHKUMRAM',44:'ARMOR KING',45:'MIARY ZO',46:'KUNIMITSU',47:'BOB',48:'ROGER JR.'};
+// キャラ表（ID・名前・目元画像）は match-stats-eyes.js（window.PTChars）が唯一の元。表示順は英語名のA–Z（IDは変えない）。
 const api='https://api.project-t-god.com';
 const $=id=>document.getElementById(id);
+const C=window.PTChars;
 const page=new URLSearchParams(location.search).get('from')==='sp'?'sp':'pc';
 $('back').href=page+'.html#vs';
+document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-go]');if(b)location.href=page+'.html#'+b.dataset.go});
 for(const provider of ['google','discord']){
  const url=new URL('/auth/'+provider+'/start',api);url.searchParams.set('mode','login');url.searchParams.set('return_to',location.origin+location.pathname+'?from='+page);$(provider).href=url.href;
 }
-const charOptions=[['all','すべて'],...Object.entries(chars)];
+const charOptions=[['all','すべて'],...C.ids().map(i=>[String(i),C.name(i)])];
 const specs=[['期間',[['all','全期間'],['1','直近1日'],['7','直近7日'],['30','直近30日']]],['モード',[['all','すべて'],['ranked','ランク'],['quick','クイック'],['group_match','グループ'],['unknown','不明']]],['自キャラ',charOptions],['相手キャラ',charOptions],['集計軸',[['opponent','相手キャラ'],['self','自キャラ'],['pair','組み合わせ']]],['直近件数',[['10','10件'],['20','20件'],['30','30件']]]];
-const controls=specs.map(([name,opts])=>{const l=document.createElement('label'),s=document.createElement('select');l.textContent=name;for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}l.append(s);$('filters').append(l);s.addEventListener('change',render);return s});controls[5].value='20';
-const versionLabel=document.createElement('label'),versionInput=document.createElement('input');versionLabel.textContent='ゲーム版番号（任意）';versionInput.type='text';versionInput.inputMode='numeric';versionInput.maxLength=12;versionLabel.append(versionInput);$('filters').append(versionLabel);versionInput.addEventListener('change',render);
+const controls=specs.map(([name,opts])=>{const l=document.createElement('label'),s=document.createElement('select');l.className='field';l.textContent=name;for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}l.append(s);$('filters').append(l);s.addEventListener('change',render);return s});controls[5].value='20';
+const versionLabel=document.createElement('label'),versionInput=document.createElement('input');versionLabel.className='field';versionLabel.textContent='ゲーム版番号（任意）';versionInput.type='text';versionInput.inputMode='numeric';versionInput.maxLength=12;versionLabel.append(versionInput);$('filters').append(versionLabel);versionInput.addEventListener('change',render);
+{const f=document.createElement('div');f.className='field btnfield';f.innerHTML='<button id="refresh" type="button" class="btn primary">再取得</button>';$('filters').append(f)}
 let generation=0,active=null;
-function clear(){for(const id of ['total','recent','groups','own','weak','trend','matrix'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;}
+function clear(){for(const id of ['total','recent','groups','own','weak','trend','matrix'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;lastS=null;}
 function validMetrics(m){return m&&['wins','losses','draws','unknown','total','denominator'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0)&&m.total===m.wins+m.losses+m.draws+m.unknown&&m.denominator===m.wins+m.losses&&(m.denominator===0?m.win_rate===null:typeof m.win_rate==='number'&&Math.abs(m.win_rate-m.wins/m.denominator)<1e-10);}
 function validate(j){const s=j?.data;if(!['VISIBLE_HISTORY_ONLY','NO_VISIBLE_MATCHES_IN_FILTER'].includes(j?.status)||j.coverage!=='existing_vs_visible_history_not_complete_game_history'||!Number.isSafeInteger(j.visible_history_count)||!validMetrics(s?.total)||s.total.total>j.visible_history_count||!validMetrics(s.recent_metrics)||!Array.isArray(s.groups)||!Array.isArray(s.recent)||s.recent.length!==s.recent_metrics.total||s.recent.length>30||!s.groups.every(g=>validMetrics(g)&&Array.isArray(g.key)&&g.key.length>=1&&g.key.length<=2&&g.key.every(v=>v===null||Number.isSafeInteger(v)))||!s.recent.every(r=>['W','L','D','?'].includes(r.result)&&typeof r.at==='string'&&Number.isFinite(Date.parse(r.at)))||!['wins','losses','draws','unknown','total'].every(k=>s.groups.reduce((n,g)=>n+g[k],0)===s.total[k])||!['W','L','D','?'].every((v,i)=>s.recent.filter(r=>r.result===v).length===s.recent_metrics[['wins','losses','draws','unknown'][i]])||!j.wavu||typeof j.wavu.registered!=='boolean'||typeof j.wavu.enabled!=='boolean'||typeof j.wavu.service_enabled!=='boolean'||!Number.isSafeInteger(j.wavu.matched_visible_rows)||j.wavu.matched_visible_rows<0||j.wavu.matched_visible_rows>j.visible_history_count)throw Error('INVALID_RESPONSE');return s;}
 const rate=m=>m.win_rate===null?'—':(m.win_rate*100).toFixed(1)+'%';
-function paint(s){for(const [k,v] of [['試合',s.total.total],['勝率',rate(s.total)],['勝率分母',s.total.denominator],['勝',s.total.wins],['敗',s.total.losses],['分',s.total.draws],['未確定',s.total.unknown]]){const e=document.createElement('div'),b=document.createElement('strong');e.textContent=k;b.textContent=v;e.append(b);$('total').append(e)}for(const r of s.recent){const e=document.createElement('span');e.className='marker '+(r.result==='?'?'unknown':r.result);e.textContent=r.result;e.title=r.at;$('recent').append(e)}$('recentStats').textContent=`${s.recent_metrics.total}件 / 勝率 ${rate(s.recent_metrics)}`;for(const g of s.groups){const tr=document.createElement('tr');[g.key.map(k=>k===null?'<span class="cname">不明</span>':lab(k)).join(' × '),g.total,g.wins,g.losses,g.draws,g.unknown,g.denominator,rate(g)].forEach((v,i)=>{const td=document.createElement('td');if(i===0)td.innerHTML=v;else td.textContent=v;tr.append(td)});$('groups').append(tr)}}
+// ===== 並び替え（HistStats04）：取得済みデータだけで並べ替える。通信はしない =====
+// 規則：欠損値・勝率が確定していないものは、昇順・降順のどちらでも末尾。同じ値は英語名のA–Z。
+const miss=v=>v===null||v===undefined||(typeof v==='number'&&!Number.isFinite(v));
+const cstr=(a,b)=>a<b?-1:a>b?1:0;
+const byName=(a,b)=>{const x=miss(a),y=miss(b);return x!==y?(x?1:-1):x?0:cstr(a,b)};
+function sortRows(rows,get,st,tie){const dir=st.d==='desc'?-1:1;return rows.slice().sort((x,y)=>{const a=get(x,st.k),b=get(y,st.k),ma=miss(a),mb=miss(b);if(ma!==mb)return ma?1:-1;if(!ma){const c=typeof a==='string'?cstr(a,b):a-b;if(c)return c*dir}return tie(x,y)})}
+const nextSort=(st,k)=>st.k===k?{k,d:st.d==='asc'?'desc':'asc'}:{k,d:k==='name'?'asc':'desc'};
+const SORT={groups:{k:'name',d:'asc'},own:{k:'name',d:'asc'},weak:{k:'name',d:'asc'},mini:{k:'rank',d:'desc'},mxRow:{k:'name',d:'asc'},mxCol:{k:'name',d:'asc'}};
+const oppSort=new Map();
+const arw=(st,k)=>st.k===k?(st.d==='asc'?'▲':'▼'):'';
+const th=(tbl,k,label,st,cls,tip)=>{const on=st.k===k;return '<th scope="col" class="'+(cls||'')+'" aria-sort="'+(on?(st.d==='asc'?'ascending':'descending'):'none')+'"'+(tip?' title="'+esc(tip)+'"':'')+'><button type="button" class="sortbtn" data-sort="'+tbl+'" data-k="'+k+'">'+label+'<span class="arw" aria-hidden="true">'+arw(st,k)+'</span></button></th>'};
+const nameVal=id=>id===null||id===undefined?null:C.name(id);
+const keyName=key=>key[0]===null?null:key.map(v=>v===null?'￿':C.name(v)).join('\u0001');
+let lastS=null;
+const lab=id=>C.label(id,'en');
+function paint(s){lastS=s;for(const [k,v] of [['試合',s.total.total],['勝率',rate(s.total)],['勝率分母',s.total.denominator],['勝',s.total.wins],['敗',s.total.losses],['分',s.total.draws],['未確定',s.total.unknown]]){const e=document.createElement('div'),b=document.createElement('strong');e.className='metric';e.textContent=k;b.className='v';b.textContent=v;e.append(b);$('total').append(e)}for(const r of s.recent){const e=document.createElement('span');e.className='marker '+(r.result==='?'?'unknown':r.result);e.textContent=r.result;e.title=r.at;$('recent').append(e)}$('recentStats').textContent=`${s.recent_metrics.total}件 / 勝率 ${rate(s.recent_metrics)}`;paintGroups()}
+function paintGroups(){const s=lastS;if(!s)return;const st=SORT.groups;
+ const get=(g,k)=>k==='name'?keyName(g.key):k==='rate'?g.win_rate:g[k];
+ const rows=sortRows(s.groups,get,st,(x,y)=>byName(keyName(x.key),keyName(y.key)));
+ $('groupsHead').innerHTML='<tr>'+th('groups','name','キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['denominator','分母'],['rate','勝率']].map(([k,l])=>th('groups',k,l,st)).join('')+'</tr>';
+ const tb=$('groups');tb.replaceChildren();
+ for(const g of rows){const tr=document.createElement('tr');[g.key.map(k=>k===null?'<span class="cname">不明</span>':lab(k)).join(' × '),g.total,g.wins,g.losses,g.draws,g.unknown,g.denominator,rate(g)].forEach((v,i)=>{const td=document.createElement('td');if(i===0){td.className='nm';td.innerHTML=v}else td.textContent=v;tr.append(td)});tb.append(tr)}}
 // ===== HistStats03（苦手・推移・相性）＋ HistStats02（キャラ別詳細）。同じ応答 data.analysis / data.detail を共用。追加の通信なし =====
-const C=window.PTChars;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>v===null||v===undefined?'—':(v*100).toFixed(1)+'%';
 const num=v=>Number.isFinite(v)?Math.round(v).toLocaleString('ja-JP'):'—';
 const f2=v=>Number.isFinite(v)?v.toFixed(2):'—';
-const lab=id=>C.label(id,'en');
-let ext=null,trendOwn=null;const openOwn=new Set(),allOwn=new Set();
+let ext=null,trendOwn=null;const openOwn=new Set(),allOwn=new Set(),rankOpen=new Set();
 const si=v=>Number.isSafeInteger(v)&&v>=0;
 const rateOk=(r,n,d)=>d===0?r===null:typeof r==='number'&&Math.abs(r-n/d)<1e-9;
 const cntOk=m=>m&&['wins','losses','draws','unknown','total','decided'].every(k=>si(m[k]))&&m.total===m.wins+m.losses+m.draws+m.unknown&&m.decided===m.wins+m.losses&&rateOk(m.rate,m.wins,m.decided);
@@ -44,30 +65,41 @@ function validateExt(d){const a=d?.analysis,t=d?.detail;try{
  return {mat,det,a}}catch(e){return null}}
 const bar=m=>{const t=m.total||1;return '<span class="bar" role="img" aria-label="勝'+m.wins+' 敗'+m.losses+' 分'+m.draws+' 未確定'+m.unknown+'" title="勝'+m.wins+' 敗'+m.losses+' 分'+m.draws+' 未確定'+m.unknown+'">'+[['bw',m.wins],['bl',m.losses],['bd',m.draws],['bu',m.unknown]].map(([c,n])=>n?'<i class="'+c+'" style="width:'+(n/t*100)+'%"></i>':'').join('')+'</span>'};
 const pw=(s,m)=>s.n?'平均 <b>'+num(s.avg)+'</b> ／ 最高 '+num(s.max)+' ／ 最低 '+num(s.min)+'（有効 '+s.n+'件／対戦 '+m.total+'件）':'<span class="miss">記録なし（有効 0件／対戦 '+m.total+'件）</span>';
+// 展開した相手別戦績の並び替え項目（表示している値だけ）
+const OPP_KEYS=[['name','キャラ名'],['total','対戦数'],['wins','勝利数'],['losses','敗北数'],['draws','引き分け数'],['unknown','未確定数'],['rate','勝率'],['pself','鉄拳力（自分の平均）'],['popp','鉄拳力（相手の平均）'],['rself','取得ラウンド（自分の平均）'],['rrate','ラウンド取得率']];
+const oppGet=(o,k)=>{const m=o.m,d=o.d;switch(k){case 'name':return C.name(o.id);case 'rate':return m?m.rate:null;case 'pself':return d&&d.power_self.n?d.power_self.avg:null;case 'popp':return d&&d.power_opponent.n?d.power_opponent.avg:null;case 'rself':return d&&d.rounds.n?d.rounds.self_avg:null;case 'rrate':return d&&d.rounds.n?d.rounds.rate:null;default:return m?m[k]:null}};
+const miniHtml=d=>{const st=SORT.mini;if(!d.ranks.length)return '<p class="miss">段位の記録がありません</p>';
+ const rows=sortRows(d.ranks,(x,k)=>k==='rank'?x.rank:k==='rate'?x.rate:x[k],st,(x,y)=>y.rank-x.rank);
+ return '<table class="tbl mini"><thead><tr>'+th('mini','rank','相手の段位',st,'nm')+[['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['rate','勝率']].map(([k,l])=>th('mini',k,l,st)).join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td class="nm">'+esc(x.rank_name)+'</td><td>'+x.wins+'</td><td>'+x.losses+'</td><td>'+x.draws+'</td><td>'+x.unknown+'</td><td>'+pct(x.rate)+'</td></tr>').join('')+'</tbody></table>'};
 function oppCard(own,opp,ex){const m=ex.mat.get(own+'|'+opp);if(!m)return '<div class="opp none"><div class="opph">'+lab(opp)+'<span>未対戦</span></div></div>';
- const d=ex.det.get(own+'|'+opp),r=d.rounds;
+ const d=ex.det.get(own+'|'+opp),r=d.rounds,rk=own+','+opp;
  const rounds=r.n?'自分 <b>'+f2(r.self_avg)+'</b> ／ 相手 <b>'+f2(r.opponent_avg)+'</b>、ラウンド取得率 <b>'+pct(r.rate)+'</b>（有効 '+r.n+'件／対戦 '+m.total+'件）':'<span class="miss">記録なし（有効 0件／対戦 '+m.total+'件）</span>';
- const rk=d.ranks.length?'<table class="mini"><thead><tr><th>相手の段位</th><th>勝</th><th>敗</th><th>分</th><th>未確定</th><th>勝率</th></tr></thead><tbody>'+d.ranks.map(x=>'<tr><td>'+esc(x.rank_name)+'</td><td>'+x.wins+'</td><td>'+x.losses+'</td><td>'+x.draws+'</td><td>'+x.unknown+'</td><td>'+pct(x.rate)+'</td></tr>').join('')+'</tbody></table>':'<p class="miss">段位の記録がありません</p>';
  return '<div class="opp"><div class="opph">'+lab(opp)+'<span>対戦 <b>'+m.total+'</b></span><span>勝 <b>'+m.wins+'</b> ／ 敗 <b>'+m.losses+'</b> ／ 分 <b>'+m.draws+'</b>'+(m.unknown?' ／ 未確定 '+m.unknown:'')+'</span><span>勝率 <b>'+pct(m.rate)+'</b></span>'+bar(m)+'</div>'
  +'<div class="oppn"><div>鉄拳力（自分）：'+pw(d.power_self,m)+'</div><div>鉄拳力（相手）：'+pw(d.power_opponent,m)+'</div><div>取得ラウンド：'+rounds+'</div></div>'
- +'<details><summary>段位別の対戦成績（相手の段位 '+d.ranks.length+'種）</summary>'+rk+(d.rank_missing?'<p class="miss">段位が不明の試合 '+d.rank_missing+'件は、この表に含めていません。</p>':'')+'</details>'
- +'<div class="act"><button type="button" data-pair="'+own+','+opp+'">この組み合わせで対戦履歴を絞り込む</button></div></div>'}
+ +'<details data-rk="'+rk+'"'+(rankOpen.has(rk)?' open':'')+'><summary>段位別の対戦成績（相手の段位 '+d.ranks.length+'種）</summary><div class="table minibox" data-pair="'+rk+'">'+miniHtml(d)+'</div>'+(d.rank_missing?'<p class="miss">段位が不明の試合 '+d.rank_missing+'件は、この表に含めていません。</p>':'')+'</details>'
+ +'<div class="act"><button type="button" class="btn" data-pair="'+own+','+opp+'">この組み合わせで対戦履歴を絞り込む</button></div></div>'}
 function paintOwn(ex){const agg=new Map();for(const m of ex.a.matrix){const g=agg.get(m.own)||{wins:0,losses:0,draws:0,unknown:0,total:0,decided:0};for(const k of ['wins','losses','draws','unknown','total','decided'])g[k]+=m[k];agg.set(m.own,g)}
- const rows=[...agg].map(([id,g])=>({id,...g,rate:g.decided?g.wins/g.decided:null})).sort((x,y)=>y.total-x.total||x.id-y.id);
+ const st=SORT.own;const list=[...agg].map(([id,g])=>({id,...g,rate:g.decided?g.wins/g.decided:null}));
+ const rows=sortRows(list,(g,k)=>k==='name'?nameVal(g.id):g[k],st,(x,y)=>byName(nameVal(x.id),nameVal(y.id)));
+ $('ownHead').innerHTML='<tr>'+th('own','name','使用キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['rate','勝率']].map(([k,l])=>th('own',k,l,st)).join('')+'<th scope="col">勝敗比率</th></tr>';
  const tb=$('own');tb.replaceChildren();
- for(const g of rows){const open=openOwn.has(g.id);const tr=document.createElement('tr');tr.className='ownrow';
-  tr.innerHTML='<td><button type="button" class="ownbtn" data-own="'+g.id+'" aria-expanded="'+open+'"><span class="arr">'+(open?'▼':'▶')+'</span>'+lab(g.id)+'</button></td><td>'+g.total+'</td><td>'+g.wins+'</td><td>'+g.losses+'</td><td>'+g.draws+'</td><td>'+pct(g.rate)+'</td><td>'+bar(g)+'</td>';tb.append(tr);
-  if(open){const opps=C.ids().map(id=>({id,m:ex.mat.get(g.id+'|'+id)||null})).sort((x,y)=>(y.m?y.m.total:-1)-(x.m?x.m.total:-1)||x.id-y.id);
-   const played=opps.filter(o=>o.m),all=allOwn.has(g.id);const shown=all?opps:played.slice(0,5);
+ for(const g of rows){const open=openOwn.has(g.id);const tr=document.createElement('tr');tr.className='ownrow'+(open?' open':'');
+  tr.innerHTML='<td class="nm"><button type="button" class="ownbtn" data-own="'+g.id+'" aria-expanded="'+open+'"><span class="arr">'+(open?'▼':'▶')+'</span>'+lab(g.id)+'</button></td><td>'+g.total+'</td><td>'+g.wins+'</td><td>'+g.losses+'</td><td>'+g.draws+'</td><td>'+pct(g.rate)+'</td><td>'+bar(g)+'</td>';tb.append(tr);
+  if(open){const os=oppSort.get(g.id)||{k:'name',d:'asc'};
+   const opps=sortRows(C.ids().map(id=>({id,m:ex.mat.get(g.id+'|'+id)||null,d:ex.det.get(g.id+'|'+id)||null})),oppGet,os,(x,y)=>byName(C.name(x.id),C.name(y.id)));
+   const all=allOwn.has(g.id);const shown=all?opps:opps.filter(o=>o.m).slice(0,5);
+   const ctl='<div class="oppctl"><label>並び替え<select class="ins-sort" data-oppsort="'+g.id+'" aria-label="対戦相手別戦績の並び替え項目">'+OPP_KEYS.map(([k,l])=>'<option value="'+k+'"'+(os.k===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><button type="button" class="btn" data-oppdir="'+g.id+'" aria-label="昇順と降順を切り替える（いまは'+(os.d==='asc'?'昇順':'降順')+'）">'+(os.d==='asc'?'▲ 昇順':'▼ 降順')+'</button></div>';
    const x=document.createElement('tr');x.className='xrow';const td=document.createElement('td');td.colSpan=7;
-   td.innerHTML='<div class="xbox">'+shown.map(o=>oppCard(g.id,o.id,ex)).join('')+(opps.length>shown.length?'<button type="button" class="more" data-more="'+g.id+'">もっと見る（残り '+(opps.length-shown.length)+'キャラ、未対戦を含む）</button>':all&&opps.length>5?'<button type="button" class="more" data-more="'+g.id+'">上位5キャラだけ表示</button>':'')+'</div>';x.append(td);tb.append(x)}}
+   td.innerHTML='<div class="xbox">'+ctl+shown.map(o=>oppCard(g.id,o.id,ex)).join('')+(opps.length>shown.length?'<button type="button" class="more btn" data-more="'+g.id+'">もっと見る（残り '+(opps.length-shown.length)+'キャラ、未対戦を含む）</button>':all&&opps.length>5?'<button type="button" class="more btn" data-more="'+g.id+'">先頭5キャラだけ表示</button>':'')+'</div>';x.append(td);tb.append(x)}}
  const o=ex.a.omitted_character_matches;$('ownNote').textContent=rows.length?(o?'キャラを特定できない試合 '+o+'件は、この表と下の分析に含めていません。':''):'この条件に合う試合はありません。'}
-function paintWeak(ex){const box=$('weak');box.replaceChildren();const own=new Map();for(const m of ex.a.matrix)own.set(m.own,(own.get(m.own)||0)+m.total);
- const by=new Map();for(const w of ex.a.weakness){if(!by.has(w.own))by.set(w.own,[]);by.get(w.own).push(w)}
+function paintWeak(ex){const box=$('weak');box.replaceChildren();const by=new Map();for(const w of ex.a.weakness){if(!by.has(w.own))by.set(w.own,[]);by.get(w.own).push(w)}
  if(!by.size){box.innerHTML='<p class="empty">この条件に当てはまる苦手キャラクターはありません（決着5戦以上、かつ他の相手との決着10戦以上が必要）。</p>';return}
- for(const [id,list] of [...by].sort((x,y)=>own.get(y[0])-own.get(x[0])||x[0]-y[0])){const g=document.createElement('div');g.className='wgrp';
-  g.innerHTML='<h3>使用キャラ：'+lab(id)+'</h3>'+list.map(w=>{const sid=C.siteId(w.opponent);return '<div class="wrow"><div>'+lab(w.opponent)+'</div><div>決着 '+w.decided+'戦</div><div>'+w.wins+'勝'+w.losses+'敗</div><div>勝率 <b>'+pct(w.rate)+'</b></div><div title="他の相手との勝率 '+pct(w.baseline)+'／補正後の勝率 '+pct(w.adjusted_rate)+'">他相手 '+pct(w.baseline)+'</div><div class="act">'
-   +(sid?'<a href="'+page+'.html#sheet" data-nav="sheet" data-site="'+esc(sid)+'">技表</a><a href="'+page+'.html#punish" data-nav="punish" data-site="'+esc(sid)+'">確定反撃表</a>':'')+'<a href="'+page+'.html#vs" data-nav="loss" data-own="'+w.own+'" data-opp="'+w.opponent+'">負け試合</a></div></div>'}).join('');box.append(g)}}
+ const st=SORT.weak;const get=(w,k)=>k==='name'?nameVal(w.opponent):k==='rate'?w.rate:k==='decided'||k==='wins'||k==='losses'||k==='baseline'||k==='score'?w[k]:null;
+ for(const [id,list0] of [...by].sort((x,y)=>byName(nameVal(x[0]),nameVal(y[0])))){const g=document.createElement('div');g.className='wgrp';
+  const list=sortRows(list0,get,st,(x,y)=>byName(nameVal(x.opponent),nameVal(y.opponent)));
+  g.innerHTML='<h3>使用キャラ：'+lab(id)+'</h3><div class="table"><table class="tbl"><thead><tr>'+th('weak','name','相手キャラ',st,'nm')+[['decided','決着'],['wins','勝'],['losses','敗'],['rate','勝率'],['baseline','他の相手との勝率'],['score','苦手度']].map(([k,l])=>th('weak',k,l,st,'',k==='score'?'苦手度＝（他の相手との勝率－補正後の勝率）×決着数。大きいほど苦手です。':'')).join('')+'<th scope="col">移動</th></tr></thead><tbody>'
+   +list.map(w=>{const sid=C.siteId(w.opponent);return '<tr><td class="nm">'+lab(w.opponent)+'</td><td>'+w.decided+'</td><td>'+w.wins+'</td><td>'+w.losses+'</td><td title="補正後の勝率 '+pct(w.adjusted_rate)+'">'+pct(w.rate)+'</td><td>'+pct(w.baseline)+'</td><td>'+f2(w.score)+'</td><td><div class="act">'
+    +(sid?'<a class="btn" href="'+page+'.html#sheet" data-nav="sheet" data-site="'+esc(sid)+'">技表</a><a class="btn" href="'+page+'.html#punish" data-nav="punish" data-site="'+esc(sid)+'">確定反撃表</a>':'')+'<a class="btn" href="'+page+'.html#vs" data-nav="loss" data-own="'+w.own+'" data-opp="'+w.opponent+'">負け試合</a></div></td></tr>'}).join('')+'</tbody></table></div>';box.append(g)}}
 function chart(title,pts,key,o){const W=640,H=190,L=62,R=14,T=12,B=26;const days=pts.map(p=>Date.parse(p.day+'T00:00:00Z'));const d0=Math.min(...days),d1=Math.max(...days);
  const X=t=>d1===d0?(L+W-R)/2:L+(t-d0)/(d1-d0)*(W-L-R);const valid=pts.filter(p=>p[key]!==null);
  const wrap=document.createElement('div');wrap.className='chart';const head='<h3>'+title+'</h3>';
@@ -82,30 +114,49 @@ function chart(title,pts,key,o){const W=640,H=190,L=62,R=14,T=12,B=26;const days
  for(const p of pts){if(p[key]===null){flush();continue}seg.push([X(Date.parse(p.day+'T00:00:00Z')).toFixed(1),Y(p[key]).toFixed(1)])}flush();
  for(const p of valid){s+='<circle cx="'+X(Date.parse(p.day+'T00:00:00Z')).toFixed(1)+'" cy="'+Y(p[key]).toFixed(1)+'" r="3" fill="'+o.color+'"><title>'+p.day+'：'+esc(o.fmt(p))+'</title></circle>'}
  wrap.innerHTML=head+s+'</svg><small>有効 '+valid.length+'日／全 '+pts.length+'日（記録の無い日は結びません）</small>';return wrap}
-function paintTrend(ex){const sel=$('trendOwn'),box=$('trend');box.replaceChildren();const list=[...ex.a.trends].sort((x,y)=>y.matches-x.matches||x.own-y.own);
+function paintTrend(ex){const sel=$('trendOwn'),box=$('trend');box.replaceChildren();const list=[...ex.a.trends].sort((x,y)=>byName(nameVal(x.own),nameVal(y.own)));
  sel.replaceChildren();for(const t of list){const o=document.createElement('option');o.value=t.own;o.textContent=C.name(t.own)+'（'+t.matches+'戦）';sel.append(o)}
  if(!list.length){box.innerHTML='<p class="empty">この条件に合う試合がありません。</p>';return}
- if(!list.some(t=>t.own===trendOwn))trendOwn=list[0].own;sel.value=String(trendOwn);
+ if(!list.some(t=>t.own===trendOwn))trendOwn=[...list].sort((x,y)=>y.matches-x.matches||byName(nameVal(x.own),nameVal(y.own)))[0].own;sel.value=String(trendOwn);
  const pts=list.find(t=>t.own===trendOwn).points;
  box.append(chart('勝率（直近30戦・勝ち÷（勝ち＋負け））',pts,'rate',{lo:0,hi:1,ticks:[[0,'0%'],[.5,'50%'],[1,'100%']],color:'#60a5fa',fmt:p=>(p.rate*100).toFixed(1)+'%（'+p.sample+'戦中）'}),chart('段位',pts,'rank',{rank:true,color:'#fbbf24',fmt:p=>p.rank_name||''}),chart('鉄拳力',pts,'power',{color:'#34d399',fmt:p=>num(p.power)}))}
 const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));const RED=[185,28,53],MID=[209,213,219],BLUE=[23,101,181];
-function paintMatrix(ex){const box=$('matrix');box.replaceChildren();const own=new Map();for(const m of ex.a.matrix)own.set(m.own,(own.get(m.own)||0)+m.total);const rows=[...own].sort((x,y)=>y[1]-x[1]||x[0]-y[0]).map(x=>x[0]);
- if(!rows.length){box.innerHTML='<p class="empty">この条件に合う試合がありません。</p>';return}
- const ids=C.ids();let h='<table class="mx"><thead><tr><th class="rh">使用キャラ ＼ 相手キャラ</th>'+ids.map(i=>'<th title="'+esc(C.name(i))+'"><span class="eyeimg pe'+i+'"></span><div class="cv">'+esc(C.name(i))+'</div></th>').join('')+'</tr></thead><tbody>';
+const MX_KEYS=[['name','キャラ名'],['total','対戦数'],['rate','勝率']];
+const sum=(ms)=>{const g={wins:0,losses:0,total:0,decided:0};for(const m of ms)if(m){g.wins+=m.wins;g.losses+=m.losses;g.total+=m.total;g.decided+=m.decided}return g};
+const mxGet=(a,k)=>k==='name'?nameVal(a.id):k==='total'?a.g.total:(a.g.decided?a.g.wins/a.g.decided:null);
+function mxCtl(){for(const ax of ['Row','Col']){const st=SORT['mx'+ax],s=document.querySelector('[data-mxsort="'+ax+'"]'),b=document.querySelector('[data-mxdir="'+ax+'"]');if(!s||!b)continue;s.value=st.k;b.textContent=st.d==='asc'?'▲ 昇順':'▼ 降順';b.setAttribute('aria-label',(ax==='Row'?'縦軸':'横軸')+'の昇順と降順を切り替える（いまは'+(st.d==='asc'?'昇順':'降順')+'）')}}
+function paintMatrix(ex){const box=$('matrix');box.replaceChildren();const ownIds=[...new Set(ex.a.matrix.map(m=>m.own))];
+ if(!ownIds.length){box.innerHTML='<p class="empty">この条件に合う試合がありません。</p>';return}
+ const tie=(x,y)=>byName(nameVal(x.id),nameVal(y.id));
+ // 縦軸・横軸の並び替えは独立。対戦数・勝率は、いまの絞り込み範囲の合計（行＝その使用キャラの全相手、列＝その相手キャラの全使用キャラ）
+ const rows=sortRows(ownIds.map(id=>({id,g:sum(C.ids().map(p=>ex.mat.get(id+'|'+p)))})),mxGet,SORT.mxRow,tie).map(x=>x.id);
+ const ids=sortRows(C.ids().map(id=>({id,g:sum(ownIds.map(o=>ex.mat.get(o+'|'+id)))})),mxGet,SORT.mxCol,tie).map(x=>x.id);
+ let h='<table class="mx"><thead><tr><th class="rh">使用キャラ ＼ 相手キャラ</th>'+ids.map(i=>'<th title="'+esc(C.name(i))+'"><div class="mx-head"><span class="eyeimg pe'+i+'"></span><div class="cv">'+esc(C.name(i))+'</div></div></th>').join('')+'</tr></thead><tbody>';
  for(const o of rows){h+='<tr><th class="rh">'+lab(o)+'</th>';for(const p of ids){const m=ex.mat.get(o+'|'+p);
   if(!m){h+='<td><span class="mc no" title="未対戦">—</span></td>';continue}
   if(!m.decided){h+='<td><span class="mc no" title="勝敗が確定した試合なし（分'+m.draws+'・未確定'+m.unknown+'）">—</span></td>';continue}
   const t=m.rate,c=t<.5?lerp(RED,MID,t/.5):lerp(MID,BLUE,(t-.5)/.5),dark=(c[0]*299+c[1]*587+c[2]*114)/1000>150,ref=m.decided<5;
   h+='<td><button type="button" class="mc'+(ref?' ref':'')+'" data-cell="'+o+','+p+'" style="background:rgb('+c+');color:'+(dark?'#111827':'#fff')+'" title="'+esc(C.name(o)+' × '+C.name(p))+'：'+m.wins+'勝'+m.losses+'敗（勝敗確定'+m.decided+'戦）'+(ref?'・参考値（5戦未満）':'')+'">'+Math.round(t*100)+'%<small>'+m.decided+'戦'+(ref?'・参考':'')+'</small></button></td>'}h+='</tr>'}
- box.innerHTML=h+'</tbody></table>'}
+ box.innerHTML=h+'</tbody></table>';mxCtl()}
 function paintExt(d){ext=validateExt(d);for(const id of ['secOwn','secWeak','secTrend','secMatrix'])$(id).hidden=false;
  if(!ext){for(const id of ['own','weak','trend','matrix'])$(id).replaceChildren();$('ownNote').textContent='詳細分析のデータを確認できないため、この部分は表示しません。';return}
  paintOwn(ext);paintWeak(ext);paintTrend(ext);paintMatrix(ext)}
 function applyPair(o,p){controls[2].value=String(o);controls[3].value=String(p);render()}
+// 列見出しのクリック：取得済みのデータだけで並べ替える（通信なし）
+document.addEventListener('click',e=>{const b=e.target.closest('.sortbtn[data-sort]');if(!b)return;const t=b.dataset.sort,k=b.dataset.k;
+ if(t==='groups'){SORT.groups=nextSort(SORT.groups,k);paintGroups()}
+ else if(t==='own'){SORT.own=nextSort(SORT.own,k);if(ext)paintOwn(ext)}
+ else if(t==='weak'){SORT.weak=nextSort(SORT.weak,k);if(ext)paintWeak(ext)}
+ else if(t==='mini'){SORT.mini=nextSort(SORT.mini,k);if(ext)for(const el of document.querySelectorAll('#own .minibox')){const d=ext.det.get(el.dataset.pair.replace(',','|'));if(d)el.innerHTML=miniHtml(d)}}});
+$('own').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.dataset.rk){if(d.open)rankOpen.add(d.dataset.rk);else rankOpen.delete(d.dataset.rk)}},true);
 $('own').addEventListener('click',e=>{const b=e.target.closest('[data-own]');if(b){const id=Number(b.dataset.own);if(openOwn.has(id))openOwn.delete(id);else openOwn.add(id);if(ext)paintOwn(ext);return}
  const m=e.target.closest('[data-more]');if(m){const id=Number(m.dataset.more);if(allOwn.has(id))allOwn.delete(id);else allOwn.add(id);if(ext)paintOwn(ext);return}
- const p=e.target.closest('[data-pair]');if(p){const [o,q]=p.dataset.pair.split(',');applyPair(o,q)}});
+ const dir=e.target.closest('[data-oppdir]');if(dir){const id=Number(dir.dataset.oppdir),s=oppSort.get(id)||{k:'name',d:'asc'};oppSort.set(id,{k:s.k,d:s.d==='asc'?'desc':'asc'});if(ext)paintOwn(ext);return}
+ const p=e.target.closest('[data-pair]');if(p&&p.tagName==='BUTTON'){const [o,q]=p.dataset.pair.split(',');applyPair(o,q)}});
+$('own').addEventListener('change',e=>{const s=e.target.closest('[data-oppsort]');if(!s)return;const id=Number(s.dataset.oppsort),k=s.value;oppSort.set(id,{k,d:k==='name'?'asc':'desc'});if(ext)paintOwn(ext)});
 $('matrix').addEventListener('click',e=>{const b=e.target.closest('[data-cell]');if(b){const [o,p]=b.dataset.cell.split(',');applyPair(o,p)}});
+$('mxCtl').addEventListener('change',e=>{const s=e.target.closest('[data-mxsort]');if(!s)return;const ax='mx'+s.dataset.mxsort,k=s.value;SORT[ax]={k,d:k==='name'?'asc':'desc'};if(ext)paintMatrix(ext)});
+$('mxCtl').addEventListener('click',e=>{const b=e.target.closest('[data-mxdir]');if(!b)return;const ax='mx'+b.dataset.mxdir;SORT[ax]={k:SORT[ax].k,d:SORT[ax].d==='asc'?'desc':'asc'};if(ext)paintMatrix(ext)});
 $('trendOwn').addEventListener('change',e=>{trendOwn=Number(e.target.value);if(ext)paintTrend(ext)});
 $('weak').addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a)return;try{if(a.dataset.nav==='loss')sessionStorage.setItem('project-t-vs-jump',JSON.stringify({own:C.vsName(Number(a.dataset.own)),opponent:C.vsName(Number(a.dataset.opp)),result:'loss'}));else localStorage.setItem('tekken-checksheet-last',a.dataset.site)}catch(_){}});
 async function render(){const g=++generation;if(active)active.abort();active=new AbortController();clear();if(location.origin!=='https://www.project-t-god.com'){ $('status').textContent='隔離候補：本番サイト以外では通信しません';return;}const version=versionInput.value.trim();if(version&&!/^[0-9]{1,12}$/.test(version)){ $('status').textContent='ゲーム版番号は半角数字で入力してください';return;}$('status').textContent='取得中';const [p,m,a,b,axis,n]=controls.map(x=>x.value);const q=new URLSearchParams({axis,recent:n});if(version)q.set('version',version);if(p!=='all')q.set('start',new Date(Date.now()-Number(p)*86400000).toISOString());for(const [k,x] of [['mode',m],['own',a],['opponent',b]])if(x!=='all')q.set(k,x);
