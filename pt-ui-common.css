@@ -96,12 +96,66 @@
 .chd-count{margin:6px 4px 0;font-size:.75rem;line-height:1.4;color:var(--sub,#9a9dc0)}
 .chd-drawer .chd-count{margin:8px 20px 4px}
 
-/* UI_Final02：PCの上部ナビ「プライバシーポリシー」が枠からはみ出さないようにする（文字を枠に収める） */
-.titlebar > .pagenav [data-go="privacy"] .lf {
-  font-size: .86em;
-  letter-spacing: 0;
-  white-space: nowrap;
+/* UI_NavFix01：上部のページ移動ボタンを全ページ横2段に統一（列数は pt-ui-common.js が項目数の半分・切り上げで設定） */
+/* 各ページの固定列数の指定（!important を含む）より優先させる */
+html body nav.pagenav.pagenav {
+  grid-auto-flow: row !important;
+  grid-template-columns: repeat(var(--pt-nav-cols, 8), minmax(0, 1fr)) !important;
 }
-.titlebar > .pagenav [data-go="privacy"] {
-  padding-inline: 8px;
+html body .titlebar > nav.pagenav.pagenav {
+  grid-template-columns: repeat(var(--pt-nav-cols, 9), minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html body nav.pagenav.pagenav > button[data-go] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: clamp(.5625rem, 1.4vw, .8125rem) !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+  text-align: center;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1240px) {
+  html body .titlebar > nav.pagenav.pagenav > button[data-go] {
+    font-size: min(.8125rem, .95vw) !important;
+  }
+}
+@media (max-width: 760px) {
+  html body .titlebar > nav.pagenav.pagenav { gap: 3px !important; }
+}
+/* スマホ版（見出し枠の外にあるナビ） */
+html body nav.pagenav.pagenav:not(.titlebar > nav) {
+  gap: 3px !important;
+  margin-left: 6px;
+  margin-right: 6px;
+  padding-left: 0;
+  padding-right: 0;
+}
+html body nav.pagenav.pagenav:not(.titlebar > nav) > button[data-go] {
+  font-size: min(.8125rem, 2.38vw) !important;
+  padding: 0 !important;
+}
+@media (min-width: 732px) {
+  html body nav.pagenav.pagenav:not(.titlebar > nav) {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+/* VS戦績ページ（パソコン版）：ナビの横幅を他のページと同じにする（見出し・時計・右上メニューは動かさない） */
+html:not([data-ver="sp"]) body .titlebar.hdr-pc > nav.pagenav.pagenav {
+  justify-self: center !important;
+  width: min(1800px, calc(100% + 24px)) !important;
+  max-width: none !important;
 }
