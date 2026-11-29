@@ -362,6 +362,8 @@
     cbHost: {
       normal: 'button.btn.vid[aria-expanded="false"],button.ytzoom,button.ytclose,#cb-selEnd,#cb-selAll,#cb-selNone,#cb-catSelEnd,#cb-catSelAll,#cb-catSelNone',
       danger: '#cb-selBtn,#cb-catSelBtn',
+      // UI_Final02: retain the common skin when the video is open.
+      lead: 'button.btn.vid[aria-expanded="true"]',
       key: '#cb-pal button:not(.dshbtn,.tchbtn,.hbbtn,.torbtn,.kkbtn,.smvbtn,.jstbtn,.hldbtn)'
     },
     pnHost: {normal: 'button.chip[data-bulk],button.more[data-more],button.more[data-next]'},
