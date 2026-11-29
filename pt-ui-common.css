@@ -409,33 +409,71 @@ html body #chdDrawer #chdGrid > button.panel > .pname {
   padding: 2px 1px;
 }
 
-/* CharPanel02: shared PC character cards; keep portraits clear of labels. */
-html body #chars > button.panel > .pimg {
-  width: 100%;
-  flex: 0 0 auto;
-}
-html body #chars > button.panel > .pname {
-  position: static;
-  flex: 0 0 auto;
-  padding: 2px 1px;
+/* Charcoal_UI01: standard dark-theme card surfaces; preserve state colours. */
+@media not (forced-colors: active) {
+  html:is([data-theme="gold"],:not([data-theme])) {
+    --pt-neutral-card-bg: linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%) #101215;
+    --pt-neutral-inset-bg: linear-gradient(160deg,#1d2024,#0d0f12 72%,#151719) #0d0f12;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body :is(#viewSheet .card:not(.done,.kd-ho,.kd-hs,.kd-ra,.sh-hit),#gaHost .ga-card,#updHost .upd,#dlHost .pt-card,#dlHost .pt-sec,#gdHost .pt-card,#gdHost .pt-sec,#gdHost .pt-guide details,#pcHost .pt-card,#pcHost .pt-sec,section.box:is(#secFilter,#secTotal,#secRecent,#secGroups,#secOwn,#secWeak,#secTrend,#secMatrix)) {
+    background: var(--pt-neutral-card-bg);
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body :is(#updHost .updv,#dlHost .pt-list li,#dlHost .pt-linkcard,#gdHost .pt-list li,#gdHost .pt-linkcard,#gdHost .pt-check div,#pcHost .pt-list li,#pcHost .pt-linkcard) {
+    background: var(--pt-neutral-inset-bg);
+  }
 }
 
-/* CharPanel03: square PC character cards without covering the portraits. */
-html body :is(#chars,#chdGrid) > button.panel {
-  box-sizing: border-box;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  align-self: start;
-  min-width: 0;
-  min-height: 0;
+/* Heading_UI01: typography paint only, no spacing or dimension changes. */
+@media not (forced-colors:active) {
+  html:not([data-theme="dojo"]) body :is(.titlebar h1,.top .gtitle,section.box[id^="sec"] .boxhd h2) {
+    text-shadow:0 1px 1px #0008;
+  }
+  /* Badge_UI01 and Tag_UI01: preserve semantic foreground/background/border colors. */
+  html body :is(.mbadge,.ptg-catbadge,.ptc-badge,.tgc .tg,.head .nm .minfo .tg) {
+    box-shadow:inset 0 1px 0 #ffffff28,inset 0 -1px 0 #0003;
+  }
+  /* Clock_UI01: decoration only; preserve sync dot, date/time, size and positioning. */
+  html:is([data-theme="gold"],:not([data-theme])) body .titleright .tclk.pc {
+    background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    border-color:#a7aab0;
+    border-left-color:#d4d6d9;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body .tclk.sp {
+    background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    box-shadow:inset 0 0 0 1px #a7aab0;
+  }
+  /* Calendar_UI01: tournament normal cells only; keep today/selected/outside/event states. */
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments :is(.ptc-monthbar,.ptc-weekdays) {
+    background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    border-bottom-color:#92959b;
+  }
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments .ptc-day:not(.ptc-today,.ptc-selected,.ptc-outside) {
+    background:linear-gradient(160deg,#1d2024,#0d0f12 72%,#151719);
+    border-color:#46494e;
+  }
+  /* Link_UI01: external social/source links only; preserve icon, text, hover and disabled. */
+  html:is([data-theme="gold"],:not([data-theme])) body :is(.ptg-socials a,.ptg-sources a):not(:hover,:focus-visible,:active,[aria-disabled="true"]) {
+    background:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    border-color:#a7aab0;
+  }
 }
-html body #chars > button.panel > .pimg,
-html body #chdDrawer #chdGrid > button.panel > .pimg {
-  flex: 1 1 0;
-  min-height: 0;
-  aspect-ratio: auto;
+
+@media not (forced-colors:active) {
+  html:is([data-theme="gold"],:not([data-theme])) {
+    --pt-rem-cal-line:#92959b;--pt-rem-cal-edge:#a7aab0;--pt-rem-cal-day-edge:#55585d;
+    --pt-rem-cal-bg:linear-gradient(160deg,#303236,#111316 65%,#191b20);
+    --pt-rem-cal-day:linear-gradient(160deg,#23252a,#111316);
+    --pt-rem-cal-week-shadow:inset 0 -1px 0 #92959b;
+  }
 }
-html body :is(#chars,#chdGrid) > button.panel > .pimg > img {
-  object-fit: contain;
-  object-position: center;
+
+/* UI_High01: neutral paint tokens, dark default only. */
+@media not (forced-colors:active) {
+  html:is([data-theme="gold"],:not([data-theme])) {
+    --pt-hi-metal:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);
+    --pt-hi-edge:#a7aab0;
+    --pt-hi-separator:#777a80;
+    --pt-hi-inset:inset 0 0 0 1px #777a80,inset 0 1px 0 #ffffff25;
+    --pt-hi-glint:inset 0 1px 0 #ffffff40,inset 0 -1px 0 #0005;
+  }
 }

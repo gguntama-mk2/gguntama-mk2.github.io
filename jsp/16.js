@@ -34,7 +34,7 @@ const GL_DATA={"cats":[["basic","基本・入力"],["frame","フレーム・数�
   .gh .cnt { color: var(--sub); font-size: .75rem; font-weight: 400; }
   /* すべてのカードを同じ大きさにそろえる（高さは --glh）。長い説明・別名・関連語は、はみ出した分だけ「すべて表示」で開く */
   .grid { --glh: 18.5rem; --rowh: 1.8rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 10px; align-items: start; }
-  .ent { display: flex; flex-direction: column; height: var(--glh); overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px 12px; min-width: 0; }
+  .ent { display: flex; flex-direction: column; height: var(--glh); overflow: hidden; background: var(--pt-neutral-card-bg,var(--panel)); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px 12px; min-width: 0; }
   .ent > * { flex: none; }
   .ent.open { height: auto; min-height: var(--glh); overflow: visible; }
   .ent.flash { animation: glflash 1.6s ease-out 1; border-color: var(--accent); }
@@ -75,7 +75,7 @@ const GL_DATA={"cats":[["basic","基本・入力"],["frame","フレーム・数�
   .empty button { margin-top: 10px; padding: 7px 18px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent-soft); color: var(--text); font-weight: 700; cursor: pointer; }
 
   /* ---- 出典と注意 ---- */
-  .notes { margin: 22px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .notes { margin: 22px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--pt-neutral-card-bg,var(--panel)); }
   .notes > summary { cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: .875rem; list-style-position: inside; }
   .notes .body { padding: 0 14px 14px; font-size: .8125rem; line-height: 1.75; color: var(--sub); }
   .notes ul { margin: 6px 0 10px; padding-left: 1.2em; }

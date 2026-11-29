@@ -30,7 +30,7 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=`
   .stat b { color: var(--text); }
 
   /* ---- 自キャラ：フレームごとの区画 ---- */
-  .fr { margin: 0 0 14px; padding: 10px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .fr { margin: 0 0 14px; padding: 10px 12px 12px; background: var(--pt-neutral-card-bg,var(--panel)); border: 1px solid var(--line); border-radius: 12px; }
   .fr h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 8px; font-size: 1rem; }
   .fr h3 .n { font-size: 1.125rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
   .fr h3 small, .fr h3 .cnt { color: var(--sub); font-size: .75rem; font-weight: 400; }
@@ -85,7 +85,7 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=`
   .gh { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 1rem; }
   .gh .n { font-size: 1.125rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
   .gh .cnt { color: var(--sub); font-size: .75rem; font-weight: 400; }
-  .mv { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 8px 14px; align-items: start; margin: 0 0 8px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .mv { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 8px 14px; align-items: start; margin: 0 0 8px; padding: 9px 12px; background: var(--pt-neutral-card-bg,var(--panel)); border: 1px solid var(--line); border-radius: 12px; }
   .mv.done { opacity: .62; }
   .mv h3 { margin: 0; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; }
   .mv .mm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 3px 0 0; font-size: .8125rem; }
@@ -258,6 +258,16 @@ input[type="checkbox"] { border-radius: 8px; }
 .grip, .ggrip { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:hover, .chip:hover, .fchip:hover, .tab:hover, .more:hover, .card:hover { transform: none !important; } }
 /*POP-END*/
+
+/* Punish_Check01: native checkbox in the isolated punish-list component. */
+@media not (forced-colors:active) {
+  .chk input[type="checkbox"][data-chk]:not(:disabled,[aria-disabled="true"]) {
+    accent-color:#c9ccd0;
+    color-scheme:dark;
+  }
+  /* Tag_UI01: leave existing move type colors unchanged. */
+  .mv .bd {box-shadow:inset 0 1px 0 #ffffff28,inset 0 -1px 0 #0003;}
+}
 `;/* 確定反撃表：公開済みの設定（枠ごとの 自動／手動／表示なし）を、PC版・スマホ版の表へ反映する共通部品。
    公開データは GET /api/v1/net-published（ログイン不要）。取得できないときは、これまでの表示のまま何も変えない。 */
 (function (g) {

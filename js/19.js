@@ -22,7 +22,7 @@ const CSS=`
   .stat { margin: 4px 0 10px; color: var(--sub); font-size: .8125rem; min-height: 1.4em; }
   .stat b { color: var(--text); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 12px; align-items: start; }
-  .card { display: block; width: 100%; padding: 0; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; }
+  .card { display: block; width: 100%; padding: 0; text-align: left; background: var(--pt-neutral-card-bg,var(--panel)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; }
   .card:hover { border-color: var(--accent); }
   .pic { display: block; position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--panel2, var(--bg)), var(--accent-soft)); overflow: hidden; }
   .pic .ph { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; padding: 10px; text-align: center; color: var(--sub); font-size: .8125rem; font-weight: 800; letter-spacing: .04em; line-height: 1.4; }
@@ -40,13 +40,13 @@ const CSS=`
   .tg.dlc { font-weight: 700; }
   .empty { margin: 24px 0; padding: 22px 16px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--sub); }
   .empty button { margin-top: 10px; padding: 7px 18px; border: 1px solid var(--accent); border-radius: 99px; background: var(--accent-soft); color: var(--text); font-weight: 700; cursor: pointer; }
-  .legend { margin: 18px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .legend { margin: 18px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--pt-neutral-card-bg,var(--panel)); }
   .legend > summary { cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: .875rem; list-style-position: inside; }
   .legend .body { padding: 0 14px 14px; font-size: .8125rem; line-height: 1.75; }
   .legend dl { margin: 6px 0 0; }
   .legend dt { margin: 10px 0 0; font-weight: 800; color: var(--text); }
   .legend dd { margin: 2px 0 0; color: var(--sub); }
-  .notes { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .notes { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--pt-neutral-card-bg,var(--panel)); }
   .notes > summary { cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: .875rem; list-style-position: inside; }
   .notes .body { padding: 0 14px 14px; font-size: .8125rem; line-height: 1.75; color: var(--sub); }
   .notes ul { margin: 6px 0 4px; padding-left: 1.2em; }
@@ -55,7 +55,7 @@ const CSS=`
 
   /* ---- 詳細（画像を押したときに開く） ---- */
   .ov { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-start; justify-content: center; padding: 18px 12px 28px; background: rgba(0, 0, 0, .78); overflow-y: auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; }   /* 中身が長くて縦スクロールが出るステージでも、詳細の位置・幅がずれないように、スクロールバーの場所をいつも空けておく */
-  .dlg { position: relative; width: min(100%, 62rem); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
+  .dlg { position: relative; width: min(100%, 62rem); background: var(--pt-neutral-card-bg,var(--panel)); color: var(--text); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); }
   .dlg .bigpic { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--panel2, var(--bg)), var(--accent-soft)); }
   .dlg .bigpic .full { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
   .dlg .bigpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
