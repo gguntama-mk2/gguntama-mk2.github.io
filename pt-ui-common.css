@@ -255,3 +255,12 @@ html body :is(dialog.iodlg,#charSheet.sheet,#menuSheet.sheet,#nfSheet.sheet,#cfS
 html body :is(.ptc-dialog,#viewPlayers .ptg-roster-drawer){--pt-panel-interior:linear-gradient(145deg,#303236,#141619 28%,#0d0f12 62%,#1b1d21 63%,#101215); }
 html body #viewPlayers .ptg-roster-drawer{box-shadow:-20px 0 60px rgba(0,0,0,.60),inset 0 0 0 1px rgba(205,205,205,.12)!important}
 }
+
+/* Table_UI01: decoration only; preserve semantic colours and geometry. */
+@media not (forced-colors:active){
+html[data-theme="dojo"]{--pt-table-head:#e9e3d6}
+html body :is(#viewSheet .scroll table,.tbl,.mx) thead th:not([aria-sort="ascending"],[aria-sort="descending"]){background-image:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.045) 46%,rgba(0,0,0,.10) 49%,rgba(0,0,0,.16) 96%,rgba(255,255,255,.18))!important;background-color:var(--pt-table-head,#25272b)!important;}
+html body :is(.ptg-result-entry,.ptc-event-card):not(:hover,:focus-visible,:active,[aria-selected="true"],[aria-pressed="true"]){background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 30%,transparent 80%,rgba(0,0,0,.09));}
+html body :is(.ptg-result-entry,.ptc-event-card):not(:hover,:focus-visible,:active,[aria-selected="true"],[aria-pressed="true"]){border-color:#92959b;}
+html body #viewSheet .card:not(.done,.kd-ho,.kd-hs,.kd-ra,.sh-hit) > .head:not(:hover,:focus-visible,:active){background-image:linear-gradient(180deg,rgba(255,255,255,.10),transparent 30%,transparent 80%,rgba(0,0,0,.09));}
+}
