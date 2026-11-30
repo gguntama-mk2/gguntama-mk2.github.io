@@ -3,12 +3,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; script-src-attr 'none'; connect-src 'self' https://api.project-t-god.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>START.GG 確認（管理者）</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#111;color:#eee}input{width:100%;padding:8px;box-sizing:border-box;margin:6px 0}button{padding:8px 16px}.box{border:1px solid #444;border-radius:8px;padding:12px;margin:12px 0}.err{color:#ff8a8a}</style></head>
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#111;color:#eee}input{width:100%;padding:8px;box-sizing:border-box;margin:6px 0}button{padding:8px 16px}.box{border:1px solid #444;border-radius:8px;padding:12px;margin:12px 0}.err{color:#ff8a8a}.warn{color:#ffd27a}.sub{color:#aaa;font-size:13px}.f{display:block;margin:6px 0}.f span{display:block;font-size:13px;color:#bbb}.opt{display:block;margin:4px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #333;padding:4px;text-align:left;vertical-align:top}select{max-width:100%}button.primary{font-weight:700;margin-top:10px}button:disabled{opacity:.5}#imp:empty{display:none}</style></head>
 <body><h1>START.GG 確認（管理者）</h1>
-<p>管理者だけが使えます。このページは外部へ通信せず、URLの読み取り確認だけを行います。</p>
+<p>管理者だけが使えます。START.GGへの通信は「START.GGから取得する」を押したときだけです。取り込みは、この端末の大会管理の下書きに入れるだけで、公開はしません。</p>
 <div class="box" id="status">読み込み中…</div>
 <div class="box"><label for="u">start.gg の大会またはイベントのURL</label>
 <input id="u" type="text" maxlength="300" placeholder="https://www.start.gg/tournament/…/event/…" autocomplete="off">
 <button id="go" type="button">確認する</button><div id="out"></div></div>
-<div class="box"><p>START.GGから大会名・開催日時・参加者・結果を読み取ります（表示のみ。保存・公開はしません）。</p><button id="fetch" type="button">START.GGから取得する</button><div id="info"></div><ol id="list"></ol></div>
-<script src="admin-startgg.js"></script></body></html>
+<div class="box"><p>START.GGから大会名・開催日時・参加者・結果を読み取ります（表示のみ。保存・公開はしません）。</p><button id="fetch" type="button">START.GGから取得する</button> <button id="more" type="button" hidden>次のページを取得する</button><div id="info"></div><ol id="list"></ol>
+<button id="import" type="button" hidden>大会管理へ取り込む（下書き）</button></div>
+<div class="box" id="imp"></div>
+<script src="community-seed.js?v=20261111"></script>
+<script src="admin-community.js?v=community-editguard01"></script>
+<script src="admin-startgg.js?v=startgg-code01"></script></body></html>
