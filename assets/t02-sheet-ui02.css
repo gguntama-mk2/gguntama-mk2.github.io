@@ -149,3 +149,33 @@
 @media (max-width:370px){#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.75rem;letter-spacing:-.08em}}
 @media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 16px;padding:7px 5px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.6875rem;letter-spacing:-.1em}}
 #t02Sheet .move-card .grid.t02-frame .cell[role=checkbox] > .t02-box{margin-left:0;justify-self:end}
+/* SP_UI_Fix04: 「タグ」欄の札は、PC版のタグ欄と同じ色にする（色の値は共通の --kd-* を使う） */
+#t02Sheet .move-card .t02-info .tg2{background:var(--accent-soft);border:1px solid var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+#t02Sheet .move-card .t02-info .tg2.tg-ho{--kd:var(--kd-ho)}
+#t02Sheet .move-card .t02-info .tg2.tg-hs{--kd:var(--kd-hs)}
+#t02Sheet .move-card .t02-info .tg2.tg-ra{--kd:var(--kd-ra)}
+#t02Sheet .move-card .t02-info .tg2.tg-ss{--kd:var(--kd-ss)}
+#t02Sheet .move-card .t02-info .tg2.tg-hd{--kd:var(--kd-hd)}
+#t02Sheet .move-card .t02-info .tg2.tg-tn{--kd:var(--kd-tn)}
+#t02Sheet .move-card .t02-info .tg2.tg-kr{--kd:var(--kd-kr)}
+#t02Sheet .move-card .t02-info .tg2.tg-wk{--kd:var(--kd-wk)}
+#t02Sheet .move-card .t02-info .tg2.tg-fu{--kd:var(--kd-fu)}
+#t02Sheet .move-card .t02-info .tg2.tg-gn{--kd:var(--kd-gn)}
+#t02Sheet .move-card .t02-info .tg2.tg-gu{--kd:var(--kd-gu)}
+#t02Sheet .move-card .t02-info .tg2.tg-gw{--kd:var(--kd-gw)}
+#t02Sheet .move-card .t02-info .tg2.tg-gf{--kd:var(--kd-gf)}
+#t02Sheet .move-card .t02-info .tg2.tg-hc{--kd:var(--kd-hc)}
+#t02Sheet .move-card .t02-info .tg2.tg-cc{--kd:var(--kd-cc)}
+#t02Sheet .move-card .t02-info .tg2.tg-hf{--kd:var(--kd-hf)}
+#t02Sheet .move-card .t02-info .tg2.tg-cf{--kd:var(--kd-cf)}
+#t02Sheet .move-card .t02-info .tg2.tg-ws{--kd:var(--kd-ws)}
+#t02Sheet .move-card .t02-info .tg2.tg-wm{--kd:var(--kd-wm)}
+#t02Sheet .move-card .t02-info .tg2.tg-hm{--kd:var(--kd-hm)}
+#t02Sheet .move-card .t02-info .tg2.tg-dl{--kd:var(--kd-dl)}
+#t02Sheet .move-card .t02-info .tg2.tg-wy{--kd:var(--kd-wy)}
+#t02Sheet .move-card .t02-info .tg2.tg-au{--kd:var(--kd-au)}
+#t02Sheet .move-card .t02-info .tg2.tg-tkl{--kd:var(--kd-tkl)}
+#t02Sheet .move-card .t02-info .tg2.tg-tkr{--kd:var(--kd-tkr)}
+#t02Sheet .move-card .t02-info .tg2.tg-hn{--kd:var(--kd-hn)}
+#t02Sheet .move-card .t02-info .tg2.tg-rd{--kd:var(--kd-rd)}
+#t02Sheet .move-card .t02-info .tg2.tg-ho,#t02Sheet .move-card .t02-info .tg2.tg-hs,#t02Sheet .move-card .t02-info .tg2.tg-ra,#t02Sheet .move-card .t02-info .tg2.tg-ss,#t02Sheet .move-card .t02-info .tg2.tg-hd,#t02Sheet .move-card .t02-info .tg2.tg-tn,#t02Sheet .move-card .t02-info .tg2.tg-kr,#t02Sheet .move-card .t02-info .tg2.tg-wk,#t02Sheet .move-card .t02-info .tg2.tg-fu,#t02Sheet .move-card .t02-info .tg2.tg-gn,#t02Sheet .move-card .t02-info .tg2.tg-gu,#t02Sheet .move-card .t02-info .tg2.tg-gw,#t02Sheet .move-card .t02-info .tg2.tg-gf,#t02Sheet .move-card .t02-info .tg2.tg-hc,#t02Sheet .move-card .t02-info .tg2.tg-cc,#t02Sheet .move-card .t02-info .tg2.tg-hf,#t02Sheet .move-card .t02-info .tg2.tg-cf,#t02Sheet .move-card .t02-info .tg2.tg-ws,#t02Sheet .move-card .t02-info .tg2.tg-wm,#t02Sheet .move-card .t02-info .tg2.tg-hm,#t02Sheet .move-card .t02-info .tg2.tg-dl,#t02Sheet .move-card .t02-info .tg2.tg-wy,#t02Sheet .move-card .t02-info .tg2.tg-au,#t02Sheet .move-card .t02-info .tg2.tg-tkl,#t02Sheet .move-card .t02-info .tg2.tg-tkr,#t02Sheet .move-card .t02-info .tg2.tg-hn,#t02Sheet .move-card .t02-info .tg2.tg-rd{background:color-mix(in srgb,var(--kd) 28%,transparent);border-color:var(--kd)}
