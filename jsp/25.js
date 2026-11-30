@@ -276,7 +276,7 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 .history-pagination .page-btn[aria-current="page"] { border-color:var(--accent); background:var(--accent); color:var(--on); cursor:default; }
 .history-pagination .page-btn:disabled { opacity:.38; cursor:not-allowed; }
 .history-pagination .page-ellipsis { min-width:22px; text-align:center; color:var(--sub); font-weight:800; user-select:none; }
-.history-pagination .page-info { margin-left:5px; color:var(--sub); font-size:.68rem; white-space:nowrap; }
+.history-pagination .page-info { margin-left:5px; color:var(--sub); font-size:.68rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
 
 /* --- 右から出る「対戦内容」（動画・詳細・メモ）。時計と MENU（画面の上に固定）の下から画面いっぱいに出す --- */
 #vs-side { position:fixed; z-index:30; top:calc(var(--pt-top-h,78px) + 6px); right:12px; bottom:12px; left:12px; display:grid; grid-template-columns:minmax(0,2fr) minmax(340px,1fr); grid-template-rows:auto minmax(0,1fr); gap:10px; overflow:hidden; padding:0; transform:translateX(calc(100% + 28px)); opacity:0; visibility:hidden; pointer-events:none; transition:transform .28s cubic-bezier(.22,.72,.28,1),opacity .2s ease,visibility .28s; background:rgba(0,0,0,.45); box-shadow:-16px 18px 56px rgba(0,0,0,.52); }
@@ -410,6 +410,7 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
   .history-pagination .page-btn { min-width:31px; height:31px; padding:0 8px; font-size:.72rem; }
   .history-pagination .page-info { flex-basis:100%; margin:2px 0 0; text-align:center; }
 }
+@media(pointer:coarse){ .history-pagination .page-btn { min-width:44px; min-height:44px; height:auto; } }
 @media(hover:none){ .cal-wheel-note { display:none; } }
 @media(prefers-reduced-motion:reduce){ #vs-side, .vs-side-edge-tab, .vs-cycle-btn, .charopt { transition:none !important; } }
 /*POP-START*/
