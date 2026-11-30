@@ -89,6 +89,7 @@
       var note = (ui.noteInput && ui.noteInput.value || "").trim().slice(0, 120);
       var okd = await confirmModal("公開サイトに反映します", [h("p", { text: "公開中：" + (rev ? "版 " + rev : "なし") }), diffView(d, !!S.published)], "公開する");
       if (!okd) return;
+      await C.withDraftLock(async function () {
       if (!C.sameStorage() || canon(draft()) !== before) return say("確認中に下書きが変わりました。差分を確認し直してください。", "error");
       say("公開しています…", "neutral");
       var r = await api("/api/v1/admin/community/publish", { method: "POST", body: { data: dr, note: note, expected_version: rev } });
@@ -96,6 +97,7 @@
       if (r.changed && C.sameStorage() && canon(draft()) === before) C.markSaved();
       await load();
       say(r.changed ? "公開しました（版 " + r.current + "）。" : "すでに公開済みの内容です。", "ok");
+      });
     });
   }
   function rollback(ver) {
@@ -115,7 +117,7 @@
       var r = await api("/api/v1/admin/community/history/" + ver, {fresh:true});
       if (!C.sameStorage() || canon(draft()) !== before) return say("確認中に下書きが変わりました。現在の下書きは保持しています。", "error");
       if (!r || r.version !== ver || !r.data) throw Error("取得した履歴の版を確認できません");
-      if (C.replaceState(r.data, "版 " + ver + " を下書きに取り込みました。")) {
+      if (await C.replaceState(r.data, "版 " + ver + " を下書きに取り込みました。")) {
         C.redraw(); draw(); say("版 " + ver + " を下書きに取り込みました。", "ok");
       } else say("下書きに取り込めませんでした。", "error");
     });
