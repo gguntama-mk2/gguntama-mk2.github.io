@@ -137,3 +137,15 @@
 @media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 18px;padding:7px 5px;column-gap:2px}#t02Sheet .move-card .grid.t02-frame .cell > .t02-box{justify-self:end}}
 /* アイコンが無い行は共通の「空欄」指定で中央寄せになるため、左寄せに固定する */
 #t02Sheet .move-card .t02-hit{text-align:left}
+/* SP_UI_Fix03: ヒット状況・カウンター状況・その他の語を、同じ色の札にする（色分けはしない） */
+#t02Sheet .move-card .cell > .val.t02-words{display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px;white-space:normal}
+#t02Sheet .move-card .cell .val .t02-w,#t02Sheet .move-card .t02-info .tg2{display:inline-block;flex:none;white-space:nowrap;overflow-wrap:normal;margin:0;padding:2px 7px;border:1px solid var(--line);border-radius:999px;background:rgba(128,128,148,.2);color:var(--text);font-size:.75rem;font-weight:700;line-height:1.6}
+#t02Sheet .move-card.t02-ans .grid.t02-frame .cell.t02-wide{grid-column:1 / -1}
+#t02Sheet .move-card .grid.t02-frame .cell > .lab{white-space:nowrap}
+@media (max-width:400px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 18px;padding:8px 6px;column-gap:3px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.75rem}}
+@media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 16px;padding:7px 5px;column-gap:2px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.6875rem;letter-spacing:-.05em}#t02Sheet .move-card .grid.t02-frame .cell > .t02-box{width:16px;height:16px}}
+/* 幅の狭い画面では「その他」の札を項目名の下に置き、札の中の折り返しを防ぐ */
+@media (max-width:380px){#t02Sheet .move-card .t02-info .t02-other{flex-direction:column;align-items:stretch;gap:5px}}
+@media (max-width:370px){#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.75rem;letter-spacing:-.08em}}
+@media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 16px;padding:7px 5px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.6875rem;letter-spacing:-.1em}}
+#t02Sheet .move-card .grid.t02-frame .cell[role=checkbox] > .t02-box{margin-left:0;justify-self:end}
