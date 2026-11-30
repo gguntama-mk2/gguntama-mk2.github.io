@@ -36,7 +36,7 @@ function syncDisplay(syncOpen){
 function closeProdDrawers(){document.querySelectorAll('.sheet.show [data-close]').forEach(b=>b.click());const mn=$('mn');if(mn&&mn.classList.contains('on'))mn.querySelector('.mn-close')?.click();}
 /* ===== T02 (SP only): filter model, display-priority contract, sheet top reorganisation ===== */
 const PRIMARY=[['startup','発生'],['guard','ガード'],['hit','ヒット']];
-const DETAIL_GROUPS=[['基本・フレーム',['command','startup','guard','hit']],['数値・判定',['attack','damage','counter','chip','recovery']],['状態・特殊属性',['wall','gimmick','tbreak','homing','tracking','jump','crouch','heat']]];
+const DETAIL_GROUPS=[['基本・フレーム',['command','startup','guard','hit','counter']],['数値・判定',['attack','damage','chip','recovery']],['状態・特殊属性',['wall','gimmick','tbreak','homing','tracking','jump','crouch','heat']]];
 /* Display-settings priority contract (T02): when a user display set exists (state.userCols !== null) it alone decides which
  * move fields are shown; the T02 default layout is used ONLY when no user set exists and never overwrites a user set.
  * Real persistence / restore of the user set is NOT connected in this isolated build (HOLD). */
@@ -168,13 +168,13 @@ function moveInfoGroup(m,card,nm,command,detail){
  const g=mk('div','grp t02-info');g.append(mk('h4','','技の情報'));
  const rows=[];
  if(icons)for(const [zone,label] of [['ground','地上ヒット'],['air','空中ヒット']]){const row=mk('div','t02-hit empty');row.dataset.zone=zone;const box=mk('span','t02-hit-i');row.append(mk('span','t02-hit-l',label),box);g.append(row);rows.push({row,box,zone});}
- const w=mk('div','tgs');const tags=m.infoTags.map(t=>{const el=mk('span','tg2',t.text||t.label);w.append(el);return {t,el};});g.append(w);detail.append(g);
+ const w=mk('div','tgs');const other=mk('div','t02-hit t02-other');other.append(mk('span','t02-hit-l','その他'),w);const tags=m.infoTags.map(t=>{const el=mk('span','tg2',t.text||t.label);w.append(el);return {t,el};});g.append(other);detail.append(g);
  if(!icons){return;}
  const labelOf=new Map(icons.catalog.map(c=>[c.id,c.label]));
  const sync=()=>{const shown=new Set([...card.querySelectorAll('.pt-ic img')].filter(i=>i.complete&&i.naturalWidth>0).map(i=>i.alt));
   for(const r of rows)r.row.classList.toggle('empty',!r.box.querySelector('img'));
   for(const {t,el} of tags){const text=t.text||t.label;const own=t.text?'':labelOf.get(ICON_OF[t.id]);el.hidden=shown.has(own||text);}
-  w.hidden=!tags.some(x=>!x.el.hidden);};
+  other.hidden=w.hidden=!tags.some(x=>!x.el.hidden);};
  card.addEventListener('load',sync,true);card.addEventListener('error',sync,true);
  const mo=new MutationObserver(sync);mo.observe(nm,{childList:true,subtree:true});for(const r of rows)mo.observe(r.box,{childList:true,subtree:true});
  icons.attach(nm,command,m.charId,m.raw,m.infoTags.map(t=>t.id),{ground:rows[0].box,air:rows[1].box});
@@ -200,7 +200,7 @@ function cardFor(m){
  const stats=mk('div','sp-stats');for(const [k,label] of PRIMARY){if(!colVisible(k))continue;const it=mk('span','sp-stat');it.dataset.col=k;it.append(mk('small','',label),mk('b','',firstLine(m.a[k])));stats.append(it);}
  if(!stats.children.length)stats.hidden=true;else stats.addEventListener('click',()=>hd.click());summary.append(stats,acts);card.append(summary);
  const detail=mk('div','body card-detail');detail.hidden=true;detail.id='t02d-'+m.i;hd.setAttribute('aria-controls',detail.id);
- for(const [title,keys] of DETAIL_GROUPS){const ks=keys.filter(colVisible);if(!ks.length)continue;const group=mk('div','grp');group.append(mk('h4','',title));const grid=mk('div','grid');for(const k of ks){const label=COLUMN.find(x=>x[0]===k)[1];const cell=mk('div','cell');cell.dataset.col=k;const has=m.a[k]!=null&&String(m.a[k]).trim()!=='';const val=mk('span','val',has?String(m.a[k]):'未登録');if(k==='gimmick'&&has&&typeof setAns==='function')setAns(val,String(m.a[k]),k);if(has&&String(m.a[k]).trim().length>=10)cell.classList.add('t02-long');cell.append(mk('span','lab',label),val);cell.append(mk('span','t02-box'));cell.setAttribute('role','checkbox');cell.tabIndex=0;cell.setAttribute('aria-checked','false');cell.setAttribute('aria-label',m.name+' '+label);const act=()=>withProd(c=>{const pc=c.querySelector('.cell[data-col="'+k+'"]');if(pc&&pc.getAttribute('aria-disabled')!=='true')pc.click();});cell.addEventListener('click',act);cell.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();act();}});grid.append(cell);}group.append(grid);detail.append(group);}
+ for(const [title,keys] of DETAIL_GROUPS){const ks=keys.filter(colVisible);if(!ks.length)continue;const group=mk('div','grp');group.append(mk('h4','',title));const grid=mk('div',ks.includes('hit')||ks.includes('counter')?'grid t02-frame':'grid');for(const k of ks){const label=COLUMN.find(x=>x[0]===k)[1];const cell=mk('div','cell');cell.dataset.col=k;const has=m.a[k]!=null&&String(m.a[k]).trim()!=='';const val=mk('span','val',has?String(m.a[k]):'未登録');if(k==='gimmick'&&has&&typeof setAns==='function')setAns(val,String(m.a[k]),k);if(has&&!['startup','guard','hit','counter'].includes(k)&&String(m.a[k]).trim().length>=10)cell.classList.add('t02-long');const lab=mk('span','lab',label);const cut={startup:'発生',guard:'ガード',hit:'ヒット',counter:'カウンター'}[k];if(cut&&label.startsWith(cut))lab.replaceChildren(cut,mk('wbr'),label.slice(cut.length));cell.append(lab,val);cell.append(mk('span','t02-box'));cell.setAttribute('role','checkbox');cell.tabIndex=0;cell.setAttribute('aria-checked','false');cell.setAttribute('aria-label',m.name+' '+label);const act=()=>withProd(c=>{const pc=c.querySelector('.cell[data-col="'+k+'"]');if(pc&&pc.getAttribute('aria-disabled')!=='true')pc.click();});cell.addEventListener('click',act);cell.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();act();}});grid.append(cell);}group.append(grid);detail.append(group);}
  moveInfoGroup(m,card,nm,command,detail);
  const extra=mk('div','grp');extra.append(mk('h4','','メモ'));const ta=mk('textarea','t02-memo');ta.rows=2;ta.maxLength=1000;ta.placeholder='メモ（自由入力）';ta.setAttribute('aria-label',m.name+' のメモ');
  ta.addEventListener('input',()=>{const c=pcard(m.i);const pt=c&&c.querySelector('textarea');if(pt){pt.value=ta.value;pt.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(sync,30);});ta.addEventListener('change',()=>{const c=pcard(m.i);const pt=c&&c.querySelector('textarea');if(pt)pt.dispatchEvent(new Event('change',{bubbles:true}));});
