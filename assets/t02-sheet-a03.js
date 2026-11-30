@@ -168,7 +168,7 @@ function moveInfoGroup(m,card,nm,command,detail){
  const g=mk('div','grp t02-info');g.append(mk('h4','','技の情報'));
  const rows=[];
  if(icons)for(const [zone,label] of [['ground','地上ヒット'],['air','空中ヒット']]){const row=mk('div','t02-hit empty');row.dataset.zone=zone;const box=mk('span','t02-hit-i');row.append(mk('span','t02-hit-l',label),box);g.append(row);rows.push({row,box,zone});}
- const w=mk('div','tgs');const other=mk('div','t02-hit t02-other');other.append(mk('span','t02-hit-l','その他'),w);const tags=m.infoTags.map(t=>{const el=mk('span','tg2',t.text||t.label);w.append(el);return {t,el};});g.append(other);detail.append(g);
+ const w=mk('div','tgs');const other=mk('div','t02-hit t02-other');other.append(mk('span','t02-hit-l','タグ'),w);const tags=m.infoTags.map(t=>{const el=mk('span','tg2 tg-'+t.id,t.text||t.label);w.append(el);return {t,el};});g.append(other);detail.append(g);
  if(!icons){return;}
  const labelOf=new Map(icons.catalog.map(c=>[c.id,c.label]));
  const sync=()=>{const shown=new Set([...card.querySelectorAll('.pt-ic img')].filter(i=>i.complete&&i.naturalWidth>0).map(i=>i.alt));
