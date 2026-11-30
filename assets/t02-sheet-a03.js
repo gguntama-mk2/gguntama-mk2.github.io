@@ -159,6 +159,27 @@ function pst(i){const c=pcard(i);if(!c)return{done:false,rv:false,cnt:''};const 
 function matchQuery(m,q){if(!q)return true;const h=(m.name+' '+m.y+' '+m.cmd+' '+m.cmdText).toLowerCase();return q.split(/\s+/).every(w=>h.includes(w));}
 function sortMoves(a){const k=applied.sort;if(k==='default')return a;const key={startup:m=>{const v=num1(m.a.startup);return v==null?1e9:v;},guard:m=>{const v=sgn(m.a.guard);return v==null?1e9:-v;},hit:m=>{const v=sgn(m.a.hit);return v==null?1e9:-v;},damage:m=>{const v=num1(m.a.damage);return v==null?1e9:-v;}}[k];return a.slice().sort((x,y)=>key(x)-key(y)||x.i-y.i);}
 function firstLine(x){const t=String(x==null?'':x).split('\n')[0].trim();return t||'--';}
+/* SP_UI_Fix01: 「技の情報」の地上ヒット・空中ヒット。アイコンの分類と上書きは move-icons.js（PC版と同じ）に任せる。
+ * 同じ内容の文字タグは、アイコン画像が実際に表示できたときだけ隠す（読めないときは文字のまま残す）。 */
+const ICON_OF={tn:'tornado',pc:'powercrush',he:'heatengage',hb:'heatengage',hm:'homing',ra:'recoverable'};
+function moveInfoGroup(m,card,nm,command,detail){
+ const icons=window.PTIcons&&m.raw&&m.raw.k!==undefined?window.PTIcons:null;
+ if(!icons&&!m.infoTags.length)return;
+ const g=mk('div','grp t02-info');g.append(mk('h4','','技の情報'));
+ const rows=[];
+ if(icons)for(const [zone,label] of [['ground','地上ヒット'],['air','空中ヒット']]){const row=mk('div','t02-hit empty');row.dataset.zone=zone;const box=mk('span','t02-hit-i');row.append(mk('span','t02-hit-l',label),box);g.append(row);rows.push({row,box,zone});}
+ const w=mk('div','tgs');const tags=m.infoTags.map(t=>{const el=mk('span','tg2',t.text||t.label);w.append(el);return {t,el};});g.append(w);detail.append(g);
+ if(!icons){return;}
+ const labelOf=new Map(icons.catalog.map(c=>[c.id,c.label]));
+ const sync=()=>{const shown=new Set([...card.querySelectorAll('.pt-ic img')].filter(i=>i.complete&&i.naturalWidth>0).map(i=>i.alt));
+  for(const r of rows)r.row.classList.toggle('empty',!r.box.querySelector('img'));
+  for(const {t,el} of tags){const text=t.text||t.label;const own=t.text?'':labelOf.get(ICON_OF[t.id]);el.hidden=shown.has(own||text);}
+  w.hidden=!tags.some(x=>!x.el.hidden);};
+ card.addEventListener('load',sync,true);card.addEventListener('error',sync,true);
+ const mo=new MutationObserver(sync);mo.observe(nm,{childList:true,subtree:true});for(const r of rows)mo.observe(r.box,{childList:true,subtree:true});
+ icons.attach(nm,command,m.charId,m.raw,m.infoTags.map(t=>t.id),{ground:rows[0].box,air:rows[1].box});
+ sync();
+}
 function cardFor(m){
  const card=mk('article','card move-card');card.dataset.i=String(m.i);
  const top=mk('div','mc-top');
@@ -179,8 +200,8 @@ function cardFor(m){
  const stats=mk('div','sp-stats');for(const [k,label] of PRIMARY){if(!colVisible(k))continue;const it=mk('span','sp-stat');it.dataset.col=k;it.append(mk('small','',label),mk('b','',firstLine(m.a[k])));stats.append(it);}
  if(!stats.children.length)stats.hidden=true;else stats.addEventListener('click',()=>hd.click());summary.append(stats,acts);card.append(summary);
  const detail=mk('div','body card-detail');detail.hidden=true;detail.id='t02d-'+m.i;hd.setAttribute('aria-controls',detail.id);
- for(const [title,keys] of DETAIL_GROUPS){const ks=keys.filter(colVisible);if(!ks.length)continue;const group=mk('div','grp');group.append(mk('h4','',title));const grid=mk('div','grid');for(const k of ks){const label=COLUMN.find(x=>x[0]===k)[1];const cell=mk('div','cell');cell.dataset.col=k;cell.append(mk('span','lab',label),mk('span','val',(m.a[k]!=null&&String(m.a[k]).trim()!=='')?String(m.a[k]):'未登録'));cell.append(mk('span','t02-box'));cell.setAttribute('role','checkbox');cell.tabIndex=0;cell.setAttribute('aria-checked','false');cell.setAttribute('aria-label',m.name+' '+label);const act=()=>withProd(c=>{const pc=c.querySelector('.cell[data-col="'+k+'"]');if(pc&&pc.getAttribute('aria-disabled')!=='true')pc.click();});cell.addEventListener('click',act);cell.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();act();}});grid.append(cell);}group.append(grid);detail.append(group);}
- if(m.tagLabels.length){const g=mk('div','grp');g.append(mk('h4','','技の情報'));const w=mk('div','tgs');for(const t of m.tagLabels)w.append(mk('span','tg2',t));g.append(w);detail.append(g);}
+ for(const [title,keys] of DETAIL_GROUPS){const ks=keys.filter(colVisible);if(!ks.length)continue;const group=mk('div','grp');group.append(mk('h4','',title));const grid=mk('div','grid');for(const k of ks){const label=COLUMN.find(x=>x[0]===k)[1];const cell=mk('div','cell');cell.dataset.col=k;const has=m.a[k]!=null&&String(m.a[k]).trim()!=='';const val=mk('span','val',has?String(m.a[k]):'未登録');if(k==='gimmick'&&has&&typeof setAns==='function')setAns(val,String(m.a[k]),k);if(has&&String(m.a[k]).trim().length>=10)cell.classList.add('t02-long');cell.append(mk('span','lab',label),val);cell.append(mk('span','t02-box'));cell.setAttribute('role','checkbox');cell.tabIndex=0;cell.setAttribute('aria-checked','false');cell.setAttribute('aria-label',m.name+' '+label);const act=()=>withProd(c=>{const pc=c.querySelector('.cell[data-col="'+k+'"]');if(pc&&pc.getAttribute('aria-disabled')!=='true')pc.click();});cell.addEventListener('click',act);cell.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();act();}});grid.append(cell);}group.append(grid);detail.append(group);}
+ moveInfoGroup(m,card,nm,command,detail);
  const extra=mk('div','grp');extra.append(mk('h4','','メモ'));const ta=mk('textarea','t02-memo');ta.rows=2;ta.maxLength=1000;ta.placeholder='メモ（自由入力）';ta.setAttribute('aria-label',m.name+' のメモ');
  ta.addEventListener('input',()=>{const c=pcard(m.i);const pt=c&&c.querySelector('textarea');if(pt){pt.value=ta.value;pt.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(sync,30);});ta.addEventListener('change',()=>{const c=pcard(m.i);const pt=c&&c.querySelector('textarea');if(pt)pt.dispatchEvent(new Event('change',{bubbles:true}));});
  extra.append(ta);
@@ -190,7 +211,7 @@ function cardFor(m){
  card._t02display=followOpen=>{
   const c=pcard(m.i);
   if(followOpen&&c){setOpen(c.classList.contains('open'));if(c.classList.contains('open'))syncCells();}
-  command.classList.remove('off');setVisible(command,state.showCommand&&!!m.cmd);
+  card.classList.toggle('t02-ans',state.showAnswer);command.classList.remove('off');setVisible(command,state.showCommand&&!!m.cmd);
   const off=m.off||[];const applicable=k=>!off.includes(k)&&(k!=='gimmick'||!!m.a.gimmick);
   for(const it of stats.children)setVisible(it.querySelector('b'),state.showAnswer&&applicable(it.dataset.col));
   for(const cell of detail.querySelectorAll('.cell[data-col]')){
@@ -254,7 +275,7 @@ async function loadFromProduction(force){
   /* 名前が食い違うときは、同じ名前の未使用の技を探す（取り違え防止） */
   if(!o||norm(o.name)!==norm(cname)){const alt=raw.find(x=>x&&!used.has(x)&&norm(x.name)===norm(cname));if(alt)o=alt;}
   if(o)used.add(o);o=o||{};const a=o.a||{};const info=mi()(o);const cn=c.querySelector('.cmdtxt');
-  return {i:+i,name:(c.querySelector('.nt')||{}).textContent||o.name||'',y:o.y||'',a,off:Array.isArray(o.off)?o.off:[],cmd:String(a.command||''),cmdNode:cn,cmdText:(cn&&cn.textContent)||'',atk:info.atk,tags:new Set(info.tags.map(t=>t.id)),tagLabels:info.tags.map(t=>t.text||t.label)};});
+  return {i:+i,name:(c.querySelector('.nt')||{}).textContent||o.name||'',y:o.y||'',a,off:Array.isArray(o.off)?o.off:[],cmd:String(a.command||''),cmdNode:cn,cmdText:(cn&&cn.textContent)||'',atk:info.atk,tags:new Set(info.tags.map(t=>t.id)),tagLabels:info.tags.map(t=>t.text||t.label),charId:id,raw:o,infoTags:info.tags};});
  const sameChar=id===loadedChar;curChar=id;loadedChar=id;loadedSig=sig;if(!sameChar)shownN=PAGE;linkReady=null;renderMoves();}
 let resyncT=0;function resyncAll(){clearTimeout(resyncT);resyncT=setTimeout(()=>{if(!listHost||!listHost.isConnected)return;if(state.prog!=='all'||state.bookmark){renderMoves();return;}listHost.querySelectorAll('.move-card').forEach(c=>c._t02sync&&c._t02sync());},500);}
 function watchProduction(){document.addEventListener('click',resyncAll,true);const pl=document.querySelector('#viewSheet #list');if(!pl)return;

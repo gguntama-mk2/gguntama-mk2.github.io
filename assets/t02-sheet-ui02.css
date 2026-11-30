@@ -93,3 +93,32 @@
 #t02Sheet .move-card .cell > .lab{grid-column:1;min-width:0}
 #t02Sheet .move-card .cell > .val{grid-column:1;min-width:0;overflow-wrap:anywhere}
 #t02Sheet .move-card .cell > .t02-box{grid-column:2;grid-row:1 / span 2;align-self:center;margin-left:0}
+/* SP_UI_Fix01: 詳しい欄は「項目名とチェック欄」の下に値を横いっぱいで表示する */
+#t02Sheet .move-card .cell{align-content:start;padding:8px 10px;row-gap:4px}
+#t02Sheet .move-card .cell > .lab{grid-row:1;align-self:center;font-size:.8125rem;line-height:1.35}
+#t02Sheet .move-card .cell > .t02-box{grid-row:1;align-self:center}
+#t02Sheet .move-card .cell > .val{grid-column:1 / -1;grid-row:2;white-space:pre-line;font-size:.875rem;line-height:1.5}
+#t02Sheet .move-card .cell[data-col="gimmick"],#t02Sheet .move-card.t02-ans .cell.t02-long{grid-column:1 / -1}
+#t02Sheet .move-card .cell > .val.gm{display:flex;flex-wrap:wrap;gap:6px;white-space:normal;padding:2px 0}
+#t02Sheet .move-card .cell .val .gi{max-width:100%;padding:3px 10px;border-radius:12px;font-size:.8125rem;line-height:1.5;overflow-wrap:anywhere}
+#t02Sheet .move-card .cell .val .gc{flex-basis:100%;font-size:.8125rem;line-height:1.5;overflow-wrap:anywhere}
+#t02Sheet .move-card .card-detail .grid{gap:8px}
+@media (max-width:340px){#t02Sheet .move-card .card-detail .grid{grid-template-columns:minmax(0,1fr)}}
+/* 答えを表示中は、発生・ガード・ヒットを横いっぱいにし、ボタンは次の段に置く */
+#t02Sheet .move-card.t02-ans .ui01-card-summary{flex-wrap:wrap}
+#t02Sheet .move-card.t02-ans .ui01-card-summary .sp-stats{flex:1 0 100%}
+#t02Sheet .move-card .ui01-card-summary .sp-stat small{font-size:.75rem}
+#t02Sheet .move-card .ui01-card-summary .sp-stat b{font-size:.875rem;line-height:1.35}
+/* 技の情報: 地上ヒット・空中ヒット */
+#t02Sheet .move-card .t02-hit{display:flex;align-items:center;gap:10px;min-height:40px;margin-bottom:6px;padding:5px 10px;border:1px solid var(--line);border-radius:10px}
+#t02Sheet .move-card .t02-hit-l{flex:none;width:6.5em;font-size:.8125rem;font-weight:700;line-height:1.4;color:var(--text)}
+#t02Sheet .move-card .t02-hit-i{display:flex;flex:1;min-width:0}
+#t02Sheet .move-card .t02-hit-i .pt-ic{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start}
+#t02Sheet .move-card .t02-hit-i img{width:28px;height:28px}
+#t02Sheet .move-card .t02-hit.empty .t02-hit-i::after{content:"—";color:var(--sub)}
+#t02Sheet .move-card .t02-info .tgs{display:flex;flex-wrap:wrap;gap:6px}
+#t02Sheet .move-card .t02-info .tg2{font-size:.8125rem;line-height:1.5;overflow-wrap:anywhere}
+#t02Sheet .move-card .t02-info .tgs[hidden],#t02Sheet .move-card .t02-info .tg2[hidden]{display:none!important}
+/* コマンドの横のアイコン（ホーミング・パワークラッシュ） */
+#t02Sheet .move-card .head .nm.pt-has-ic > .pt-ic,#t02Sheet .move-card .head .nm > .pt-ic[data-z="c"]{display:flex;position:static;flex-wrap:wrap;gap:3px;margin-top:3px}
+#t02Sheet .move-card .head .nm > .pt-ic[data-z="c"]:empty{display:none}
