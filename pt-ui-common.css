@@ -473,6 +473,8 @@ html body #menuSheet.sheet .menulist > :is(button#howBtn,button#rvClear):not(:di
   html body :is(#viewSheet .scroll,#chdGrid,#charSheet .scroll,#menuSheet .scroll,#nfSheet .scroll,#cfSheet .scroll,#ioSheet .scroll) {
     scrollbar-color: #9da0a6 #1b1d20;
   }
+  /* UI_Premium01: VS shadow-root scrollbar palette, dark theme only. */
+  html:is([data-theme="gold"],:not([data-theme])) { --pt-premium-vs-scrollbar: #9da0a6 #1b1d20; }
   html body :is(.prog .track,#viewSheet .head .mini,#chargrid .chbtn .bar) {
     background-color: #202226;
     box-shadow: inset 0 0 0 1px #777a80,inset 0 1px 2px #08090b;
@@ -766,5 +768,13 @@ html body .ptc-modal .ptc-dialog {
   html body #viewPlayers .ptg-gsearch .ptg-search-label input:focus,
   html body #viewPlayers .ptg-dd-btn:focus-visible {
     outline:2px solid Highlight; outline-offset:2px;
+  }
+}
+
+/* UI_Premium02: consistent digit widths in calendar and player counts. */
+@media not (forced-colors:active) {
+  html:is([data-theme="gold"],:not([data-theme])) body #ptgTournaments :is(.ptc-day-number,.ptc-more),
+  html:is([data-theme="gold"],:not([data-theme])) body #viewPlayers :is(#ptgResultsCount,#ptgGlobalCount) {
+    font-variant-numeric:tabular-nums;
   }
 }
