@@ -160,6 +160,10 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 /* --- ポップアップ（キャラクター・段位・カレンダー） --- */
 .popover { position:absolute; z-index:29; top:calc(100% + 7px); left:0; width:min(470px,92vw); display:none; padding:10px; border:2px solid var(--pop-edge,var(--line)); border-radius:22px; background:var(--panel); box-shadow:0 8px 0 var(--pop-shadow,rgba(0,0,0,.5)),0 28px 60px rgba(0,0,0,.5); }
 .popover.open { display:block; }
+/* UI_Premium05: keep wheel scrolling inside open selection lists. */
+@media (hover:hover) and (pointer:fine) {
+  .popover.open :is(.chargrid,.rankgrid) { overscroll-behavior-y:contain; }
+}
 .pophead { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:1px 4px 9px; color:var(--sub); font-size:.75rem; }
 .pophead b { color:var(--text); }
 .pophead button { border:0; background:transparent; color:var(--sub); cursor:pointer; }
@@ -170,6 +174,10 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 #vs-pop-pr { left:0; right:auto; }
 #vs-pop-or { left:calc(-100% - 12px); right:auto; }
 .rankgrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; max-height:390px; overflow:auto; padding-right:4px; }
+/* UI_Premium01: native scrollbar colour only; retain inherited colour for other themes. */
+@media not (forced-colors:active) {
+  .chargrid, .rankgrid { scrollbar-color:var(--pt-premium-vs-scrollbar,inherit); }
+}
 .rankopt { display:grid; grid-template-columns:70px minmax(0,1fr) auto; align-items:center; gap:7px; min-height:52px; padding:5px 8px; border:1px solid var(--line); border-radius:12px; background:var(--panel2,var(--bg)); color:var(--text); cursor:pointer; text-align:left; }
 .rankopt:hover { border-color:var(--accent); }
 .rankopt[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
@@ -182,6 +190,12 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 .cal-nav strong { text-align:center; font-size:.95rem; letter-spacing:.04em; color:var(--text); }
 .cal-nav button { height:32px; border:1px solid var(--line); border-radius:9px; background:var(--panel2,var(--bg)); color:var(--text); font-size:1.15rem; line-height:1; cursor:pointer; }
 .cal-nav button:hover { border-color:var(--accent); background:var(--accent-soft); }
+/* UI_Premium03: VS month navigation touch targets; retain desktop layout. */
+@media (max-width:819px) and (pointer:coarse) {
+  .cal-nav { grid-template-columns:44px minmax(0,1fr) 44px; }
+  .cal-nav strong { min-width:0; overflow-wrap:anywhere; }
+  .cal-nav button { min-width:44px; min-height:44px; height:auto; }
+}
 .cal-week, .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
 .cal-week { padding:0 2px 4px; color:var(--sub); font-size:.65rem; text-align:center; }
 .cal-day { height:34px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--text); font-size:.72rem; cursor:pointer; }
