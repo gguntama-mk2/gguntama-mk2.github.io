@@ -122,3 +122,18 @@
 /* コマンドの横のアイコン（ホーミング・パワークラッシュ） */
 #t02Sheet .move-card .head .nm.pt-has-ic > .pt-ic,#t02Sheet .move-card .head .nm > .pt-ic[data-z="c"]{display:flex;position:static;flex-wrap:wrap;gap:3px;margin-top:3px}
 #t02Sheet .move-card .head .nm > .pt-ic[data-z="c"]:empty{display:none}
+/* SP_UI_Fix02: ヒット状況の右にカウンター状況を並べる（狭い画面でも2列のまま） */
+#t02Sheet .move-card .card-detail .grid.t02-frame{grid-template-columns:repeat(2,minmax(0,1fr))}
+#t02Sheet .move-card .grid.t02-frame .cell[data-col="command"]{grid-column:1 / -1}
+#t02Sheet .move-card .grid.t02-frame .cell[data-col="hit"]{grid-column-start:1}
+#t02Sheet .move-card .grid.t02-frame .cell > .val{overflow-wrap:anywhere}
+/* 技の情報: アイコンの行も文字の行も、項目名と内容の開始位置をそろえる */
+#t02Sheet .move-card .t02-other .tgs{flex:1;min-width:0}
+#t02Sheet .move-card .t02-other[hidden]{display:none}
+#t02Sheet .move-card .head .nm.pt-has-ic > .cmdtxt{margin-right:0}
+#t02Sheet .move-card .grid.t02-frame .cell{padding:8px 7px;column-gap:4px}
+#t02Sheet .move-card .grid.t02-frame .cell > .lab{word-break:keep-all;overflow-wrap:anywhere}
+@media (max-width:360px){#t02Sheet .move-card .grid.t02-frame .cell{padding:7px 6px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.75rem}}
+@media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 18px;padding:7px 5px;column-gap:2px}#t02Sheet .move-card .grid.t02-frame .cell > .t02-box{justify-self:end}}
+/* アイコンが無い行は共通の「空欄」指定で中央寄せになるため、左寄せに固定する */
+#t02Sheet .move-card .t02-hit{text-align:left}
