@@ -751,3 +751,20 @@ html body #viewSheet {
 @media (min-width:700px) and (max-width:1167px) {
   html:not([data-page]) body .wrap > #viewSheet { margin-left: -4px; }
 }
+
+/* UI_Refine01: viewport bounds and OS accessibility preferences. */
+html body .ptc-modal .ptc-dialog {
+  box-sizing:border-box;
+  max-height:min(89vh,calc(100vh - 24px));
+  max-height:min(89dvh,calc(100dvh - 24px));
+}
+@media (prefers-reduced-motion:reduce) {
+  #viewPlayers .ptg-cty, #viewPlayers .ptg-country::before { transition:none; }
+}
+@media (forced-colors:active) {
+  html body #viewPlayers .ptg-roster-toolbar input:focus,
+  html body #viewPlayers .ptg-gsearch .ptg-search-label input:focus,
+  html body #viewPlayers .ptg-dd-btn:focus-visible {
+    outline:2px solid Highlight; outline-offset:2px;
+  }
+}

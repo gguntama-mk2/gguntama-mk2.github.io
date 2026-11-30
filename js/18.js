@@ -43,7 +43,7 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=`
   .pc .cmd { font-size: .9375rem; font-weight: 800; letter-spacing: .02em; overflow-wrap: anywhere; }
   .pc.uk .cmd { font-weight: 700; }
   .pc .fr1 { color: var(--sub); font-size: .6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .pc .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 1px 0 4px; color: var(--sub); font-size: .6875rem; line-height: 1.4; overflow: hidden; overflow-wrap: anywhere; min-height: 1.4em; }
+  .pc .nm { display: block; margin: 1px 0 4px; color: var(--sub); font-size: .6875rem; line-height: 1.4; overflow-wrap: anywhere; min-height: 1.4em; }
   .pc .l3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: .75rem; }
   .pc .dm { font-weight: 700; font-variant-numeric: tabular-nums; }
   .bd { padding: 0 7px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); font-size: .6875rem; font-weight: 700; line-height: 1.6; white-space: nowrap; }
