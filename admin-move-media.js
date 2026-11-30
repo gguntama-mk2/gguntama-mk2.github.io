@@ -5,7 +5,31 @@
   const API=location.hostname==="www.project-t-god.com"?"https://api.project-t-god.com":"";
   const make=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
   const CHAR_RE=/^[a-z0-9][a-z0-9-]{0,47}$/;
+  let registryItems=new Map(), registryReady=false;
   let host, csrf, catalogReady, characters=[], character, move, file, hit, notice, listing, uploadButton, busy=false, listSeq=0;
+  // Only exact server-generated video paths for the displayed row may become links.
+  function videoLink(cell,item,next=false){
+    const char=item.character_id,k=item.site_k;
+    let expected=null,raw=null;
+    if(typeof char==="string" && CHAR_RE.test(char) && !/[^a-z0-9-]/.test(char) && Number.isSafeInteger(k) && k>=0 && k<=1000000){
+      if(next){
+        const draft=item.next_draft;
+        if(draft && typeof draft.id==="string" && draft.id.length===36 && /^rev-[0-9a-f]{32}$/.test(draft.id)){
+          expected="/api/v1/admin/move-media/"+char+"/"+k+"/next-asset/"+draft.id+"/video.mp4";
+          raw=draft.video;
+        }
+      }else if(Number.isSafeInteger(item.revision) && item.revision>=1){
+        expected="/api/v1/move-media/asset/"+char+"/"+k+"/video.mp4?v="+item.revision;
+        raw=item.media && item.media.video;
+      }
+    }
+    if(expected===null || typeof raw!=="string" || raw!==expected){
+      cell.appendChild(make("span",next?"次版の動画URLが不正です":"動画URLが不正です"));
+      return;
+    }
+    const a=make("a",next?"次版を確認（管理者のみ）":"動画を確認");
+    a.href=API+expected;a.target="_blank";a.rel="noopener noreferrer";cell.appendChild(a);
+  }
   function message(s,state){notice.textContent=s;notice.dataset.state=state||"neutral";}
   async function request(path,init={}){
     const headers={...(init.headers||{})};
@@ -40,9 +64,12 @@
   }
   async function refresh(){
     const seq=++listSeq;
-    const data=await request("/api/v1/admin/move-media");
+    registryReady=false;
+    const data=await request("/api/v1/admin/move-media",{cache:"no-store"});
     if(seq!==listSeq)return;
     if(!Array.isArray(data.entries))throw Error("一覧の応答が不正です。");
+    registryItems=new Map(data.entries.map(x=>[x.character_id+"/"+x.site_k,x]));
+    registryReady=true;
     listing.replaceChildren();
     if(!data.entries||!data.entries.length){listing.appendChild(make("p","登録済みの動画はありません。"));return;}
     const table=make("table"),thead=make("thead"),tbody=make("tbody"),h=make("tr");table.className="pt-mobile-table";
@@ -53,12 +80,14 @@
       row.appendChild(make("td",item.character_id));
       const curMove=((characters.find(x=>x.id===item.character_id)||{moves:[]}).moves.find(x=>x.k===item.site_k))||null;
       row.appendChild(make("td",(curMove?curMove.name:item.move_name)+" / "+item.site_k+(curMove&&curMove.name!==item.move_name?"（登録時の名前：" +item.move_name+"）":"")));
-      row.appendChild(make("td",item.status==="published"?"公開中":"下書き"));
+      row.appendChild(make("td",item.status==="published"?(item.next_draft?"公開中・次版下書きあり":"公開中"):"下書き"));
       const linkCell=make("td");
       if(item.status==="published"){
-        const link=make("a","動画を確認");link.href=API+item.media.video;link.target="_blank";link.rel="noopener noreferrer";
-        linkCell.appendChild(link);
+        videoLink(linkCell,item);
       }else linkCell.textContent="公開前";
+      if(item.next_draft){
+        linkCell.appendChild(make("br"));videoLink(linkCell,item,true);
+      }
       row.appendChild(linkCell);
       const action=make("td"),btn=make("button",item.status==="published"?"非公開にする":"公開する");
       btn.type="button";btn.className="btn";
@@ -76,7 +105,27 @@
         }catch(e){message(e.message,"error");}
         finally{busy=false;btn.disabled=false;uploadButton.disabled=false;}
       });
-      action.appendChild(btn);row.appendChild(action);
+      action.appendChild(btn);
+      if(item.next_draft){
+        btn.disabled=true;
+        for(const [method,label] of [["next-publish","次版を公開"],["next-discard","次版を破棄"]]){
+          const next=make("button",label);next.type="button";next.className="btn";
+          next.addEventListener("click",async()=>{
+            if(busy||!registryReady)return;
+            if(!confirm(item.move_name+"："+label+"しますか？"))return;
+            busy=true;next.disabled=true;uploadButton.disabled=true;
+            try{
+              const query=new URLSearchParams({expected_revision:String(item.revision),expected_draft:item.next_draft.id});
+              const result=await request("/api/v1/admin/move-media/"+encodeURIComponent(item.character_id)+"/"+item.site_k+"/"+method+"?"+query,{method:"POST"});
+              if(result.character_id!==item.character_id||result.site_k!==item.site_k||result.status!=="published"||!Number.isSafeInteger(result.revision)||(method==="next-publish"?result.revision<=item.revision:result.revision!==item.revision))throw Error("応答を確認できません。一覧を更新してください。");
+              message(label+"しました。","ok");
+            }catch(e){message(e.message,"error");}
+            finally{try{await refresh();}catch(e){message("一覧の再取得が必要です："+e.message,"error");}busy=false;next.disabled=false;uploadButton.disabled=false;}
+          });
+          action.appendChild(next);
+        }
+      }
+      row.appendChild(action);
       ["キャラクター","技名 / k","状態","確認","操作"].forEach((label,i)=>{row.children[i].dataset.label=label;});
       tbody.appendChild(row);
     }
@@ -91,20 +140,26 @@
     if(video.size>32*1024*1024||!/\.(mp4|mov|webm)$/i.test(video.name)){message("32MB以下のMP4/MOV/WebMを選択してください。","error");return;}
     const seconds=Number(hit.value);
     if(!Number.isFinite(seconds)||seconds<0||seconds>30){message("サムネイル位置は0〜30秒です。","error");return;}
+    if(!registryReady)return message("登録済み動画の一覧を更新してください。","error");
+    const existing=registryItems.get(char+"/"+move.value), isNext=existing&&existing.status==="published";
+    if(isNext&&!confirm("公開中の動画を維持したまま、次版を"+(existing.next_draft?"差し替え":"下書き保存")+"しますか？"))return;
     const form=new FormData();
     form.set("character_id",char);form.set("site_k",move.value);
     const version=characters.find(c=>c.id===char).catalogVersion;
+    if(isNext&&version===undefined)return message("公開技表の版を確認できません。","error");
     if (version!==undefined) form.set("catalog_version",version===null?"static":String(version));
     form.set("move_name",selected.dataset.moveName);form.set("hit_second",String(seconds));
     form.set("video",video,video.name);
     busy=true;uploadButton.disabled=true;file.disabled=true;message("動画を720pへ変換して下書き保存しています…");
     try{
-      const result=await request("/api/v1/admin/move-media/upload",{method:"POST",body:form});
+      const query=isNext?"?"+new URLSearchParams({next:"1",expected_revision:String(existing.revision),expected_draft:existing.next_draft?existing.next_draft.id:"none"}):"";
+      const result=await request("/api/v1/admin/move-media/upload"+query,{method:"POST",body:form});
       if(result.character_id!==char || result.site_k!==Number(form.get("site_k")) || result.status!=="draft" || !Number.isSafeInteger(result.revision))throw Error("応答を確認できません。一覧で結果を確認してください。");
-      message(result.move_name+"を下書きに登録しました。一覧の「公開する」を押すと公開されます。","ok");
+      if(isNext&&!/^rev-[0-9a-f]{32}$/.test(result.next_draft||""))throw Error("次版の応答を確認できません。一覧を更新してください。");
+      message(isNext?"公開動画を維持して次版を保存しました。一覧の「次版を公開」で切り替えます。":result.move_name+"を下書きに登録しました。一覧の「公開する」を押すと公開されます。","ok");
       file.value="";
       try { await refresh(); } catch(e) { message("下書きは保存されました。一覧の更新に失敗しました。","error"); }
-    }catch(e){message("登録できませんでした："+e.message,"error");}
+    }catch(e){registryReady=false;message("登録結果を確認してください："+e.message,"error");try{await refresh();}catch(_){}}
     finally{busy=false;uploadButton.disabled=false;file.disabled=false;}
   }
   function field(label,ctrl){
@@ -114,7 +169,7 @@
     host=target;csrf=context.csrf;catalogReady=context.catalogReady||(()=>true);host.replaceChildren();
     const panel=make("section");panel.className="card";
     panel.appendChild(make("h2","技動画の登録"));
-    panel.appendChild(make("p","技を選んで動画を登録します。720pに変換してサムネイルを作成し、下書きとして保存します。公開は別操作です。"));
+    panel.appendChild(make("p","技を選んで動画を登録します。720pに変換してサムネイルを作成し、下書きとして保存します。公開は別操作です。公開中の動画は維持したまま次版を登録できます。"));
     const form=make("form");form.className="pt-mm-form";
     character=make("select");character.required=true;character.addEventListener("change",setMoves);
     move=make("select");move.required=true;

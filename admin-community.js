@@ -85,7 +85,7 @@
     var er = [], ids = {};
     function dup(kind, list) { var seen = {}; list.forEach(function (x, i) { var id = x && x.id; if (!ID_RE.test(String(id))) er.push(kind + (i + 1) + "番目：IDが不正です（半角の英小文字・数字・-_、48文字まで）：" + id); else if (seen[id]) er.push(kind + "のIDが重複しています：" + id); seen[id] = 1; }); return seen; }
     if (!S || typeof S !== "object" || !Array.isArray(S.players) || !Array.isArray(S.tournaments) || !Array.isArray(S.events)) return ["データの構造が正しくありません（players / tournaments / events の配列が必要です）"];
-    var pids = dup("プレイヤー", S.players); dup("大会", S.tournaments); dup("イベント", S.events);
+    var pids = dup("プレイヤー", S.players); var tids = dup("大会", S.tournaments); dup("イベント", S.events);
     var cc = S.countries || {};
     S.players.forEach(function (p) {
       var n = "プレイヤー「" + p.id + "」";
@@ -131,6 +131,7 @@
     });
     S.events.forEach(function (e0) {
       var e = effEvent(e0), n = "イベント「" + e0.id + "」";
+      [e0, e0.override || {}].forEach(function(row) { if (row.tournamentId != null && row.tournamentId !== "" && (typeof row.tournamentId !== "string" || !Object.prototype.hasOwnProperty.call(tids, row.tournamentId))) er.push(n + "：関連する大会IDが存在しません：" + row.tournamentId); });
       if (!e.name) er.push(n + "：イベント名がありません");
       if (!isDate(e.start_date)) er.push(n + "：開始日が不正です（YYYY-MM-DD）：" + e.start_date);
       if (e.end_date && (!isDate(e.end_date) || e.end_date < e.start_date)) er.push(n + "：終了日が不正です");
@@ -180,7 +181,7 @@
   /* ---------- 保存（下書き） ---------- */
   function readRaw() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function persist(S) {
-    var raw = JSON.stringify(Object.assign({ savedAt: nowIso() }, S));
+    var raw = JSON.stringify(Object.assign({}, S, { savedAt: nowIso() }));
     try {
       var previous = localStorage.getItem(KEY);
       if (previous !== savedRaw) return "別タブで先に保存されました。この画面の入力は保持しています。内容を控えたうえで最新の下書きを開いてください。";
@@ -209,14 +210,41 @@
     ST = seed ? clone(seed) : emptyState();
     if (!raw) loadNote = seed ? "登録内容を読み込みました。" : "登録データがありません。JSONを読み込んでください。";
   }
-  function commit(fn, ok) {            // 変更→検証→保存。どれかに失敗したら、変更を取り消す
-    var next = clone(ST);
-    try { fn(next); } catch (e) { say(String(e.message || e), "error"); return false; }
-    var er = validate(next);
-    if (er.length) { say("保存できません：" + er.slice(0, 5).join(" / ") + (er.length > 5 ? " ほか" + (er.length - 5) + "件" : ""), "error"); return false; }
-    var before = savedRaw || JSON.stringify(Object.assign({ savedAt: nowIso() }, ST)), pe = persist(next);
-    if (pe) { say("下書きを保存できませんでした：" + pe, "error"); return false; }
-    ST = next; bumpChanges(); histAdd(before, ok || "変更"); say(ok || "保存しました（この端末の下書き）。", "ok"); return true;
+  // Community_EditGuard01: every local draft writer must use the same Web Lock.
+  // No unsafe localStorage-only fallback on unsupported browsers.
+  var draftBusy = false;
+  async function withDraftLock(action) {
+    if (draftBusy) throw new Error("別の保存・公開操作が実行中です。入力は保持しています。");
+    if (!navigator.locks || typeof navigator.locks.request !== "function") throw new Error("このブラウザでは安全な同時編集制御が使えません。対応ブラウザで開いてください。");
+    draftBusy = true;
+    try {
+      return await navigator.locks.request("PROJECT_T_ADMIN_COMMUNITY_DRAFT_V1:write", {mode:"exclusive", ifAvailable:true}, function (lock) {
+        if (!lock) throw new Error("別タブで保存・公開中です。入力は保持しています。");
+        return action();
+      });
+    } finally { draftBusy = false; }
+  }
+  function boundCommit() {
+    var expected = ST;
+    return function (fn, ok) { return commit(fn, ok, expected); };
+  }
+  async function commit(fn, ok, expected) {
+    if (arguments.length < 3) expected = ST;
+    var expectedRaw = savedRaw;
+    try {
+      if (expected !== ST || !sameStorage()) throw new Error("下書きが更新されました。入力は保持しています。内容を控え、最新の画面を開き直してください。");
+      var next = clone(ST);
+      // Capture form values before yielding to the lock request.
+      fn(next);
+      var er = validate(next);
+      if (er.length) throw new Error("保存できません：" + er.slice(0, 5).join(" / ") + (er.length > 5 ? " ほか" + (er.length - 5) + "件" : ""));
+      return await withDraftLock(function () {
+        if (expected !== ST || expectedRaw !== savedRaw || !sameStorage()) throw new Error("先に別の編集が保存されました。入力は保持しています。");
+        var before = savedRaw || JSON.stringify(Object.assign({ savedAt: nowIso() }, ST)), pe = persist(next);
+        if (pe) throw new Error("下書きを保存できませんでした：" + pe);
+        ST = next; bumpChanges(); histAdd(before, ok || "変更"); say(ok || "保存しました（この端末の下書き）。", "ok"); return true;
+      });
+    } catch (e) { say(String(e.message || e), "error"); return false; }
   }
   function say(t, state) { Object.keys(ui).forEach(function (k) { if (ui[k] && ui[k].note) { ui[k].note.textContent = t; ui[k].note.dataset.state = state || "neutral"; } }); }
 
@@ -234,9 +262,10 @@
     return out;
   }
   function importFile(kind, file, after) {
+    var commit = boundCommit();
     var fr = new FileReader();
     fr.onerror = function () { say("ファイルを読めませんでした。", "error"); };
-    fr.onload = function () {
+    fr.onload = async function () {
       var j; try { j = JSON.parse(String(fr.result)); } catch (e) { say("読み込めません：JSONとして正しくありません（" + e.message + "）。データは変わっていません。", "error"); return; }
       var inc = normalizeImport(j, kind);
       if (!inc[kind]) { say("読み込めません：" + kind + " の配列が見つかりません。データは変わっていません。", "error"); return; }
@@ -247,7 +276,7 @@
       if (er.length) { say("読み込めません（" + er.length + "件の問題。データは変わっていません）：" + er.slice(0, 4).join(" / "), "error"); return; }
       var msg = "「" + file.name + "」を読み込みます。\n" + Object.keys(inc).filter(function (k) { return Array.isArray(inc[k]); }).map(function (k) { return k + "：" + ST[k].length + " → " + inc[k].length + " 件"; }).join("\n") + "\n\n現在の内容は置き換わります（直前の状態は「直前に戻す」で復元できます）。よろしいですか？";
       if (!confirm(msg)) return;
-      if (commit(function (n) { Object.keys(next).forEach(function (k) { n[k] = next[k]; }); }, "読み込みました。")) after();
+      if (await commit(function (n) { Object.keys(next).forEach(function (k) { n[k] = next[k]; }); }, "読み込みました。")) after();
     };
     fr.readAsText(file);
   }
@@ -260,16 +289,17 @@
   }
   /* 直近の変更前の状態を選んで戻す（IndexedDB の履歴。無ければ localStorage の1世代） */
   function restorePanel(after) {
+    var commit = boundCommit();
     var note = (ui.p && ui.p.note) || (ui.t && ui.t.note), host = note && note.parentElement; if (!host) return;
     var old = host.querySelector(".pt-cm-restore"); if (old) old.remove();
     var box = h("div", { class: "pt-cm-restore card" }, h("h3", { text: "下書きを以前の状態に戻す" })); host.insertBefore(box, note);
     box.appendChild(h("p", { class: "pt-cm-sub", text: "直近 " + HIST_KEEP + " 回分の「変更する前の状態」です。選ぶと、いまの下書きはその状態に置き換わります（置き換える前の状態も履歴に残ります）。" }));
     var list = h("div", { class: "pt-cm-hlist" }); box.appendChild(list); box.appendChild(h("div", { class: "pt-cm-bar" }, btn("閉じる", function () { box.remove(); })));
-    function restoreRaw(raw, label) {
+    async function restoreRaw(raw, label) {
       var j; try { j = JSON.parse(raw); } catch (e) { say("履歴を読めませんでした。", "error"); return; }
       var er = validate(j); if (er.length) { say("その履歴に問題があり、戻せません：" + er[0], "error"); return; }
       if (!confirm(label + " に戻します。いまの内容は置き換わります。よろしいですか？")) return;
-      if (commit(function (n) { Object.keys(n).forEach(function (k) { delete n[k]; }); Object.keys(j).forEach(function (k) { if (k !== "savedAt") n[k] = j[k]; }); }, label + " に戻しました。")) { box.remove(); after(); }
+      if (await commit(function (n) { Object.keys(n).forEach(function (k) { delete n[k]; }); Object.keys(j).forEach(function (k) { if (k !== "savedAt") n[k] = j[k]; }); }, label + " に戻しました。")) { box.remove(); after(); }
     }
     histList().then(function (rows) {
       if (!rows.length) {
@@ -286,14 +316,15 @@
       });
     });
   }
-  function restoreBtnLegacy() {
-    return btn("直前に戻す", function () {
+  function restoreBtnLegacy(after) {
+    var commit = boundCommit();
+    return btn("直前に戻す", async function () {
       var b; try { b = localStorage.getItem(BKEY); } catch (e) { b = null; }
       if (!b) { say("戻せる下書きがありません。", "error"); return; }
       var j; try { j = JSON.parse(b); } catch (e) { say("直前の下書きを読めませんでした。", "error"); return; }
       var er = validate(j); if (er.length) { say("直前の下書きに問題があり、戻せません：" + er[0], "error"); return; }
       if (!confirm("直前の下書きに戻します。いまの内容は置き換わります。よろしいですか？")) return;
-      if (commit(function (n) { Object.keys(j).forEach(function (k) { if (k !== "savedAt") n[k] = j[k]; }); }, "直前の下書きに戻しました。")) after();
+      if (await commit(function (n) { Object.keys(j).forEach(function (k) { if (k !== "savedAt") n[k] = j[k]; }); }, "直前の下書きに戻しました。")) after();
     });
   }
   function exportSet(after) {
@@ -302,7 +333,7 @@
       btn("players.json", function () { download("players.json", { schema: 1, players: ST.players, countries: ST.countries, regions: ST.regions, meta: ST.meta }); }),
       btn("tournaments.json", function () { download("tournaments.json", { schema: 1, tournaments: ST.tournaments }); }),
       btn("calendar-events.json", function () { download("calendar-events.json", Object.assign({ schema: 1 }, ST.calendar, { events: ST.events })); }),
-      btn("全部まとめて", function () { download("community-all.json", Object.assign({ savedAt: nowIso() }, ST)); markSaved("export"); drawBackupNote(); }));
+      btn("全部まとめて", async function () { try { await withDraftLock(function () { if (!sameStorage()) throw Error("最新の下書きを開き直してください。"); download("community-all.json", Object.assign({ savedAt: nowIso() }, ST)); markSaved("export"); drawBackupNote(); }); } catch (e) { say(e.message, "error"); } }));
     return wrap;
   }
 
@@ -351,6 +382,7 @@
     ctx = context || ctx; if (!ST) boot(); var U = ui.p = { root: el, note: h("p", { role: "status", "aria-live": "polite", text: loadNote }) }; drawPlayers();
   }
   function drawPlayers() {
+    var commit = boundCommit();
     var el = ui.p.root, list = ST.players; el.replaceChildren();
     var flash = PF.flash || ""; PF.flash = "";
     var card = h("section", { class: "card" }); card.appendChild(h("h2", { text: "プレイヤー管理" }));
@@ -391,16 +423,15 @@
       if (qq && ![p.id, p.name].concat(p.aliases || []).join(" ").toLowerCase().includes(qq)) return false; return true;
     }
     function refilter() { flash = ""; PF.only = null; drawRows(); }
-    function setCat(ids, v, label) {      // 区分を変更して保存（1名でも複数名でも同じ）。保存後は一覧を描き直す
+    async function setCat(ids, v, label) {      // 区分を変更して保存（1名でも複数名でも同じ）。保存後は一覧を描き直す
       var set = {}; ids.forEach(function (id) { set[id] = 1; });
       var what = (ids.length === 1 && label ? label : ids.length + " 名") + " を " + PCLABEL[v] + " にしました";
-      var ok = commit(function (S) { S.players.forEach(function (x) { if (set[x.id] && x.category !== v) { x.category = v; x.updatedAt = nowIso(); } }); }, what + "（この端末の下書き）。");
-      if (ok) PF.flash = what + "（この端末の下書きに保存済み）";
-      drawPlayers();
+      var ok = await commit(function (S) { S.players.forEach(function (x) { if (set[x.id] && x.category !== v) { x.category = v; x.updatedAt = nowIso(); } }); }, what + "（この端末の下書き）。");
+      if (ok) { PF.flash = what + "（この端末の下書きに保存済み）"; drawPlayers(); }
     }
     function verifSel(p) {
-      var v = playerVerif(p), s2 = sel(VERIF.map(function (k) { return [k, VLABEL[k]]; }), v, function (e) {
-        var nv = e.target.value, ok = commit(function (S) { S.players.forEach(function (x) { if (x.id === p.id) { x.verification = nv; x.updatedAt = nowIso(); } }); }, p.name + " を「" + VLABEL[nv] + "」にしました（この端末の下書き）。");
+      var v = playerVerif(p), s2 = sel(VERIF.map(function (k) { return [k, VLABEL[k]]; }), v, async function (e) {
+        var nv = e.target.value, ok = await commit(function (S) { S.players.forEach(function (x) { if (x.id === p.id) { x.verification = nv; x.updatedAt = nowIso(); } }); }, p.name + " を「" + VLABEL[nv] + "」にしました（この端末の下書き）。");
         if (ok) { PF.flash = p.name + " を " + VLABEL[nv] + " にしました"; drawPlayers(); } else e.target.value = v;
       });
       s2.className = "pt-cm-verifsel v-" + v; s2.setAttribute("aria-label", p.name + " の確認状態"); return s2;
@@ -424,7 +455,7 @@
         body.appendChild(h("tr", { class: p.hidden ? "is-hidden" : "" }, [
           h("td", {}, [h("div", { class: "pt-cm-namecell" }, [thumbEl(p), h("span", {}, [h("strong", { text: p.name }), h("small", { text: " " + p.id })])])]), h("td", { text: cname(p.country) }), h("td", {}, catSel(p)), h("td", { text: p.teamFromSource || "—" }),
           h("td", {}, chars.length ? chars : [h("small", { text: "未登録" })]), h("td", {}, verifSel(p)),
-          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editPlayer(p.id); }), btn(p.hidden ? "再表示" : "非表示", function () { commit(function (S) { S.players.forEach(function (x) { if (x.id === p.id) { x.hidden = !p.hidden; x.updatedAt = nowIso(); } }); }); drawPlayers(); }), btn("削除", function () { delPlayer(p); }, "danger")])]));
+          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editPlayer(p.id); }), btn(p.hidden ? "再表示" : "非表示", async function () { if (await commit(function (S) { S.players.forEach(function (x) { if (x.id === p.id) { x.hidden = !p.hidden; x.updatedAt = nowIso(); } }); })) drawPlayers(); }), btn("削除", function () { delPlayer(p, commit); }, "danger")])]));
       });
       count.textContent = n + " 名を表示（登録 " + list.length + " 名）" + (flash ? "　／　" + flash : "");
     }
@@ -485,6 +516,7 @@
     slots.forEach(function (pos, k) { S.players[pos] = byId[ids[k]]; });
   }
   function reorderPlayers(country, focus) {
+    var commit = boundCommit();
     RC.country = country || "";
     var el = ui.p.root, drag = null; el.replaceChildren();
     var card = h("section", { class: "card pt-cm-order" }); card.appendChild(h("h2", { text: "プレイヤーの並び順を入れ替える" }));
@@ -492,7 +524,7 @@
     var cs = Array.from(new Set(ST.players.map(function (p) { return p.country; }).filter(Boolean))).sort().map(function (c) { return [c, cname(c) + "　" + ST.players.filter(function (p) { return p.country === c; }).length + "名"]; });
     var pick = sel(cs, RC.country, function (e) { reorderPlayers(e.target.value); }, "すべての国（全体の順番）");
     var list = h("ol", { class: "pt-cm-olist" }), count = h("p", { class: "pt-cm-count" });
-    function save(ids, msg, f) { if (commit(function (S) { applyOrder(S, RC.country, ids); }, msg || "並び順を保存しました。")) reorderPlayers(RC.country, f); }
+    async function save(ids, msg, f) { if (await commit(function (S) { applyOrder(S, RC.country, ids); }, msg || "並び順を保存しました。")) reorderPlayers(RC.country, f); }
     function moveTo(id, targetId, before) {
       var ids = subsetIds(RC.country).filter(function (x) { return x !== id; }), at = ids.indexOf(targetId);
       if (at < 0) return; ids.splice(before ? at : at + 1, 0, id); save(ids, null, { id: id, act: "drag" });
@@ -526,13 +558,15 @@
     card.append(bar, count, list, ui.p.note); el.appendChild(card);
     if (focus) { var r = list.querySelector('[data-id="' + focus.id + '"]'); if (r) { var b = r.querySelector('[data-act="' + focus.act + '"]:not([disabled])') || r.querySelector("button:not([disabled])"); if (b) b.focus({ preventScroll: false }); r.scrollIntoView({ block: "nearest" }); } }
   }
-  function delPlayer(p) {
+  async function delPlayer(p, commit) {
     var r = refsOf(p.id);
     if (r.length) { say("「" + p.name + "」は大会戦績に使われているため削除できません（" + r.map(function (t) { return t.name; }).join("、") + "）。非表示にするか、先に大会側の順位から外してください。", "error"); return; }
     if (!confirm("「" + p.name + "」を削除します。この下書きから消え、元に戻せません（直前に戻すで1回分は復元できます）。よろしいですか？")) return;
-    commit(function (S) { S.players = S.players.filter(function (x) { return x.id !== p.id; }); }, "削除しました。"); drawPlayers();
+    if (await commit(function (S) { S.players = S.players.filter(function (x) { return x.id !== p.id; }); }, "削除しました。")) drawPlayers();
   }
   function editPlayer(id) {
+    var commit = boundCommit();
+    if (id && !ST.players.some(function(x) { return x.id === id; })) { say("対象が削除・変更されています。最新一覧を確認してください。", "error"); return; }
     var isNew = !id, src = isNew ? { id: "", name: "", country: "", category: "streamer", characters: [], socials: {}, sources: [], verification: "unverified" } : clone(ST.players.filter(function (p) { return p.id === id; })[0]);
     var p = src; p.socials = p.socials || {}; p.characters = p.characters || []; var srcs = (p.sources || []).slice();
     var el = ui.p.root; el.replaceChildren(); var card = h("section", { class: "card" }); card.appendChild(h("h2", { text: isNew ? "プレイヤーの新規登録" : "プレイヤーの編集：" + p.name }));
@@ -608,7 +642,7 @@
     var form = h("div", { class: "pt-cm-form" }, [field("ID", fId, "大会戦績との紐付けに使います。変更すると、大会側の選手IDも一緒に更新します。"), field("登録名", fName), field("別名・日本語名", fAlias), field("国・地域", fCountry), field("区分（PRO / HIGH LEVEL / STREAMER）", fCat, "公開ページで、国を選んだあとに出る「PRO」「HIGH LEVEL」「STREAMER」のどれに載せるかを決めます。"), field("区分の根拠メモ", fCatBasis, "なぜその区分にしたかのメモです（任意・公開ページには出ません）。"), h("div", { class: "pt-cm-f" }, [h("span", { text: "サムネイル（選手一覧の四角い画像）" }), thumbBox]), field("所属チーム", fTeam),
       h("div", { class: "pt-cm-f" }, [h("span", { text: "使用キャラクター" }), cEd, dl]), h("div", { class: "pt-cm-f" }, [h("span", { text: "SNS・配信サイト（確認できたものだけ入力。「SNSを追加」で何件でも追加できます）" }), sBox]),
       field("紹介文", fDesc), h("div", { class: "pt-cm-f" }, [h("span", { text: "情報源（https）" }), sEd2]), field("情報確認状態", fVer, "「確認済み」には情報源が必要です。"), memoBox]);
-    var save = btn("保存", function () {
+    var save = btn("保存", async function () {
       var np = clone(src); np.id = fId.value.trim(); np.name = fName.value.trim(); np.aliases = lines(fAlias.value); np.country = fCountry.value; np.category = PCATS.indexOf(fCat.value) >= 0 ? fCat.value : "streamer"; if (fCatBasis.value.trim()) np.categoryBasis = fCatBasis.value.trim(); else delete np.categoryBasis;
       if (fTeam.value.trim()) np.teamFromSource = fTeam.value.trim(); else delete np.teamFromSource;
       np.characters = chars.filter(function (c) { return c.name.trim(); }).map(function (c) { return { name: c.name.trim(), context: c.context.trim(), verification: c.verification }; });
@@ -618,9 +652,10 @@
       if (tText.value.trim()) np.thumbText = tText.value.trim(); else delete np.thumbText;
       MEMO.forEach(function (m) { var v = memoIn[m[0]].value.trim(); if (!v) delete np[m[0]]; else if (m[0] === "sourceUnclearCharacters") np[m[0]] = v.split(/[、,，\n]+/).map(function (x) { return x.trim(); }).filter(Boolean); else np[m[0]] = v; });
       np.sources = srcModel.map(function (o) { return o.u.trim(); }).filter(Boolean); np.verification = fVer.value; np.sourceUnverified = fVer.value !== "verified"; np.updatedAt = nowIso();
-      if (commit(function (S) {
+      if (await commit(function (S) {
         if (isNew) { if (S.players.some(function (x) { return x.id === np.id; })) throw new Error("そのIDは既に使われています：" + np.id); S.players.push(np); return; }
         var i = S.players.findIndex(function (x) { return x.id === src.id; });
+        if (i < 0) throw new Error("対象は既に削除されています");
         if (np.id !== src.id) {          // IDを変えたら、大会戦績の選手IDも一緒に直す（紐付けが切れないように）
           if (S.players.some(function (x) { return x.id === np.id; })) throw new Error("そのIDは既に使われています：" + np.id);
           S.tournaments.forEach(function (t) { (t.placements || []).forEach(function (x) { if (x.playerId === src.id) x.playerId = np.id; }); });
@@ -645,6 +680,7 @@
     if (TF.tab === "results") drawResults(card); else drawCalendar(card);
   }
   function drawResults(card) {
+    var commit = boundCommit();
     var list = ST.tournaments, bar = h("div", { class: "pt-cm-bar" });
     var years = Array.from(new Set(list.map(function (t) { return String(t.date).slice(0, 4); }))).sort().map(function (y) { return [y, y + "年"]; });
     var cs = Array.from(new Set(list.map(function (t) { return t.country; }).filter(Boolean))).sort().map(function (c) { return [c, cname(c)]; });
@@ -660,7 +696,7 @@
         if (qq && !(t.name + " " + t.id).toLowerCase().includes(qq)) return; if (TF.year && String(t.date).slice(0, 4) !== TF.year) return; if (TF.country && t.country !== TF.country) return; if (TF.cat && t.category !== TF.cat) return; n++;
         var top = (t.placements || []).slice().sort(function (a, b) { return a.rank - b.rank; }).slice(0, 3).map(function (x) { return x.rank + "位 " + pname(x); }).join(" / ");
         body.appendChild(h("tr", {}, [h("td", {}, [h("strong", { text: t.name }), h("small", { text: " " + t.id })]), h("td", { text: t.dateLabel || t.date }), h("td", { text: cname(t.country) }), h("td", { text: t.category || "—" }), h("td", { text: top || "—" }),
-          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editTournament(t.id); }), btn("削除", function () { if (confirm("大会「" + t.name + "」を削除します。戦績も消えます（直前に戻すで1回分は復元できます）。よろしいですか？")) { commit(function (S) { S.tournaments = S.tournaments.filter(function (x) { return x.id !== t.id; }); }, "削除しました。"); drawT(); } }, "danger")])]));
+          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editTournament(t.id); }), btn("削除", async function () { if (confirm("大会「" + t.name + "」を削除します。戦績も消えます（直前に戻すで1回分は復元できます）。よろしいですか？")) { if (await commit(function (S) { S.tournaments = S.tournaments.filter(function (x) { return x.id !== t.id; }); }, "削除しました。")) drawT(); } }, "danger")])]));
       });
       count.textContent = n + " 件を表示（登録 " + list.length + " 件）";
     }
@@ -668,6 +704,8 @@
   }
   function pname(x) { var p = x.playerId && ST.players.filter(function (q) { return q.id === x.playerId; })[0]; return p ? p.name : (x.playerName || "（未登録）"); }
   function editTournament(id) {
+    var commit = boundCommit();
+    if (id && !ST.tournaments.some(function(x) { return x.id === id; })) { say("対象が削除・変更されています。最新一覧を確認してください。", "error"); return; }
     var isNew = !id, t = isNew ? { id: "", name: "", date: "", country: "", category: "", placements: [], source: "", verification: "unverified" } : clone(ST.tournaments.filter(function (x) { return x.id === id; })[0]);
     var el = ui.t.root; el.replaceChildren(); var card = h("section", { class: "card" }); card.appendChild(h("h2", { text: isNew ? "大会の登録" : "大会の編集：" + t.name }));
     var fId = inp(t.id, { placeholder: "例：example2026（半角の英小文字・数字・-_）" }), fName = inp(t.name), fDate = inp(t.date, { placeholder: "2026-07-18 または 2026-07" }), fLabel = inp(t.dateLabel || "", { placeholder: "表示用（任意）例：2026年7月" });
@@ -682,17 +720,18 @@
     }, function () { var m = pl.reduce(function (a, b) { return Math.max(a, b.rank || 0); }, 0); return { rank: m + 1, playerId: "", playerName: "" }; }, "順位を追加");
     var form = h("div", { class: "pt-cm-form" }, [field("大会ID", fId, "選手の戦績・イベントとの紐付けに使います。変更すると、関連づけも一緒に更新します。"), field("大会名", fName), field("開催日", fDate, "YYYY-MM-DD（月だけ分かる場合は YYYY-MM）"), field("表示用の日付", fLabel), field("国", fCountry), field("開催地の表示", fPlace), field("大会区分", fCat), field("公式結果URL", fSrc), field("情報確認状態", fVer),
       h("div", { class: "pt-cm-f" }, [h("span", { text: "順位と選手（同順位は同じ番号）" }), pEd])]);
-    var save = btn("保存", function () {
+    var save = btn("保存", async function () {
       var nt = clone(t); nt.id = fId.value.trim(); nt.name = fName.value.trim(); nt.date = fDate.value.trim(); ["dateLabel", "place", "category", "source"].forEach(function (k) { delete nt[k]; });
       if (fLabel.value.trim()) nt.dateLabel = fLabel.value.trim(); if (fPlace.value.trim()) nt.place = fPlace.value.trim(); if (fCat.value.trim()) nt.category = fCat.value.trim(); if (fSrc.value.trim()) nt.source = fSrc.value.trim();
       if (fCountry.value) nt.country = fCountry.value; else delete nt.country; nt.verification = fVer.value; nt.updatedAt = nowIso();
       nt.placements = pl.filter(function (x) { return x.playerId || x.playerName; }).map(function (x) { var o = { rank: x.rank }; if (x.playerId) o.playerId = x.playerId; else o.playerName = x.playerName; return o; }).sort(function (a, b) { return a.rank - b.rank; });
-      if (commit(function (S) {
+      if (await commit(function (S) {
         if (isNew) { if (S.tournaments.some(function (x) { return x.id === nt.id; })) throw new Error("その大会IDは既に使われています：" + nt.id); S.tournaments.push(nt); return; }
         var i = S.tournaments.findIndex(function (x) { return x.id === t.id; });
+        if (i < 0) throw new Error("対象は既に削除されています");
         if (nt.id !== t.id) {            // IDを変えたら、イベントの「関連する大会結果」も一緒に直す
           if (S.tournaments.some(function (x) { return x.id === nt.id; })) throw new Error("その大会IDは既に使われています：" + nt.id);
-          S.events.forEach(function (e) { if (e.tournamentId === t.id) e.tournamentId = nt.id; });
+          S.events.forEach(function (e) { if (e.tournamentId === t.id) e.tournamentId = nt.id; if (e.override && e.override.tournamentId === t.id) e.override.tournamentId = nt.id; });
         }
         S.tournaments[i] = nt;
       }, nt.id !== t.id && !isNew ? "保存しました（IDを変えたので、関連づけも更新しました）。" : "保存しました（この端末の下書き）。")) drawT();
@@ -703,6 +742,7 @@
   /* ---------- イベントカレンダー ---------- */
   function isManual(e) { return e.source_kind === "manual"; }
   function drawCalendar(card) {
+    var commit = boundCommit();
     var list = ST.events, bar = h("div", { class: "pt-cm-bar" });
     var q = h("input", { type: "search", placeholder: "イベント名で検索", value: TF.eq, oninput: function () { TF.eq = q.value; rows(); } });
     var m = h("input", { type: "month", value: TF.month, onchange: function () { TF.month = m.value; rows(); }, "aria-label": "月" }), d = h("input", { type: "date", value: TF.day, onchange: function () { TF.day = d.value; rows(); }, "aria-label": "日" });
@@ -720,15 +760,17 @@
         body.appendChild(h("tr", { class: e0.hidden ? "is-hidden" : "" }, [h("td", {}, [h("strong", { text: e.name }), e0.hidden ? h("small", { text: " （非表示）" }) : null, edited ? h("small", { class: "pt-cm-warn", text: " 管理者が修正済み" }) : null]),
           h("td", { text: e.start_date + (e.end_date && e.end_date !== e.start_date ? " 〜 " + e.end_date : "") + "　" + (e.start_time_jst ? e.start_time_jst + "（JST）" : "開始時刻：未確認") }), h("td", { text: (e.location || "—") + " / " + (e.mode || "—") }),
           h("td", {}, [h("span", { text: isManual(e0) ? "手動追加" : (e0.source_kind === "seed" ? "登録済み" : "自動取得") }), h("small", { text: " " + (e.source_name || "") + (e0.fetched_at ? "（取得 " + e0.fetched_at + "）" : "") })]),
-          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editEvent(e0.id); }), btn(e0.hidden ? "再表示" : "非表示", function () { commit(function (S) { S.events.forEach(function (x) { if (x.id === e0.id) x.hidden = !e0.hidden; }); }); drawT(); }),
-            edited ? btn("取得値に戻す", function () { if (confirm("管理者の修正を取り消して、取得した元の値に戻します。よろしいですか？")) { commit(function (S) { S.events.forEach(function (x) { if (x.id === e0.id) delete x.override; }); }, "取得した値に戻しました。"); drawT(); } }) : null,
-            isManual(e0) ? btn("削除", function () { if (confirm("イベント「" + e.name + "」を削除します。よろしいですか？")) { commit(function (S) { S.events = S.events.filter(function (x) { return x.id !== e0.id; }); }, "削除しました。"); drawT(); } }, "danger") : null])]));
+          h("td", { class: "pt-cm-act" }, [btn("編集", function () { editEvent(e0.id); }), btn(e0.hidden ? "再表示" : "非表示", async function () { if (await commit(function (S) { S.events.forEach(function (x) { if (x.id === e0.id) x.hidden = !e0.hidden; }); })) drawT(); }),
+            edited ? btn("取得値に戻す", async function () { if (confirm("管理者の修正を取り消して、取得した元の値に戻します。よろしいですか？")) { if (await commit(function (S) { S.events.forEach(function (x) { if (x.id === e0.id) delete x.override; }); }, "取得した値に戻しました。")) drawT(); } }) : null,
+            isManual(e0) ? btn("削除", async function () { if (confirm("イベント「" + e.name + "」を削除します。よろしいですか？")) { if (await commit(function (S) { S.events = S.events.filter(function (x) { return x.id !== e0.id; }); }, "削除しました。")) drawT(); } }, "danger") : null])]));
       });
       count.textContent = n + " 件を表示（登録 " + list.length + " 件）";
     }
     card.append(bar, bar2, count, tbl, ui.t.note); rows();
   }
   function editEvent(id) {
+    var commit = boundCommit();
+    if (id && !ST.events.some(function(x) { return x.id === id; })) { say("対象が削除・変更されています。最新一覧を確認してください。", "error"); return; }
     var isNew = !id, e0 = isNew ? { id: "", source_kind: "manual", status: "scheduled", game: "TEKKEN 8", mode: "オフライン" } : clone(ST.events.filter(function (x) { return x.id === id; })[0]);
     var manual = isManual(e0), e = isNew ? e0 : effEvent(e0), el = ui.t.root; el.replaceChildren(); var card = h("section", { class: "card" });
     card.appendChild(h("h2", { text: isNew ? "イベントの追加" : "イベントの編集：" + e.name }));
@@ -739,12 +781,13 @@
     var tOpts = ST.tournaments.map(function (t) { return [t.id, t.name]; }); f.tournamentId = sel(tOpts, e0.tournamentId || "", function () {}, "（関連づけなし）");
     var form = h("div", { class: "pt-cm-form" }, [field("イベントID", f.id, manual || isNew ? "変更できます。" : "変更できます。ただし自動取得のイベントは、次回の自動取得で別のイベントとして追加されることがあります。"), field("イベント名", f.name), field("開始日", f.start_date, "開催地の日付です。日本時間の日付と違うことがあります。"), field("終了日", f.end_date), field("開始時刻（日本時間）", f.start_time_jst, "未確認なら空欄のままにします（推測で入れません）。"),
       field("開催地", f.location), field("国", f.country), field("開催形態", f.mode), field("大会区分", f.category), field("公式ページURL", f.source_url), field("取得元の名前", f.source_name), field("メモ", f.description), field("関連する大会結果", f.tournamentId, "大会が終わったあとで、結果と関連づけます（結果は自動では作りません）。")]);
-    var save = btn("保存", function () {
+    var save = btn("保存", async function () {
       function vals() { var o = {}; ["name", "start_date", "end_date", "start_time_jst", "location", "country", "mode", "category", "source_url", "source_name", "description"].forEach(function (k) { var v = String(f[k].value || "").trim(); o[k] = v || null; }); return o; }
       var v = vals();
-      if (commit(function (S) {
+      if (await commit(function (S) {
         if (isNew) { var nid = f.id.value.trim(); if (S.events.some(function (x) { return x.id === nid; })) throw new Error("そのイベントIDは既に使われています：" + nid); var ne = Object.assign({ id: nid, source_kind: "manual", status: "scheduled", game: "TEKKEN 8", updatedAt: nowIso() }, v); if (!ne.source_name) ne.source_name = "管理者の手動追加"; if (f.tournamentId.value) ne.tournamentId = f.tournamentId.value; Object.keys(ne).forEach(function (k) { if (ne[k] == null) delete ne[k]; }); S.events.push(ne); return; }
         var t = S.events.filter(function (x) { return x.id === e0.id; })[0];
+        if (!t) throw new Error("イベントは既に削除されています");
         var nid2 = f.id.value.trim(); if (nid2 !== e0.id) { if (S.events.some(function (x) { return x.id === nid2; })) throw new Error("そのイベントIDは既に使われています：" + nid2); t.id = nid2; }
         if (manual) { Object.keys(v).forEach(function (k) { if (v[k] == null) delete t[k]; else t[k] = v[k]; }); t.updatedAt = nowIso(); }
         else { var ov = {}; Object.keys(v).forEach(function (k) { if ((v[k] == null ? null : v[k]) !== (t[k] == null ? null : t[k])) ov[k] = v[k]; }); if (Object.keys(ov).length) { t.override = ov; t.override_updatedAt = nowIso(); } else delete t.override; }
@@ -754,14 +797,15 @@
     card.append(form, h("div", { class: "pt-cm-bar" }, [save, btn("キャンセル", drawT)]), ui.t.note); el.appendChild(card);
   }
   function srcPanel() {
+    var commit = boundCommit();
     var el = ui.t.root; el.replaceChildren(); var card = h("section", { class: "card" }); card.appendChild(h("h2", { text: "自動取得の対象（取得元）" }));
     card.appendChild(h("p", { class: "pt-cm-sub", text: "自動取得の対象にするページの一覧です。公式の情報を優先してください。通信に失敗しても、登録済みのイベントは消しません。取得そのものは、この画面からは実行しません（サーバー連携は別段階）。" }));
     var srcs = clone(ST.calendar.sources || []).map(function (s) { return { name: s.name || "", url: s.url || "", enabled: s.enabled !== false, extra: s }; });
     var ed = rowsEditor(srcs, function (s) { return [inp(s.name, { placeholder: "名前", oninput: function (e) { s.name = e.target.value; } }), inp(s.url, { placeholder: "https://…", oninput: function (e) { s.url = e.target.value; } }), h("label", { class: "pt-cm-chk" }, [h("input", { type: "checkbox", checked: s.enabled, onchange: function (e) { s.enabled = e.target.checked; } }), " 取得する"])]; }, function () { return { name: "", url: "", enabled: true, extra: {} }; }, "取得元を追加");
-    card.append(ed, h("div", { class: "pt-cm-bar" }, [btn("保存", function () {
+    card.append(ed, h("div", { class: "pt-cm-bar" }, [btn("保存", async function () {
       var out = srcs.filter(function (s) { return s.name || s.url; }).map(function (s) { return Object.assign({}, s.extra, { name: s.name.trim(), url: s.url.trim(), enabled: s.enabled }); });
       if (out.some(function (s) { return !s.name || !safeUrl(s.url); })) { say("取得元は、名前と https のURLが必要です。", "error"); return; }
-      if (commit(function (S) { S.calendar = Object.assign({}, S.calendar, { sources: out }); }, "保存しました。")) drawT();
+      if (await commit(function (S) { S.calendar = Object.assign({}, S.calendar, { sources: out }); }, "保存しました。")) drawT();
     }, "primary"), btn("戻る", drawT)]), ui.t.note); el.appendChild(card);
   }
 
@@ -774,7 +818,7 @@
   function redraw() { if (ui.p && ui.p.root && ui.p.root.isConnected) drawPlayers(); if (ui.t && ui.t.root && ui.t.root.isConnected) drawT(); }
   window.PTAdminCommunity = Object.freeze({
     mountPlayers: mountPlayers, mountTournaments: mountTournaments, onCharacters: function () {},
-    getState: getState, sameStorage: sameStorage, replaceState: replaceState, redraw: redraw, markSaved: function () { markSaved("publish"); drawBackupNote(); }, validate: function (S) { return validate(S); }, ui: { h: h, btn: btn, sel: sel },
+    getState: getState, sameStorage: sameStorage, withDraftLock: withDraftLock, replaceState: replaceState, redraw: redraw, markSaved: function () { markSaved("publish"); drawBackupNote(); }, validate: function (S) { return validate(S); }, ui: { h: h, btn: btn, sel: sel },
     labels: { cat: PCLABEL, verif: VLABEL },
     _test: { validate: validate, socRows: socRows, socPack: socPack, SOC: SOC, get state() { return clone(ST); }, KEY: KEY, BKEY: BKEY, THUMB_RE: THUMB_RE }
   });
