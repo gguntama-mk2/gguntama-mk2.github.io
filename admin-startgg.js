@@ -19,4 +19,17 @@
       else say(el("out"), r.status === 422 && typeof r.body.detail === "string" ? r.body.detail : msg(r), true);
     }).catch(function () { say(el("out"), "サーバーに接続できません。", true); });
   });
+  function li(text) { var n = document.createElement("li"); n.textContent = text; return n; }
+  el("fetch").addEventListener("click", function () {
+    var list = el("list"); while (list.firstChild) list.removeChild(list.firstChild);
+    say(el("info"), "取得中…", false);
+    get("/api/v1/admin/startgg/lookup?url=" + encodeURIComponent(el("u").value.trim())).then(function (r) {
+      var b = r.body;
+      if (r.status !== 200) { say(el("info"), typeof b.detail === "string" ? b.detail : msg(r), true); return; }
+      say(el("info"), "大会: " + (b.tournament || "-") + (b.event ? " ／ イベント: " + b.event : "") + " ／ 開催: " + (b.starts_at || "-") + (b.num_entrants != null ? " ／ 参加者数: " + b.num_entrants : ""), false);
+      (b.events || []).forEach(function (e) { list.appendChild(li("イベント: " + e.name + "（参加者 " + (e.num_entrants == null ? "-" : e.num_entrants) + "）")); });
+      (b.standings || []).forEach(function (s) { list.appendChild(li(s.placement + "位 " + s.entrant)); });
+      if (!(b.standings || []).length) (b.entrants || []).forEach(function (e) { list.appendChild(li(e.name)); });
+    }).catch(function () { say(el("info"), "サーバーに接続できません。", true); });
+  });
 })();
