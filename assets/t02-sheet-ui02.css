@@ -88,3 +88,8 @@
 
 /* UI02: hidden values must override inherited display rules. */
 #t02Sheet .move-card .cmdtxt[hidden],#t02Sheet .move-card .sp-stat b[hidden],#t02Sheet .move-card .cell .val[hidden]{display:none!important}
+/* SpFix01: 詳しい欄の長い値が右で切れないように、項目名の下に折り返して表示する */
+#t02Sheet .move-card .cell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;row-gap:2px}
+#t02Sheet .move-card .cell > .lab{grid-column:1;min-width:0}
+#t02Sheet .move-card .cell > .val{grid-column:1;min-width:0;overflow-wrap:anywhere}
+#t02Sheet .move-card .cell > .t02-box{grid-column:2;grid-row:1 / span 2;align-self:center;margin-left:0}
