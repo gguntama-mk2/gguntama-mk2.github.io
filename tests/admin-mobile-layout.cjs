@@ -4,6 +4,7 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { sheetFixture, installUntestedModules } = require("./admin-test-fixtures.cjs");
 
 const users = [
   { project_t_id: "11111111-2222-4333-8444-555555555555", tekken_id: "TEKKEN-TEST-001",
@@ -14,16 +15,18 @@ const users = [
     created_at: "2026-11-02T00:00:00", is_admin: false }
 ];
 
+const sheet = sheetFixture([{id:"alisa",name:"アリサ",en:"Alisa",moves:[{k:0,name:"リードジャブ",a:{command:"LP"}}]}]);
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
-  if (pathname === "/admin.html" || pathname === "/admin.js") {
+  if (sheet.staticData(pathname, res)) return;
+  if (["/admin.html", "/admin.js", "/net-current.css", "/pt-ui-characters.js"].includes(pathname)) {
     const file = path.join(process.cwd(), pathname.slice(1));
     const body = await fs.readFile(file);
-    res.writeHead(200, { "Content-Type": pathname.endsWith(".html") ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": pathname.endsWith(".html") ? "text/html; charset=utf-8" : pathname.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" });
     res.end(body);
   } else if (pathname === "/pc.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end("<!doctype html><title>Preview stub</title>");
+    res.end(`<!doctype html><meta charset="utf-8"><script>var CHARACTERS=${JSON.stringify(sheet.meta)};var COLS=[{id:"command",label:"コマンド"}];var INFO_TAGS=[];var COMBOS={};function moveInfo(){return {tags:[]};}</script>`);
   } else if (pathname.endsWith(".js")) {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
     res.end("");
@@ -74,6 +77,8 @@ async function check(page, width) {
       const page = await browser.newPage({ viewport: { width, height: 850 } });
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
+      await page.route("**/*", route => new URL(route.request().url()).origin === "http://127.0.0.1:" + server.address().port ? route.continue() : route.abort());
+      await page.addInitScript(installUntestedModules);
       await page.addInitScript(() => {
         window.PTAdminMoveMedia = { mount() {}, updateCharacters() {} };
         window.PTAdminMoveIcons = { mount() {}, updateCharacters() {} };
@@ -81,8 +86,9 @@ async function check(page, width) {
       });
       await page.route(/\/api\/v1\//, async route => {
         const url = new URL(route.request().url());
-        let data;
-        if (url.pathname === "/api/v1/me")
+        let data = sheet.apiData(url.pathname);
+        if (data !== undefined) {}
+        else if (url.pathname === "/api/v1/me")
           data = { is_admin: true, display_name: "管理者テスト", project_t_id: users[0].project_t_id, csrf_token: "test" };
         else if (url.pathname === "/api/v1/admin/users") {
           const q = (url.searchParams.get("q") || "").toLowerCase();
