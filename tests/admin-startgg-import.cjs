@@ -78,7 +78,8 @@ const draft = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KE
     assert.equal(await page.isDisabled("#impgo"), true);
     assert.match(await page.textContent("#impnote"), /同じ選手/);
     await page.selectOption("#imp select >> nth=1", "");      // Bravo は名前だけで入れる
-    assert.equal(await page.isDisabled("#impgo"), false);
+    assert.equal(await page.isDisabled("#impgo"), true, "確認欄が必要");
+    await page.check("#sure"); assert.equal(await page.isDisabled("#impgo"), false);
     await page.click("#impgo"); await page.waitForFunction(() => /取り込みました/.test(document.getElementById("impnote").textContent));
     let d = await draft(page);
     assert.equal(d.tournaments.length, 1);
@@ -90,10 +91,10 @@ const draft = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KE
     // 同じ大会をもう一度：重複の警告。選ぶまで取り込めない。置き換えを選ぶと、同じIDのまま1件
     await page.click("#import"); await page.waitForSelector("#dup .warn");
     assert.equal(await page.isDisabled("#impgo"), true);
-    await page.check("#dup input[value='replace:sgg-test-cup-2026-tekken-8']");
+    await page.check("#dup input[value='replace:sgg-test-cup-2026-tekken-8']"); await page.check("#sure");
     await page.click("#impgo"); await page.waitForFunction(() => /取り込みました/.test(document.getElementById("impnote").textContent));
     d = await draft(page);
-    assert.equal(d.tournaments.length, 1); assert.equal(d.tournaments[0].placements[0].playerName, "TEAM | Alpha");
+    assert.equal(d.tournaments.length, 1); assert.equal(d.tournaments[0].placements[0].playerId, "alpha", "同じ取得内の紐づけは残る");
     // 大会URL → カレンダーのイベント（手動追加と同じ扱い）
     await page.fill("#u", T_URL); await page.click("#fetch"); await page.waitForSelector("#import:not([hidden])");
     await page.click("#import"); await page.waitForSelector("#impgo:not([disabled])");
