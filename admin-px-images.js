@@ -28,15 +28,15 @@
     try { res = await fetch(API + path, Object.assign({ credentials: "include" }, init, { headers: headers, signal: ac.signal })); raw = await res.text(); if (ac.signal.aborted) throw new Error("aborted"); }
     catch (e) {
       var status = res && res.status, denied = status === 401 || status === 403;
-      var ne = new Error(denied ? "HTTP " + status : write ? "書き込み結果が不明です。再送せず、最新の状態を確認してください。" : ac.signal.aborted ? "時間切れ（応答がありません）" : "通信できませんでした");
+      var ne = new Error(denied ? "HTTP " + status : write ? "操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。" : ac.signal.aborted ? "サーバーからの応答が時間内にありませんでした。" : "通信できませんでした");
       ne.status = status; ne.retryable = !write && !denied && (!status || res.ok || status === 502 || status === 503 || status === 504); ne.unknownWrite = write && !denied; throw ne;
     } finally { clearTimeout(to); }
     try { body = JSON.parse(raw); } catch (_) { body = null; }
     if (body === null || typeof body !== "object") {
-      var be = new Error(res.ok ? (write ? "書き込み結果が不明です。再送せず、最新の状態を確認してください。" : "サーバーの返答を読めませんでした") : "HTTP " + res.status);
-      be.status = res.status; be.retryable = !write && !res.ok && (res.status === 502 || res.status === 503 || res.status === 504); be.unknownWrite = write && (res.ok || res.status >= 500); if (be.unknownWrite && !res.ok) be.message += "。書き込み結果が不明です。再送せず、最新の状態を確認してください。"; throw be;
+      var be = new Error(res.ok ? (write ? "操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。" : "サーバーの応答を読み取れませんでした。") : "HTTP " + res.status);
+      be.status = res.status; be.retryable = !write && !res.ok && (res.status === 502 || res.status === 503 || res.status === 504); be.unknownWrite = write && (res.ok || res.status >= 500); if (be.unknownWrite && !res.ok) be.message += "。操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。"; throw be;
     }
-    if (!res.ok) { var er = new Error(typeof body.detail === "string" ? body.detail : "HTTP " + res.status); er.status = res.status; er.retryable = !write && (res.status === 502 || res.status === 503 || res.status === 504); er.unknownWrite = write && res.status >= 500; if (er.unknownWrite) er.message += "。書き込み結果が不明です。再送せず、最新の状態を確認してください。"; throw er; }
+    if (!res.ok) { var er = new Error(typeof body.detail === "string" ? body.detail : "HTTP " + res.status); er.status = res.status; er.retryable = !write && (res.status === 502 || res.status === 503 || res.status === 504); er.unknownWrite = write && res.status >= 500; if (er.unknownWrite) er.message += "。操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。"; throw er; }
     return body;
   }
   function say(text, state) { ui.note.textContent = text; ui.note.dataset.state = state || "neutral"; }
@@ -133,7 +133,7 @@
             var pixels = context.getImageData(0, 0, W, H).data;
             close(new Blob([pixels], { type: EYE_UPLOAD_MIME }));
           } catch (err) {
-            close(null, new Error("目元画像の画素を読み取れませんでした"));
+            close(null, new Error("目元画像のピクセル情報を読み取れませんでした。"));
           }
         });
         document.addEventListener("keydown", onKey, true);

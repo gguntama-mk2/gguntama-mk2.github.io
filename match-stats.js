@@ -66,7 +66,7 @@ function validateExt(d){const a=d?.analysis,t=d?.detail;try{
 const bar=m=>{const t=m.total||1;return '<span class="bar" role="img" aria-label="勝'+m.wins+' 敗'+m.losses+' 分'+m.draws+' 未確定'+m.unknown+'" title="勝'+m.wins+' 敗'+m.losses+' 分'+m.draws+' 未確定'+m.unknown+'">'+[['bw',m.wins],['bl',m.losses],['bd',m.draws],['bu',m.unknown]].map(([c,n])=>n?'<i class="'+c+'" style="width:'+(n/t*100)+'%"></i>':'').join('')+'</span>'};
 const pw=(s,m)=>s.n?'平均 <b>'+num(s.avg)+'</b> ／ 最高 '+num(s.max)+' ／ 最低 '+num(s.min)+'（有効 '+s.n+'件／対戦 '+m.total+'件）':'<span class="miss">記録なし（有効 0件／対戦 '+m.total+'件）</span>';
 // 展開した相手別戦績の並び替え項目（表示している値だけ）
-const OPP_KEYS=[['name','キャラ名'],['total','対戦数'],['wins','勝利数'],['losses','敗北数'],['draws','引き分け数'],['unknown','未確定数'],['rate','勝率'],['pself','鉄拳力（自分の平均）'],['popp','鉄拳力（相手の平均）'],['rself','取得ラウンド（自分の平均）'],['rrate','ラウンド取得率']];
+const OPP_KEYS=[['name','キャラ名'],['total','対戦数'],['wins','勝利数'],['losses','敗北数'],['draws','引き分け数'],['unknown','未確定数'],['rate','勝率'],['pself','鉄拳力（自分の平均）'],['popp','鉄拳力（相手の平均）'],['rself','平均取得ラウンド数（自分）'],['rrate','ラウンド取得率']];
 const oppGet=(o,k)=>{const m=o.m,d=o.d;switch(k){case 'name':return C.name(o.id);case 'rate':return m?m.rate:null;case 'pself':return d&&d.power_self.n?d.power_self.avg:null;case 'popp':return d&&d.power_opponent.n?d.power_opponent.avg:null;case 'rself':return d&&d.rounds.n?d.rounds.self_avg:null;case 'rrate':return d&&d.rounds.n?d.rounds.rate:null;default:return m?m[k]:null}};
 const miniHtml=d=>{const st=SORT.mini;if(!d.ranks.length)return '<p class="miss">段位の記録がありません</p>';
  const rows=sortRows(d.ranks,(x,k)=>k==='rank'?x.rank:k==='rate'?x.rate:x[k],st,(x,y)=>y.rank-x.rank);

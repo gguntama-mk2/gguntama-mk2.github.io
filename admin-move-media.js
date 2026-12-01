@@ -156,7 +156,7 @@
       const result=await request("/api/v1/admin/move-media/upload"+query,{method:"POST",body:form});
       if(result.character_id!==char || result.site_k!==Number(form.get("site_k")) || result.status!=="draft" || !Number.isSafeInteger(result.revision))throw Error("応答を確認できません。一覧で結果を確認してください。");
       if(isNext&&!/^rev-[0-9a-f]{32}$/.test(result.next_draft||""))throw Error("次版の応答を確認できません。一覧を更新してください。");
-      message(isNext?"公開動画を維持して次版を保存しました。一覧の「次版を公開」で切り替えます。":result.move_name+"を下書きに登録しました。一覧の「公開する」を押すと公開されます。","ok");
+      message(isNext?"現在公開中の動画を残したまま、新しい動画を下書きに保存しました。一覧の「次版を公開」で切り替えられます。":result.move_name+"を下書きに登録しました。一覧の「公開する」を押すと公開されます。","ok");
       file.value="";
       try { await refresh(); } catch(e) { message("下書きは保存されました。一覧の更新に失敗しました。","error"); }
     }catch(e){registryReady=false;message("登録結果を確認してください："+e.message,"error");try{await refresh();}catch(_){}}

@@ -184,7 +184,7 @@
         paint, (f, ms) => setTimeout(f, ms), t => clearTimeout(t));
       const token = state.begin('save', '保存中');
       state.set('save', token, 'error',
-        '保存できませんでした。ブラウザの保存設定や空き容量を確認してください（押すと閉じます）');
+        '保存できませんでした。ブラウザの保存設定や空き容量を確認してください。この通知を押すと閉じます。');
     }
   });
 })();

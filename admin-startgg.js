@@ -109,7 +109,7 @@
   /* 次の1ページを足す。受け付けないときは理由を返し、取得済みの内容は変えない */
   function addPage(run, b) {
     if (b.url !== run.url) return "取得中に対象が変わりました。最初から取得し直してください。";
-    if (b.page !== run.pages + 1) return "ページの順番が合いません。最初から取得し直してください。";
+    if (b.page !== run.pages + 1) return "取得したページの順序が一致しません。最初のページから取得し直してください。";
     if (b.total_pages !== run.totalPages || b.total_entrants !== run.totalEntrants) { run.changed = true; return "取得中に参加者数またはページ数が変わりました。最初から取得し直してください。"; }
     (b.standings || []).forEach(function (s) {
       if (!(Number.isInteger(s.placement) && s.placement >= 1) || !s.entrant) { run.invalid++; return; }
@@ -135,8 +135,8 @@
     if (run.conflicts.length) why.push("同じ参加者に違う結果 " + run.conflicts.length + " 件");
     if (run.same) why.push("同じ順位行の重複 " + run.same + " 件");
     if (run.entrantDup) why.push("参加者の重複 " + run.entrantDup + " 件");
-    if (run.noId) why.push("参加者番号がなく重複を確認できない行 " + run.noId + " 件");
-    if (run.invalid) why.push("順位か名前がない行 " + run.invalid + " 件");
+    if (run.noId) why.push("参加者番号がないため、重複を確認できないデータ " + run.noId + " 件");
+    if (run.invalid) why.push("順位または参加者名がないデータ " + run.invalid + " 件");
     if (!Number.isInteger(run.totalEntrants)) why.push("参加者総数が分かりません");
     else if (run.rows.length !== run.totalEntrants) why.push("順位 " + run.rows.length + " 件／参加者 " + run.totalEntrants + " 件");
     return { full: why.length === 0, why: why, blocked: run.conflicts.length > 0 };

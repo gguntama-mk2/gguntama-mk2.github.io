@@ -561,7 +561,7 @@ const goPage=n=>{const pages=Math.max(1,Math.ceil(filteredList.length/PAGE_SIZE)
     const loadingMore = totalOnServer > matches.length;
     $('ins-pop').innerHTML = '集計対象：<b>' + d.total + '</b>試合（現在の検索条件：' + esc(condText()) + '／このブラウザに読み込み済みの全' + matches.length + '試合から）。サーバー全件の統計ではありません。' +
       (d.duplicatesMerged ? '<br><span class="ins-warn">同じ対戦と判定した ' + d.duplicatesMerged + ' 件を 1 試合として数えています。</span>' : '') +
-      (loadingMore ? '<br><span class="ins-warn">読み込み中のため暫定です。</span>' : '');
+      (loadingMore ? '<br><span class="ins-warn">読み込み中です。集計結果は変わる場合があります。</span>' : '');
     $$('[data-ins-n]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.insN) === INS.n)));
     $$('[data-ins-axis]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.insAxis === INS.axis)));
     $('ins-sort').value = INS.sort;
@@ -645,7 +645,7 @@ function openSide(m,fromList){if(!m)return;const wasOpen=side.classList.contains
 function closeSide(){if(!side.classList.contains('vs-side-open'))return;saveMemo();zoom(false);try{player&&player.pauseVideo&&player.pauseVideo()}catch(_){}
 side.classList.remove('vs-side-open');side.setAttribute('aria-hidden','true');}
 function cycle(step){if(!filteredList.length)return;saveMemo();let i=filteredList.findIndex(m=>m.id===selectedId);if(i<0)i=0;const n=(i+step+filteredList.length)%filteredList.length,m=filteredList[n];page=Math.floor(n/PAGE_SIZE)+1;openSide(m,false);}
-async function removeMatches(ids){ids=ids.filter(Boolean);if(!ids.length)return;const msg=ids.length===1?'この対戦履歴を削除しますか？':'選択した '+ids.length+' 件の対戦履歴を削除しますか？';if(!confirm(msg+'\n\nPROJECT T に残っている記録だけを消します。YouTube の動画は消えません。\n公開対戦データ（VSデータ）にある対戦も、削除すると再表示されません。'))return;try{await apiPost('/api/v1/matches/delete',{ids});const gone=new Set(ids);ids.forEach(id=>checked.delete(id));if(gone.has(selectedId)){closeSide();selectedId=null}
+async function removeMatches(ids){ids=ids.filter(Boolean);if(!ids.length)return;const msg=ids.length===1?'この対戦履歴を削除しますか？':'選択した '+ids.length+' 件の対戦履歴を削除しますか？';if(!confirm(msg+'\n\nPROJECT T に残っている記録だけを消します。YouTube の動画は消えません。\n公開対戦データに含まれる対戦も、PROJECT Tでは削除後に再表示されません。'))return;try{await apiPost('/api/v1/matches/delete',{ids});const gone=new Set(ids);ids.forEach(id=>checked.delete(id));if(gone.has(selectedId)){closeSide();selectedId=null}
 const s=lsRead();ids.forEach(id=>{delete s[id]});lsWrite(s);setMatches(matches.filter(m=> !gone.has(m.id)));flash('<b>'+ids.length+'</b>件の履歴を削除しました');}catch(e){alert('削除できませんでした（'+e.message+'）。時間をおいて、もう一度お試しください。')}}
 async function toggleFav(id){const m=byId(id);if(!m)return;const next= !m.favorite;m.favorite=next;render();try{await saveState(m,{favorite:next})}catch(e){m.favorite= !next;render();flash('お気に入りを保存できませんでした。時間をおいて、もう一度お試しください。')}}
 root.addEventListener('click',e=>{const t=e.target;

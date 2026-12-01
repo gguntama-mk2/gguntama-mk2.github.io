@@ -223,7 +223,7 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   .pal .wide { padding: 0 10px; min-width: 0; }
   .pal .sub { font-size: .6875rem; color: var(--sub); width: 100%; }
   .preview { min-height: 3.4em; padding: 4px 10px; background: var(--pt-neutral-inset-bg,var(--bg)); border: 1px dashed var(--line); border-radius: 8px; font-size: .9375rem; font-weight: 700; line-height: 2.5; overflow-wrap: anywhere; }
-  .preview:empty::before { content: "アイコン表示のプレビューがここに表示されます"; color: var(--ph2); font-weight: 500; font-size: .8125rem; line-height: 2.8; }
+  .preview:empty::before { content: "アイコンの表示例"; color: var(--ph2); font-weight: 500; font-size: .8125rem; line-height: 2.8; }
   .preview .sep { margin: 0 .3em; color: var(--accent); font-weight: 800; }
   .preview .ct { font-weight: 800; }
   /* スマホ版：上のバーにキャラ名が出ているので、ここでは出さない */
@@ -528,10 +528,10 @@ input[type="checkbox"] { border-radius: 8px; }
     <button type="button" class="lnk" id="cb-gorderBtn" hidden>分類の並びを元に戻す</button>
     <button type="button" class="lnk" id="cb-orderBtn" hidden>並び順を元に戻す</button>
     <button type="button" class="lnk" id="cb-edResetBtn" hidden></button>
-    <button type="button" class="lnk xbtn" id="cb-edResetX" hidden aria-label="このボタンを消す" title="このボタンを消す（「書き出し・読み込み」の「表示と更新の設定」でまた出せます）">×</button>
+    <button type="button" class="lnk xbtn" id="cb-edResetX" hidden aria-label="このボタンを消す" title="このボタンを非表示にする（「書き出し・読み込み」内の「表示と更新の設定」で再表示できます）">×</button>
     <button type="button" class="lnk" id="cb-grResetBtn" hidden title="このキャラの分類の名前の変更を、全部元の名前に戻します">分類の名前の変更を元に戻す</button>
     <button type="button" class="lnk" id="cb-restoreBtn" hidden></button>
-    <button type="button" class="lnk danger" id="cb-commitBtn" hidden title="削除・並べ替え・分類の名前の変更を確定します（確定すると「元に戻す」で戻せなくなります）">変更を確定</button>
+    <button type="button" class="lnk danger" id="cb-commitBtn" hidden title="削除・並べ替え・分類名の変更を確定します。確定後は「元に戻す」で取り消せません。">変更を確定</button>
   </span>
 </div>
 <p class="dndnote" id="cb-dndNote" hidden>並べ替え（ドラッグ）は、「並び順」が「登録順」のときに使えます。</p>
@@ -738,7 +738,7 @@ function charAddDrop(v,cids){if(!glist.chars)return;(cids||Object.keys(glist.cha
 function charAddRename(v,nu){if(!glist.chars)return;Object.keys(glist.chars).forEach(k=>{glist.chars[k]=glist.chars[k].map(x=>(x===v?nu:x)).filter((x,i,a)=>a.indexOf(x)===i);});}
 function listRename(v,nu,inUse){charAddRename(v,nu);glist.add=glist.add.map(x=>(x===v?nu:x)).filter((x,i,a)=>a.indexOf(x)===i);if(!inUse){if(GROUP_PRESETS.includes(v)&& !glist.hide.includes(v))glist.hide.push(v);if(!GROUP_PRESETS.includes(nu)&& !glist.add.includes(nu))glist.add.push(nu);}
 glist.hide=glist.hide.filter(x=>x!==nu);saveGlist();}
-const checkGroupName=v=>(!v?"名前を入力してください。":v==="その他"?"「その他」は、分類のないコンボの見出しの名前です。別の名前にしてください。":"");function load(){try{localStorage.getItem(MEMO_KEY);}catch(_){warnNoStore();return;}
+const checkGroupName=v=>(!v?"名前を入力してください。":v==="その他"?"「その他」は未分類のコンボ用の名称です。別の名前を入力してください。":"");function load(){try{localStorage.getItem(MEMO_KEY);}catch(_){warnNoStore();return;}
 ui=readJSON(UI_KEY,{});if(ui.auto!==undefined){delete ui.auto;saveUi();}
 try{localStorage.removeItem("tekken-combo-prevbuild-v1");}catch(_){}
 let prevBuild="";try{prevBuild=localStorage.getItem(BUILD_KEY)||"";}catch(_){}
@@ -773,7 +773,7 @@ const ROLE_KEY="tekken-combo-role-v1",COLL_KEY="tekken-combo-coll-v1";let ROLE="
 const KEYBASE={USER:"tekken-combo-user-v1",DEL:"tekken-combo-del-v1",ORDER:"tekken-combo-order-v1",EDIT:"tekken-combo-edit-v1",GONE:"tekken-combo-gone-v1",OKORD:"tekken-combo-orderok-v1",GORDER:"tekken-combo-gorder-v1",OKGORD:"tekken-combo-gorderok-v1",GREN:"tekken-combo-grename-v1",GLIST:"tekken-combo-glist-v1",OKGREN:"tekken-combo-grenameok-v1"};
 function applyCollKeys(){const owner=(ROLE==="admin")===(coll==="admin");ro=(ROLE!=="admin"&&coll==="admin");const sf=ro?"-ro":(owner?"":"-u");USER_KEY=KEYBASE.USER+sf;DEL_KEY=KEYBASE.DEL+sf;ORDER_KEY=KEYBASE.ORDER+sf;EDIT_KEY=KEYBASE.EDIT+sf;GONE_KEY=KEYBASE.GONE+sf;OKORD_KEY=KEYBASE.OKORD+sf;GORDER_KEY=KEYBASE.GORDER+sf;OKGORD_KEY=KEYBASE.OKGORD+sf;GREN_KEY=KEYBASE.GREN+sf;GLIST_KEY=KEYBASE.GLIST+sf;OKGREN_KEY=KEYBASE.OKGREN+sf;try{host.classList.toggle("ro",ro);host.classList.toggle("cu",coll==="user");}catch(_){}}
 function roleInit(){let r="";try{r=localStorage.getItem(ROLE_KEY)||"";}catch(_){}if(r!=="admin"&&r!=="user"){r=pubCfg().token?"admin":"user";try{localStorage.setItem(ROLE_KEY,r);}catch(_){}}ROLE=r;let c="";try{c=localStorage.getItem(COLL_KEY)||"";}catch(_){}coll=c==="user"?"user":"admin";applyCollKeys();}
-function collSync(){const a=$("collAdmin"),u=$("collUser");if(!a||!u)return;a.setAttribute("aria-pressed",String(coll==="admin"));u.setAttribute("aria-pressed",String(coll==="user"));const n=$("collNote");if(n)n.textContent=coll==="admin"?(ro?"管理人が掲載したコンボです（見るだけ）。自分でコンボを登録するときは「ユーザーコンボ集」に切り替えてください。":"管理人用：ここで編集して「サイトに公開」すると、全員に表示されます。"):"あなたが自分で登録するコンボ集です。この端末のブラウザにだけ保存され、管理人コンボ集とは別に管理されます。";}
+function collSync(){const a=$("collAdmin"),u=$("collUser");if(!a||!u)return;a.setAttribute("aria-pressed",String(coll==="admin"));u.setAttribute("aria-pressed",String(coll==="user"));const n=$("collNote");if(n)n.textContent=coll==="admin"?(ro?"管理人が掲載したコンボです。自分でコンボを登録するには「ユーザーコンボ集」に切り替えてください。":"管理人用：ここで編集して「サイトに公開」すると、全員に表示されます。"):"自分でコンボを登録できるコンボ集です。内容は現在のブラウザにのみ保存され、管理人コンボ集とは別に管理されます。";}
 function switchColl(name){if(name===coll)return;saveAllStores();coll=name;try{localStorage.setItem(COLL_KEY,coll);}catch(_){}applyCollKeys();load();view.g="";view.mv=null;view.past=false;view.ver="";sel.clear();const q=$("q");if(q)q.value="";collSync();renderAll();}
 function put(k,v){if(!canStore)return;if(ro&&[USER_KEY,DEL_KEY,ORDER_KEY,EDIT_KEY,GONE_KEY,OKORD_KEY,GORDER_KEY,OKGORD_KEY,GREN_KEY,GLIST_KEY,OKGREN_KEY].includes(k))return;if(coll==="user"&&(k===EDIT_KEY||k===DEL_KEY||k===GONE_KEY))return;try{localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v));}catch(_){warnNoStore();}}
 const saveUser=()=>put(USER_KEY,userCombos);const saveHidden=()=>put(DEL_KEY,hiddenIds);const saveGone=()=>put(GONE_KEY,goneIds);const saveOkOrders=()=>put(OKORD_KEY,okOrders);const saveOrders=()=>put(ORDER_KEY,orders);const saveGorders=()=>put(GORDER_KEY,gorders);const saveOkGorders=()=>put(OKGORD_KEY,okGorders);const saveEdits=()=>put(EDIT_KEY,edits);const saveAllStores=()=>{saveUser();saveMemos(true);saveHidden();saveOrders();saveGorders();saveEdits();saveGone();saveOkOrders();saveOkGorders();saveGren();saveOkGren();saveGlist();};let memoTimer=0;function saveMemos(now){clearTimeout(memoTimer);if(now)put(MEMO_KEY,memos);else memoTimer=setTimeout(()=>put(MEMO_KEY,memos),300);}

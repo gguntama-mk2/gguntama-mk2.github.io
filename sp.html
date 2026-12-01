@@ -192,14 +192,14 @@
       <button type="button" id="ansMenu" data-only="sheet" aria-pressed="false"><span id="ansMenuT">答えを全表示：OFF</span><small>技カードをすべて開いて、全部の答えを表示します</small></button>
       <button type="button" id="expandAll" data-only="sheet">すべての技を開く<small>表示中の技カードをすべて展開します</small></button>
       <button type="button" id="collapseAll" data-only="sheet">すべての技を閉じる</button>
-      <button type="button" id="rvClear" data-only="sheet" class="danger">このキャラのブックマークをすべて外す<small>旗マークだけを外します（チェックは変わりません）</small></button>
+      <button type="button" id="rvClear" data-only="sheet" class="danger">このキャラのブックマークをすべて外す<small>ブックマークだけを解除します。チェック状況は変わりません。</small></button>
       <button type="button" id="openIO" data-only="sheet">進捗の書き出し・読み込み<small>チェックとメモをパソコン版や別の端末に移せます</small></button>
       <button type="button" id="resetBtn" data-only="sheet" class="danger">このキャラのチェックをリセット</button>
       <button type="button" id="howBtn" data-only="sheet">使い方</button>
     </div>
-    <p class="menunote" data-only="glossary">用語集は検索・絞り込み・関連語リンクで引けます。注意事項は画面の最下部にあります。</p>
+    <p class="menunote" data-only="glossary">検索・絞り込み・関連用語のリンクから用語を調べられます。注意事項はページ下部をご覧ください。</p>
     <p class="menunote" data-only="punish">画面内のボタンで「自キャラの確定反撃」と「相手の技から調べる」を切り替えられます。</p>
-    <p class="menunote" data-only="gallery">背景画像をタップすると、大きく拡大して見られます。</p>
+    <p class="menunote" data-only="gallery">背景画像をタップすると拡大できます。</p>
     <p class="menunote" data-only="stage">ステージの画像をタップすると、ギミックの詳細が開きます。</p>
     <p class="menunote" data-only="combo">コンボの追加・編集・並べ替え・削除・書き出し・読み込みは、コンボ集の画面内のボタンから行えます。</p>
     <div id="howBox" class="how" data-only="sheet" hidden>
@@ -235,7 +235,7 @@
   <div class="grab"></div>
   <header><h3>進捗の書き出し・読み込み</h3><button type="button" data-close aria-label="閉じる">✕</button></header>
   <div class="scroll">
-    <p class="how">チェックとメモの保存先はブラウザごとに別々です。コードをコピーして、移したい側（パソコン版・スマホ版どちらでも）の「読み込む」に貼り付けてください。コードに含まれるキャラのチェックとメモは上書きされます。</p>
+    <p class="how">チェックとメモはブラウザごとに保存されます。別の端末やブラウザに移すには、「書き出す」でコードをコピーし、移行先の「読み込む」に貼り付けてください。コードに含まれるキャラクターのチェックとメモは上書きされます。</p>
     <textarea class="io" id="ioText" spellcheck="false" placeholder="ここに書き出したコードが表示されます。読み込むときはここに貼り付けます。"></textarea>
     <div class="row2">
       <button type="button" class="btn" id="ioExport">書き出す（コピー）</button>

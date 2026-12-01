@@ -84,7 +84,7 @@
   function validate(S) {
     var er = [], ids = {};
     function dup(kind, list) { var seen = {}; list.forEach(function (x, i) { var id = x && x.id; if (!ID_RE.test(String(id))) er.push(kind + (i + 1) + "番目：IDが不正です（半角の英小文字・数字・-_、48文字まで）：" + id); else if (seen[id]) er.push(kind + "のIDが重複しています：" + id); seen[id] = 1; }); return seen; }
-    if (!S || typeof S !== "object" || !Array.isArray(S.players) || !Array.isArray(S.tournaments) || !Array.isArray(S.events)) return ["データの構造が正しくありません（players / tournaments / events の配列が必要です）"];
+    if (!S || typeof S !== "object" || !Array.isArray(S.players) || !Array.isArray(S.tournaments) || !Array.isArray(S.events)) return ["データ形式が正しくありません。選手・大会・イベントの配列（players / tournaments / events）が必要です。"];
     var pids = dup("プレイヤー", S.players); var tids = dup("大会", S.tournaments); dup("イベント", S.events);
     var cc = S.countries || {};
     S.players.forEach(function (p) {
@@ -92,7 +92,7 @@
       if (!p.name || typeof p.name !== "string") er.push(n + "：登録名がありません");
       if (p.country && !CC_RE.test(p.country)) er.push(n + "：国コードが不正です（英大文字2文字）：" + p.country);
       if (p.characters != null && !Array.isArray(p.characters)) er.push(n + "：使用キャラクターが配列ではありません");
-      if (p.sources != null && !Array.isArray(p.sources)) er.push(n + "：情報源が配列ではありません");
+      if (p.sources != null && !Array.isArray(p.sources)) er.push(n + "：情報源の一覧（配列）の形式が正しくありません");
       (p.sources || []).forEach(function (u) { if (!safeUrl(u)) er.push(n + "：情報源のURLが https ではありません：" + u); });
       if (p.verification != null && VERIF.indexOf(p.verification) < 0) er.push(n + "：情報確認状態が不正です：" + p.verification);
       if (p.category != null && PCATS.indexOf(p.category) < 0) er.push(n + "：カテゴリが不正です（pro・highlevel・streamer のどれか）：" + p.category);
@@ -184,7 +184,7 @@
     var raw = JSON.stringify(Object.assign({}, S, { savedAt: nowIso() }));
     try {
       var previous = localStorage.getItem(KEY);
-      if (previous !== savedRaw) return "別タブで先に保存されました。この画面の入力は保持しています。内容を控えたうえで最新の下書きを開いてください。";
+      if (previous !== savedRaw) return "別のタブで先に保存されました。この画面の入力は保持しています。内容を控えてから、最新の下書きを開いてください。";
       if (previous) localStorage.setItem(BKEY, previous);
       localStorage.setItem(KEY, raw);
       if (localStorage.getItem(KEY) !== raw) return "別タブで保存されたため、反映を確認できません。";

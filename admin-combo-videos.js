@@ -90,7 +90,7 @@
   async function loadRegistry() {
     var seq = ++registryLoad; registryReady = false;
     var d = await request("/api/v1/admin/combo-videos");
-    if (!d || !Array.isArray(d.entries)) throw new Error("登録一覧の形式が不正です");
+    if (!d || !Array.isArray(d.entries)) throw new Error("動画の登録一覧を読み込めませんでした。データ形式が正しくありません。");
     var next = {};
     d.entries.forEach(function (e) { (next[e.character_id] = next[e.character_id] || {})[String(e.combo_k)] = e; });
     if (seq !== registryLoad) return;

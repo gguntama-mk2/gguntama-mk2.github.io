@@ -56,7 +56,7 @@
       var snapshot = status.current ? await api("/api/v1/admin/community/history/" + status.current, {fresh:true}) : null;
       if (snapshot && (snapshot.version !== status.current || !snapshot.data)) throw Error("公開データの版が一致しません");
       S.status = status; S.current = status.current; S.published = snapshot ? snapshot.data : null;
-    } catch (e) { S.err = "公開の状態を読めませんでした：" + errText(e); S.status = null; S.published = null; S.current = null; }
+    } catch (e) { S.err = "公開状況を取得できませんでした：" + errText(e); S.status = null; S.published = null; S.current = null; }
     S.loading = false; draw();
   }
   async function run(action) {
@@ -116,7 +116,7 @@
       if (!(await confirmModal("公開履歴を下書きに取り込みます", [h("p", { text: "手元の下書きを、版 " + ver + " の内容で置き換えます。直前の保存版は1回分戻せます。" })], "下書きに取り込む", true))) return;
       var r = await api("/api/v1/admin/community/history/" + ver, {fresh:true});
       if (!C.sameStorage() || canon(draft()) !== before) return say("確認中に下書きが変わりました。現在の下書きは保持しています。", "error");
-      if (!r || r.version !== ver || !r.data) throw Error("取得した履歴の版を確認できません");
+      if (!r || r.version !== ver || !r.data) throw Error("取得した公開履歴のバージョンを確認できません。");
       if (await C.replaceState(r.data, "版 " + ver + " を下書きに取り込みました。")) {
         C.redraw(); draw(); say("版 " + ver + " を下書きに取り込みました。", "ok");
       } else say("下書きに取り込めませんでした。", "error");
