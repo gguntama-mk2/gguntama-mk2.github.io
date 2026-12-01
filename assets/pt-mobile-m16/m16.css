@@ -115,3 +115,7 @@ html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) body{padding-bottom:calc(76px 
 html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) #toTopBar{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) .mn-tab{top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));border:2px solid var(--pop-edge,var(--line));border-radius:20px;box-shadow:3px 3px 0 var(--pop-shadow,rgba(0,0,0,.4))}
 html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) .mn-panel{flex-direction:row-reverse;box-shadow:10px 0 40px rgba(0,0,0,.45)}
+
+/* M39: clock to the top-right corner; character button grows to the right. */
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) header.top .top-row{padding-right:0!important}
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) .titleright{right:calc(env(safe-area-inset-right,0px) + 8px)!important}
