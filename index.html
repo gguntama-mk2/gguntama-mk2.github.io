@@ -38,7 +38,7 @@
   <p>技・コンボ・確定反撃をチェックして覚えるためのシートです。画面の大きさに合わせた版を選んでください。</p>
   <div class="btns">
     <a class="btn" id="goPc" href="pc.html"><b>PC版</b><span>表形式。マウス・キーボード向け（右クリックで答えを表示）</span></a>
-    <a class="btn" id="goSp" href="sp.html"><b>スマホ版</b><span>カード形式。タッチ向け（長押しで答えを表示）</span></a>
+    <a class="btn" id="goSp" href="m.html"><b>スマホ版</b><span>カード形式。タッチ向け（長押しで答えを表示）</span></a>
   </div>
   <small>必要な分だけ順に読み込みます（画面やキャラを初めて開くとき、少し待つことがあります）。チェックやメモはこの端末のブラウザに保存されます。</small>
 </main>
@@ -50,7 +50,7 @@
       var ua = navigator.userAgent || "";
       var phone = /iPhone|iPod|Android.+Mobile/.test(ua) ||
         (window.matchMedia && matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) <= 600);
-      location.replace((phone ? "sp.html" : "pc.html") + location.hash);   // 「#vs」などのページの指定は、振り分けたあとも引き継ぐ
+      location.replace((phone ? "m.html" : "pc.html") + location.hash);   // 「#vs」などのページの指定は、振り分けたあとも引き継ぐ
     } catch (e) { /* 振り分けできなければ、この画面のまま */ }
   })();
 </script>
