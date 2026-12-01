@@ -89,6 +89,9 @@
   function apply(draft, kind, row, mode, targetId) {
     var list = draft[kind];
     if (mode === "replace") {
+      // Release04: 既存Evo 2026の64件は部分・全件のどちらでも上書き不可。
+      if (kind === "tournaments" && targetId === "sgg-evo-2026-tekken-8")
+        throw new Error("HOLD: 既存Evo 2026の64件は保護対象です");
       var i = list.findIndex(function (x) { return x.id === targetId; });
       if (i < 0) throw new Error("置き換える対象が見つかりません");
       var keep = list[i], next = Object.assign({}, keep, row, { id: keep.id });
@@ -265,6 +268,8 @@
     if (isEvent) {
       box.appendChild(mk("h3", { text: "順位と選手（" + rows.length + "件・" + (cov.full ? "全件取得" : "部分取得") + "）" }));
       if (!cov.full) box.appendChild(mk("p", { class: "warn", id: "partial", text: "全件ではありません：" + cov.why.join("、") }));
+      // 不完全行は勝手に補完しない。取得ページが全ページでも部分結果として扱う。
+      if (run.invalid > 0) box.appendChild(mk("p", { class: "warn", id: "unverified-rows", text: "未確認の順位行 " + run.invalid + " 件（順位または名前が未取得）。有効な順位 " + rows.length + " 件のみを部分結果として扱います。欠けた順位・選手名は推測しません。" }));
       if (run.conflicts.length) box.appendChild(mk("p", { class: "err", text: "取り込めません。同じ参加者に違う結果があります：" + run.conflicts.slice(0, 10).join("、") + "。最初から取得し直してください。" }));
       if (!rows.length) box.appendChild(mk("p", { class: "warn", text: "順位がまだありません（大会が終わっていない可能性があります）。順位なしで取り込みます。" }));
       else {
@@ -345,6 +350,9 @@
       Object.keys(picks).forEach(function (i) { var v = picks[i]; if (!v) return; if (seen[v]) twice.push(v); seen[v] = 1; });
       if (twice.length) errs.push("同じ選手を2つの行で選んでいます：" + twice.join("、"));
       if (cov && cov.blocked) errs.push("同じ参加者に違う結果があるため取り込めません");
+      // Release04: この正式保存済み下書きは管理者の追加承認なしに置き換えない。
+      if (isEvent && choice.mode === "replace" && choice.target === "sgg-evo-2026-tekken-8")
+        errs.push("既存Evo 2026の64件は保護対象です。『別の大会として追加する』を選んでください");
       if (cov && !cov.full && choice.mode === "replace") {
         var old = draft[kind].filter(function (x) { return x.id === choice.target; })[0];
         if (old && (old.placements || []).length > rows.length) errs.push("部分取得の結果で、順位が多い既存の下書きは置き換えられません");
@@ -359,7 +367,14 @@
       if (!C.sameStorage()) { say(note, "別のタブで下書きが変わりました。このページを開き直してください。", true); return; }
       if (busy || b !== L) { say(note, "取得内容が変わりました。もう一度「大会管理へ取り込む」を押してください。", true); return; }
       var f = form(), row = isEvent ? toTournament(b, rows, picks, f) : toEvent(b, f), next = C.getState();
-      if (cov) { row.importCoverage = cov.full ? "full" : "partial"; row.importPages = run.pages + "/" + run.totalPages; if (Number.isInteger(run.totalEntrants)) row.importEntrants = run.totalEntrants; }
+      if (cov) {
+        row.importCoverage = cov.full ? "full" : "partial";
+        row.importPages = run.pages + "/" + run.totalPages;
+        if (Number.isInteger(run.totalEntrants)) row.importEntrants = run.totalEntrants;
+        // 追加の下書きメタデータ。公開確定を意味せず、参加者数と有効順位数を混同しない。
+        row.importValidPlacements = rows.length;
+        row.importUnverifiedRows = run.invalid;
+      }
       if (JSON.stringify(next) !== JSON.stringify(draft)) { say(note, "下書きが変わりました。このページを開き直してください。", true); return; }
       var what = choice.mode === "replace" ? "既存の「" + choice.target + "」を置き換えます" : "新しく追加します";
       if (cov) {
