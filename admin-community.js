@@ -671,12 +671,29 @@
   function mountTournaments(el, context) {
     ctx = context || ctx; if (!ST) boot(); ui.t = { root: el, note: h("p", { role: "status", "aria-live": "polite", text: loadNote }) }; drawT();
   }
+  // Calendar_Auto02: independent server policy, no local draft writes.
+  async function calendarAutoSettings(){
+    var el=ui.t.root, card=h('section',{class:'card'}), output=h('div',{}), note=h('p',{role:'status','aria-live':'polite'});
+    el.replaceChildren(card);card.append(h('h2',{text:'カレンダー自動掲載設定'}),btn('戻る',drawT),h('p',{text:'許可した大会・イベントだけを日次更新します。既存の公開版・下書き・順位は変更しません。除外・停止は読み取り時に反映されます。'}),output,note);
+    var busy=false,keys=['allow_tournament_ids','allow_event_ids','exclude_tournament_ids','exclude_event_ids'],labels=['掲載許可 大会ID','掲載許可 イベントID','掲載除外 大会ID','掲載除外 イベントID'];
+    async function load(){if(busy)return;busy=true;output.replaceChildren();note.textContent='読み込み中';try{var d=await ctx.api('/api/v1/admin/startgg-calendar',{fresh:true});if(!el.contains(card))return;if(!d||d.schema!==1||!d.policy||!Array.isArray(d.candidates))throw Error('応答形式が不正です');
+      var sw=h('input',{type:'checkbox','aria-label':'自動掲載ON/OFF'});sw.checked=d.policy.enabled===true;
+      output.append(h('p',{text:'サーバー許可：'+(d.server_enabled?'ON':'OFF')+' ／ 実効状態：'+(d.effective_enabled?'ON':'OFF')+' ／ 掲載件数：'+d.published_count+'件'}),h('p',{text:'最終生成日時：'+(d.generated_at?new Date(d.generated_at*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST':'未生成')}),h('label',{},[sw,' 自動掲載を有効にする']));
+      var fields={};keys.forEach(function(k,i){var t=h('textarea',{rows:3,'aria-label':labels[i],placeholder:'IDを改行または空白で区切る'});t.value=(d.policy[k]||[]).join('\n');fields[k]=t;output.append(h('p',{text:labels[i]}),t);});
+      var choices=h('details',{},[h('summary',{text:'取得候補のIDを確認・選択（'+d.candidates.length+'/'+(d.candidate_total==null?'未確認':d.candidate_total)+'件）'})]);
+      function add(k,id){var v=fields[k].value.trim().split(/[\s,]+/).filter(Boolean);if(!v.includes(id))fields[k].value=v.concat(id).join('\n');}
+      d.candidates.forEach(function(c){var item=h('div',{class:'pt-cm-bar'},[h('span',{text:c.name+' ｜ '+c.status+' ｜ 大会 '+c.tournament_id+' / イベント '+c.event_id})]);item.append(btn('大会を許可',function(){add('allow_tournament_ids',c.tournament_id);}),btn('イベントを許可',function(){add('allow_event_ids',c.event_id);}),btn('大会を除外',function(){add('exclude_tournament_ids',c.tournament_id);}),btn('イベントを除外',function(){add('exclude_event_ids',c.event_id);}));choices.append(item);});output.append(choices);
+      var save=btn('設定を保存',async function(){if(busy||!el.contains(card))return;var p={schema:1,enabled:sw.checked};for(var k of keys){var v=fields[k].value.trim().split(/[\s,]+/).filter(Boolean);if(v.length>10000||v.some(function(x){return !/^[1-9][0-9]{0,19}$/.test(x);})){note.textContent='ID形式または件数が不正です';return;}p[k]=Array.from(new Set(v));}if(!window.confirm('カレンダーの自動掲載設定だけを変更します。よろしいですか？'))return;busy=true;save.disabled=true;note.textContent='保存中';try{await ctx.api('/api/v1/admin/startgg-calendar',{method:'POST',body:{expected_revision:d.revision,policy:p}});if(el.contains(card)){busy=false;await load();}}catch(e){if(el.contains(card))note.textContent='保存結果を確認してください。再送せず「読み直す」を押してください。 '+String(e.message||'');}finally{busy=false;}} ,'primary');
+      output.append(h('div',{class:'pt-cm-bar'},[save,btn('読み直す',load)]));note.textContent='新規許可は次回正常な日次生成から反映。除外は許可より優先します。'+(Array.isArray(d.warnings)&&d.warnings.length?' 注意：'+d.warnings.join(' ／ '):'');
+    }catch(e){if(el.contains(card)){note.textContent='読み込み失敗：'+String(e.message||'');output.append(btn('読み直す',load));}}finally{busy=false;}}
+    await load();
+  }
   function drawT() {
     var el = ui.t.root; el.replaceChildren(); var card = h("section", { class: "card" }); card.appendChild(h("h2", { text: "トーナメント管理" }));
     card.appendChild(h("p", { class: "pt-cm-sub", text: "「大会結果」（確定した戦績）と「イベントカレンダー」（開催予定）は別のデータです。変更は端末の下書きに保存されます。" }));
     var tabs = h("div", { class: "pt-cm-tabs", role: "tablist" });
     [["results", "大会結果管理"], ["calendar", "イベントカレンダー管理"]].forEach(function (t) { tabs.appendChild(h("button", { type: "button", role: "tab", class: "btn", "aria-pressed": String(TF.tab === t[0]), onclick: function () { TF.tab = t[0]; drawT(); }, text: t[1] })); });
-    card.appendChild(tabs); el.appendChild(card);
+    card.appendChild(tabs); card.appendChild(btn("カレンダー自動掲載設定",calendarAutoSettings)); el.appendChild(card);
     if (TF.tab === "results") drawResults(card); else drawCalendar(card);
   }
   // Auto03: explicit review, exact identity only for updates; no publication or server writes.
