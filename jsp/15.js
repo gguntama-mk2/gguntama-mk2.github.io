@@ -205,6 +205,9 @@ const COMBOS={bryan:[{k:1,g:"通常コンボ",n:"LPRPLP(3段目ch)",c:"214RK",d:
   @media (min-width: 820px) { .pal .caps { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .pal .caps + .caps { margin-top: 6px; }
   .pal .caps button.wide { width: 100%; min-width: 0; padding: 0 6px; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .pal .caps button.wide { height:auto; min-height:42px; padding:4px 6px; white-space:normal; overflow-wrap:anywhere; line-height:1.25; }
+  }
   .pal button.dlybtn { padding: 0 14px; border-radius: 999px; font-weight: 800; }   /* ディレイ：カプセルの段に並ぶ、色なしのカプセル型 */
   .pal button { min-width: 42px; height: 42px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 700; touch-action: manipulation; }
   .pal button:hover { border-color: var(--sub); }

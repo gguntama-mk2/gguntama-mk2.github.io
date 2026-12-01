@@ -341,6 +341,10 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 #vs-side.lbopen .vbox.lb .controls .btn { flex:1 1 0; min-width:0; width:auto; padding:4px 2px; min-height:30px; font-size:.7rem; white-space:nowrap; }
 #vs-side.lbopen .vbox.lb .controls select { flex:0 0 auto; min-height:30px; max-width:78px; padding:2px 4px; font-size:.68rem; }
 #vs-side.lbopen .vbox.lb .controls .time { position:static; transform:none; margin-left:2px; font-size:.66rem; white-space:nowrap; }
+@media (orientation:landscape) and (max-width:760px), (orientation:portrait) and (max-height:760px) {
+  #vs-side.lbopen .vbox.lb .controls { flex-wrap:wrap !important; min-width:0; }
+  #vs-side.lbopen .vbox.lb .controls .btn { flex:1 0 auto; min-width:44px; }
+}
 #vs-side.lbopen .vbox.lb .rounds { grid-area:r; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:5px; margin:0; padding-top:34px; overflow-y:auto; min-height:0; }
 #vs-side.lbopen .vbox.lb .rounds .rbox { width:100%; }
 #vs-side.lbopen .vbox.lb .rounds .rbox .rjump { flex:1 1 auto; justify-content:center; }
@@ -397,6 +401,9 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
   .charpop { width:min(520px,calc(100vw - 36px)); }
   #vs-pop-or { left:0; right:auto; }
 }
+@media(min-width:561px) and (max-width:900px){
+  .filtergrid > .field:nth-child(2) > .charpop { left:auto; right:0; }
+}
 @media(max-width:819px){
   #vs-side { top:76px; right:7px; bottom:7px; left:7px; grid-template-columns:1fr; grid-template-rows:auto max-content max-content; align-content:start; overflow-y:auto; }
   #vs-side > .vbox { grid-column:1; grid-row:2; min-height:0; }
@@ -415,6 +422,8 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
 }
 @media(max-width:560px){
   .filtergrid { grid-template-columns:1fr; }
+  .filtergrid .popover, .row2 .popover { max-width:100%; }
+  .rankopt .rn { min-width:0; overflow-wrap:anywhere; }
   .charpop { width:calc(100vw - 28px); }
   .chargrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .charopt .chartxt { font-size:.76rem; }
@@ -424,6 +433,7 @@ td.ck, th.ck { width:44px; padding-left:6px; padding-right:6px; }
   .history-pagination .page-btn { min-width:31px; height:31px; padding:0 8px; font-size:.72rem; }
   .history-pagination .page-info { flex-basis:100%; margin:2px 0 0; text-align:center; }
 }
+@media(max-width:480px){ .rankgrid { grid-template-columns:minmax(0,1fr); } }
 @media(pointer:coarse){ .history-pagination .page-btn { min-width:44px; min-height:44px; height:auto; } }
 @media(hover:none){ .cal-wheel-note { display:none; } }
 @media(prefers-reduced-motion:reduce){ #vs-side, .vs-side-edge-tab, .vs-cycle-btn, .charopt { transition:none !important; } }
@@ -632,7 +642,13 @@ const goPage=n=>{const pages=Math.max(1,Math.ceil(filteredList.length/PAGE_SIZE)
   const insTip = e => { const ob = e.target.closest && e.target.closest('[data-ins-open]'); if (ob) { const tip = $('ins-tip'); if (tip) tip.textContent = insDescribe(byId(ob.dataset.insOpen)) } };
   root.addEventListener('mouseover', insTip); root.addEventListener('focusin', insTip);
 
-const grids=()=>{const mk=(id,key)=>{$(id).innerHTML=CHARACTERS.map(([c,label])=>'<button type="button" class="charopt eye'+CHAR_IDX.get(c)+'" data-key="'+key+'" data-value="'+esc(c)+'" aria-pressed="false" title="'+esc(label)+'"><span class="chartxt">'+esc(label)+'</span></button>').join('')};mk('grid-playerChar','playerChar');mk('grid-opponentChar','opponentChar');const mr=(id,key)=>{$(id).innerHTML=RANK_LIST.map(r=>'<button type="button" class="rankopt" data-key="'+key+'" data-value="'+Number(r[1])+'" aria-pressed="false"><img src="'+r[3]+'" alt=""><span class="rn">'+esc(r[0])+'</span><span class="num">'+Number(r[2])+'段</span></button>').join('')};mr('grid-playerRank','playerRank');mr('grid-opponentRank','opponentRank')};grids();const closePops=except=>{$$('.popover.open').forEach(p=>{if(p!==except)p.classList.remove('open')});$$('[data-popup]').forEach(b=>{const l=root.getElementById(b.dataset.popup);if(!except||l!==except){b.classList.remove('active');b.setAttribute('aria-expanded','false')}});};const LABELS=[['playerChar','使用キャラクター（複数可）'],['opponentChar','相手キャラクター（複数可）'],['playerRank','段位を選択（複数可）'],['opponentRank','段位を選択（複数可）']];const updateLabels=()=>LABELS.forEach(([k,ph])=>{const n=F[k].size;root.getElementById('vs-lbl-'+k).textContent=n?n+'件選択中':ph});let calView=new Date(),calEnd=false;const calYmd=ymd,calParse=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);const v=new Date(y,m-1,d);return Number.isNaN(v.getTime())?null:v};const setCalView=v=>{const d=calParse(v);if(d)calView=new Date(d.getFullYear(),d.getMonth(),1)};function drawCal(){const y=calView.getFullYear(),m=calView.getMonth();$('cal-label').textContent=y+'年'+(m+1)+'月';const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),sv=val('cal-start'),ev=val('cal-end'),today=calYmd(new Date());let h='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const v=calYmd(d);h+='<button type="button" class="cal-day'+(d.getMonth()!==m?' out':'')+(v===today?' today':'')+(sv&&v===sv?' start':'')+(ev&&v===ev?' end':'')+(sv&&ev&&v>sv&&v<ev?' inrange':'')+'" data-date="'+v+'">'+d.getDate()+'</button>'}
+const grids=()=>{const mk=(id,key)=>{$(id).innerHTML=CHARACTERS.map(([c,label])=>'<button type="button" class="charopt eye'+CHAR_IDX.get(c)+'" data-key="'+key+'" data-value="'+esc(c)+'" aria-pressed="false" title="'+esc(label)+'"><span class="chartxt">'+esc(label)+'</span></button>').join('')};mk('grid-playerChar','playerChar');mk('grid-opponentChar','opponentChar');const mr=(id,key)=>{$(id).innerHTML=RANK_LIST.map(r=>'<button type="button" class="rankopt" data-key="'+key+'" data-value="'+Number(r[1])+'" aria-pressed="false"><img src="'+r[3]+'" alt=""><span class="rn">'+esc(r[0])+'</span><span class="num">'+Number(r[2])+'段</span></button>').join('')};mr('grid-playerRank','playerRank');mr('grid-opponentRank','opponentRank')};grids();
+// SP_Design01: hide the floating top button while a VS picker is open.
+const syncSpVsPicker=()=>document.documentElement.classList.toggle('pt-sp-vs-pop-open',!!root.querySelector('.popover.open'));
+const spVsPickerObserver=new MutationObserver(syncSpVsPicker);
+root.querySelectorAll('.popover').forEach(p=>spVsPickerObserver.observe(p,{attributes:true,attributeFilter:['class']}));
+syncSpVsPicker();
+const closePops=except=>{$$('.popover.open').forEach(p=>{if(p!==except)p.classList.remove('open')});$$('[data-popup]').forEach(b=>{const l=root.getElementById(b.dataset.popup);if(!except||l!==except){b.classList.remove('active');b.setAttribute('aria-expanded','false')}});};const LABELS=[['playerChar','使用キャラクター（複数可）'],['opponentChar','相手キャラクター（複数可）'],['playerRank','段位を選択（複数可）'],['opponentRank','段位を選択（複数可）']];const updateLabels=()=>LABELS.forEach(([k,ph])=>{const n=F[k].size;root.getElementById('vs-lbl-'+k).textContent=n?n+'件選択中':ph});let calView=new Date(),calEnd=false;const calYmd=ymd,calParse=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);const v=new Date(y,m-1,d);return Number.isNaN(v.getTime())?null:v};const setCalView=v=>{const d=calParse(v);if(d)calView=new Date(d.getFullYear(),d.getMonth(),1)};function drawCal(){const y=calView.getFullYear(),m=calView.getMonth();$('cal-label').textContent=y+'年'+(m+1)+'月';const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),sv=val('cal-start'),ev=val('cal-end'),today=calYmd(new Date());let h='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const v=calYmd(d);h+='<button type="button" class="cal-day'+(d.getMonth()!==m?' out':'')+(v===today?' today':'')+(sv&&v===sv?' start':'')+(ev&&v===ev?' end':'')+(sv&&ev&&v>sv&&v<ev?' inrange':'')+'" data-date="'+v+'">'+d.getDate()+'</button>'}
 $('cal-grid').innerHTML=h;}
 const shiftCal=n=>{calView=new Date(calView.getFullYear(),calView.getMonth()+n,1);drawCal()};function pickDate(v){const a=$('cal-start'),b=$('cal-end');if(!a.value||(calEnd===false&&b.value)){a.value=v;b.value='';calEnd=true}
 else if(calEnd|| !b.value){if(v<a.value){b.value=a.value;a.value=v}else b.value=v;calEnd=false}

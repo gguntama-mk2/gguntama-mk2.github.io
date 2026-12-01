@@ -45,5 +45,6 @@ html.pt-ui-overlay-open .pt-ui-toast{display:none;}
 .pt-ui-video-settings{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--sub);}
 .pt-ui-video-controls button:disabled{opacity:.45;cursor:default;}
 @media (max-width: 719px){#toTopBar.pt-ui-top.kb{display:none;}.pt-ui-notice{font-size:.875rem;}.pt-ui-video-controls{gap:4px;}.pt-ui-video-controls button{flex:0 1 auto;padding-inline:8px;}}
+@media (max-width:900px){html[data-page="vs"].pt-sp-vs-pop-open #toTopBar.pt-ui-top{display:none !important;}}
 @media print{#toTopBar.pt-ui-top,
   .pt-ui-toast{display:none !important;}}
