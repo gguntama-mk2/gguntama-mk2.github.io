@@ -109,3 +109,9 @@ html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) body>nav.pagenav.pagenav>butto
 html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) body>nav.pagenav.pagenav>button[data-go]>.ptM16-nativeicon{grid-row:1;justify-self:center;align-self:center;display:block!important;margin:0!important}
 /* Same accent-based common art overlay, including keyboard focus. Do not override forced-colors. */
 @media not (forced-colors:active){html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) body>nav.pagenav.pagenav>button[data-go][aria-current="page"]::before{background-image:linear-gradient(0deg,color-mix(in srgb,var(--accent) 48%,transparent),transparent),var(--pt-nav-art)!important}}
+
+/* M38: no bottom menu; menu button at bottom-left; CLOSE bar on the left (one-handed use). */
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) #toTopBar{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) .mn-tab{top:auto;right:auto;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));border:2px solid var(--pop-edge,var(--line));border-radius:20px;box-shadow:3px 3px 0 var(--pop-shadow,rgba(0,0,0,.4))}
+html:is([data-pt-m30="sp"],[data-pt-m30="stats"]) .mn-panel{flex-direction:row-reverse;box-shadow:10px 0 40px rgba(0,0,0,.45)}

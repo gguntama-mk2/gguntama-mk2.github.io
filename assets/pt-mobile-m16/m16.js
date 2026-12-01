@@ -9,7 +9,7 @@ const LABELS=Object.freeze({login:'ログイン',home:'TOP',sheet:'技チェッ�
 function optedIn(loc){try{return /(?:^|\/)m\.html$/.test(loc.pathname)&&new URLSearchParams(loc.search).get('ptmobile')==='1';}catch(_){return false;}}
 function activeKey(page){return page==='home'?'home':['sheet','combo','punish','glossary','stage','gallery','update'].includes(page)?'sheet':page==='vs'?'stats':'menu';}
 function dispatch(action,api){if(action==='menu')return api.menu();if(action==='stats')return api.stats();if(action==='chars'){if(!api.go('sheet'))return false;return api.chars();}if(PAGES.includes(action))return api.go(action);return false;}
-function install(w){const d=w.document;if(!d||!optedIn(w.location)||d.getElementById('ptM16-bottom')||typeof w.setPage!=='function'||typeof w.pageNow!=='function')return false;
+function install(w){const d=w.document;if(!d||!optedIn(w.location)||d.documentElement.getAttribute('data-pt-m16')==='1'||typeof w.setPage!=='function'||typeof w.pageNow!=='function')return false;
 const nativeNav=d.querySelector('nav.pagenav'),header=d.querySelector('header.top'),charBtn=d.getElementById('charBtn'),menuBtn=d.getElementById('mnTab');if(!nativeNav||!header||!charBtn||!menuBtn)return false;
 const api={go(page){if(!PAGES.includes(page))return false;w.setPage(page);return w.pageNow()===page;},menu(){if(!menuBtn.disabled){menuBtn.click();return true;}return false;},chars(){if(!charBtn.disabled&&w.pageNow()==='sheet'){charBtn.click();return true;}return false;},stats(){const b=nativeNav.querySelector('button[data-go="stats"]');if(!b||b.disabled)return false;w.location.assign("m-stats.html?from=sp&ptmobile=1");return true;}};
 function el(tag,cls){const n=d.createElement(tag);if(cls)n.className=cls;return n;}
@@ -19,7 +19,7 @@ const nav=el('nav','m-ui ptM16-bottom');nav.id='ptM16-bottom';nav.setAttribute('
 function refresh(){let page=w.pageNow();const active=activeKey(page);buttons.forEach(b=>{if(b.dataset.m16Action===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 /* Keep all original navigation buttons and labels; add only decorative icons. */
 for(const b of nativeNav.querySelectorAll('button[data-go]')){const label=LABELS[b.dataset.go];if(!label||b.querySelector('.ptM32-label'))continue;const i=icon(iconsFor[b.dataset.go]||'list');i.classList.add('ptM16-nativeicon');const text=d.createElement('span');text.className='ptM32-label';text.textContent=label;b.replaceChildren(i,text);}
-d.body.appendChild(nav);d.documentElement.setAttribute('data-pt-m16','1');refresh();new w.MutationObserver(refresh).observe(d.documentElement,{attributes:true,attributeFilter:['data-page']});return true;
+d.documentElement.setAttribute('data-pt-m16','1');refresh();new w.MutationObserver(refresh).observe(d.documentElement,{attributes:true,attributeFilter:['data-page']});return true;
 }
 function boot(w){if(!optedIn(w.location)||!w.document)return;const d=w.document;if(d.documentElement.dataset.ptM30==='sp'){if(install(w))d.documentElement.dataset.ptM30Shell='1';return;}if(typeof w.setPage!=='function'||typeof w.pageNow!=='function')return;const links=['m03.css','m16.css'].map(name=>{const l=d.createElement('link');l.rel='stylesheet';l.href='assets/pt-mobile-m16/'+name;return l;});Promise.all(links.map(l=>new Promise((resolve,reject)=>{l.onload=resolve;l.onerror=reject;d.head.appendChild(l);}))).then(()=>{if(!install(w))links.forEach(l=>l.remove());},()=>links.forEach(l=>l.remove()));}
 return {PAGES,NAV,optedIn,activeKey,dispatch,install,boot};});
