@@ -97,7 +97,7 @@
     ui.editor.appendChild(make("h3", "まとめて設定：" + n + "件を選択中"));
     var save = make("button", n + "件に保存"); save.type = "button"; save.className = "btn primary"; save.dataset.ptAction = "save";
     var modes = make("div", undefined, "pt-mi-modes");
-    var MODEHINT = { add: "いま付いているアイコンは残して、選んだアイコンを足します", remove: "選んだアイコンだけを、取り外します", replace: "選んだアイコンだけにします（選ばなかった欄は、空になります）" };
+    var MODEHINT = { add: "既存のアイコンを残したまま、選択したアイコンを追加します。", remove: "選んだアイコンだけを、取り外します", replace: "選択したアイコンのみに変更します。選択していない欄は空になります。" };
     [["add", "追加する"], ["remove", "外す"], ["replace", "置き換える"]].forEach(function (m) {
       var lab = make("label", undefined, "pt-mi-mode"), r = make("input"); r.type = "radio"; r.name = "pt-mi-mode"; r.value = m[0]; r.checked = bulkMode === m[0];
       r.addEventListener("change", function () { bulkMode = m[0]; hint.textContent = MODEHINT[m[0]]; }); lab.append(r, make("span", m[1])); modes.appendChild(lab);

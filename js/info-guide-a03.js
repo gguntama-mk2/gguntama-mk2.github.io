@@ -4,7 +4,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   <section class="pt-hero">
     <span class="pt-kicker">PROJECT T START GUIDE</span>
     <h2>各種導入方法</h2>
-    <p>PROJECT Tを初めて使う方向けに、必要な設定を順番にまとめています。まずは下の「最短ルート」から進めてください。</p>
+    <p>PROJECT Tを初めて使う方向けに、必要な設定を順番にまとめています。まずは下の「初期設定の手順」から進めてください。</p>
     <div class="pt-actions"><button class="pt-btn primary" type="button" data-pt-go="download">① Recorderを入手</button><a class="pt-btn" href="https://obsproject.com/download" target="_blank" rel="noopener noreferrer">OBS公式ダウンロード ↗</a></div>
   </section>
 
@@ -14,7 +14,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </nav>
 
   <section class="pt-sec">
-    <h2>最短ルート</h2>
+    <h2>初期設定の手順</h2>
     <ol class="pt-steps">
       <li><div><b>PROJECT T Recorderをインストール</b><span>「ダウンロード」ページからRecorderを入手します。</span></div></li>
       <li><div><b>PROJECT Tへログイン</b><span>DiscordまたはGoogleでPROJECT Tにログインします。</span></div></li>
@@ -67,7 +67,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
     <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>TEKKEN 8で自分のTEKKEN IDを確認</b><span>ゲーム内のプロフィールに表示される、英数字のIDです。PROJECT Tを利用する本人のIDを確認します。</span></div></li>
       <li><div><b>PROJECT Tの「ログイン」ページを開く</b><span>先にPROJECT Tへログインします。ログイン後、「TEKKEN ID（対戦データの照合）」の欄が表示されます。</span></div></li>
-      <li><div><b>TEKKEN IDを入力</b><span>ふつうは12文字です。大文字・小文字はゲームの表示どおりに入力し、「登録する」を押します。</span></div></li>
+      <li><div><b>TEKKEN IDを入力</b><span>通常は12文字です。大文字・小文字はゲーム内の表示どおりに入力し、「登録する」を押してください。</span></div></li>
       <li><div><b>登録完了を確認</b><span>登録したTEKKEN IDはVSデータの照合に使います。登録は任意で、あとから変更・解除できます。</span></div></li>
     </ol></div></details>
   </section>
@@ -89,7 +89,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
       <li><div><b>WebSocketを確認</b><span>OBS Studio 28以降ではWebSocket機能が標準搭載されています。追加のWebSocketプラグインは不要です。</span></div></li>
       <li><div><b>ツール → WebSocket Server Settings</b><span>認証は有効のまま使用します。PROJECT T Recorderは同じPCから接続します。</span></div></li>
       <li><div><b>Recorderで接続確認</b><span>既定のWebSocket 5.xポートは4455です。PROJECT Tは原則として127.0.0.1:4455へ接続します。</span></div></li>
-      <li><div><b>Replay Buffer/録画準備を確認</b><span>Recorderのセットアップ画面で正常表示になったら完了です。</span></div></li>
+      <li><div><b>Replay Buffer/録画準備を確認</b><span>Recorderのセットアップ画面で正常と表示されたら完了です。</span></div></li>
     </ol><div class="pt-note"><b>セキュリティ：</b>OBS WebSocketの4455番ポートをルーターやインターネットへ公開しないでください。同一PC内のローカル接続だけで利用します。</div><div class="pt-actions"><a class="pt-btn primary" href="https://obsproject.com/download" target="_blank" rel="noopener noreferrer">OBS Studio公式ダウンロード ↗</a><a class="pt-btn" href="https://obsproject.com/kb/remote-control-guide" target="_blank" rel="noopener noreferrer">OBS公式WebSocketガイド ↗</a></div></div></details>
   </section>
 

@@ -172,7 +172,7 @@
     outer.append(note("調査ステータスは管理者間で共有されます。「検証済み」は管理者による記録であり、実機検証の証明ではありません。"),filtersUI(scope));
     const counter=el("p",filtered(scope).length+" / "+sourceRows(scope).length+"件","pt-cloud-filter-count");
     const buttons=node("div","pt-cloud-list-actions");
-    const csv=el("button","表示中をCSV出力","btn");csv.type="button";csv.addEventListener("click",()=>exportRows(scope));
+    const csv=el("button","表示中のデータをCSVで出力","btn");csv.type="button";csv.addEventListener("click",()=>exportRows(scope));
     buttons.append(csv);outer.append(counter,buttons);
     const results=node("div","pt-cloud-results");renderRowsInto(scope,results);outer.append(results);
     return [outer];
@@ -196,7 +196,7 @@
     if(!payload?.reports?.[scope])return [];
     const d=diff(scope),out=[node("div","pt-cloud-compare")];
     if(!d){
-      out[0].append(note("比較できる過去の解析版はまだありません。次回、解析内容に変更が生じると差分を表示できます。"));
+      out[0].append(note("比較できる過去の解析結果がありません。次回の解析結果に変更がある場合は、差分を表示できます。"));
       return out;
     }
     out[0].append(

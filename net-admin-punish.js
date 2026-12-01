@@ -45,12 +45,12 @@
   function restoreHeld() {
     var held=heldDraft,identity=activeIdentity;
     if(!held||!identity||held.identity.principal!==identity.principal||S.busy||S.locked||S.syncPending)return;
-    if(held.uncertain)return note("旧権限の結果未確認操作があります。適用有無を管理者が別途確認するまで編集を復旧しません。再送禁止。", "err");
+    if(held.uncertain)return note("権限変更前の操作結果を確認できていません。反映されたか管理者が確認するまで編集内容は復元できません。同じ操作を再送しないでください。", "err");
     var ve=S.viewEpoch,ee=S.editEpoch;
     S.busy=true;render();note("保全した編集の元データ・保存版を確認中…");
     store.get(held.char).then(function(g){
       if(!heldDraft||heldDraft!==held||!identityEq(activeIdentity,identity)||S.viewEpoch!==ve||S.editEpoch!==ee)return;
-      if(g.edit_blocked||g.base_hash!==held.base_hash){note("元データが変わったか編集停止中です。保全編集は復旧せず保持します。", "err");return;}
+      if(g.edit_blocked||g.base_hash!==held.base_hash){note("元データが更新されたか、編集が停止されています。未保存の編集内容は復元せず、そのまま保持します。", "err");return;}
       if(!S.cur||S.cur.id!==held.char){note("同じキャラを選択してから復旧してください。保全内容は保持します。", "err");return;}
       if(S.dirty||S.conflict||S.syncPending||S.locked){note("編集中・競合中は復旧できません。内容は保持します。", "err");return;}
       // Rebuild from the fresh response and keep a conflict if another admin saved meanwhile.
@@ -103,7 +103,7 @@
   function transferFail(msg){transferStage=null;note("バックアップ読込拒否："+msg,"err");render();}
   function exportDraft(){
     var c=S.cur;
-    if(!c||c.blocked||!activeIdentity||!S.dirty||S.busy)return note("未保存編集がある管理者のみエクスポートできます","err");
+    if(!c||c.blocked||!activeIdentity||!S.dirty||S.busy)return note("未保存の編集内容がある管理者のみ、編集ファイルを書き出せます。","err");
     var item={format:TRANSFER_FORMAT,version:1,principal:activeIdentity.principal,permission_epoch:activeIdentity.epoch,
       char:c.id,revision:c.revision,base_hash:c.base_hash,saved_fp:C.fp(conflictFingerprint(c)),
       stance:S.stance,slots:clone(S.edit),slots_fp:C.fp(C.order(S.edit))};
@@ -136,20 +136,20 @@
          !Number.isSafeInteger(entry.revision)||entry.revision<0||
          typeof entry.base_hash!=="string"||!/^[0-9a-f]{64}$/.test(entry.saved_fp)||
          !/^[0-9a-f]{64}$/.test(entry.slots_fp)||!["stand","crouch"].includes(entry.stance))throw Error("ファイル形式・項目に不正があります");
-      if(entry.principal!==identity.principal||entry.permission_epoch!==identity.epoch)throw Error("同一主体・権限世代ではありません");
+      if(entry.principal!==identity.principal||entry.permission_epoch!==identity.epoch)throw Error("保存時と現在のアカウント、または権限の世代が一致しません。");
       if(entry.char!==c.id)throw Error("キャラが異なります。ファイルのキャラを選んでください");
       if(!Array.isArray(entry.slots)||entry.slots.length>110||!C.jsonData(entry.slots))throw Error("枠配列が不正です");
       var validationResult=C.validateSlots(entry.slots,c.char.moves,c.builtin);
       if(validationResult.errors.length)throw Error("編集データ不正："+validationResult.errors[0]);
-      if(C.fp(C.order(entry.slots))!==entry.slots_fp)throw Error("編集内容指紋が一致しません");
+      if(C.fp(C.order(entry.slots))!==entry.slots_fp)throw Error("編集内容の照合用識別値が一致しません。");
       if(!await checkTransferIdentity(identity))throw Error("認証または権限世代が変更されました");
       var g=await store.get(c.id);
       if(S.cur!==c||S.viewEpoch!==ve||S.editEpoch!==ee||!identityEq(activeIdentity,identity))throw Error("読込中に画面・主体が変わりました");
       if(g.edit_blocked||g.base_hash!==entry.base_hash||g.base_hash!==c.base_hash)throw Error("元データ変更・編集停止：適用を拒否します");
-      if(g.revision!==entry.revision||remoteTransferSnapshot(g)!==entry.saved_fp)throw Error("保存版または内容が変更されました（409相当）。自動上書きはしません");
+      if(g.revision!==entry.revision||remoteTransferSnapshot(g)!==entry.saved_fp)throw Error("保存済みの版または内容が変更されています（409相当）。自動で上書きはしません。");
       if(S.dirty||S.conflict||S.locked||S.syncPending)throw Error("編集中の状態が変化しました");
       transferStage={entry:entry,identity:identity,view:ve,edit:ee,server_fp:remoteTransferSnapshot(g)};
-      note("ファイルを確認しました。枠の差分を確認後、明示的に手元編集へ適用してください。保存・公開は行いません");
+      note("ファイルを確認しました。枠の変更内容を確認してから、編集画面に適用してください。この操作では保存・公開しません。");
     }catch(e){transferStage=null;note("バックアップ読込拒否："+e.message,"err");}
     finally{if(S.cur===c&&S.viewEpoch===ve){S.busy=false;render();}}
   }

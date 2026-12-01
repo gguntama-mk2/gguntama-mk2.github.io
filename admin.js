@@ -12,11 +12,11 @@
   var ACTION_JA = { admin_grant: "管理者を付与", admin_grant_noop: "管理者の付与（すでに管理者）", admin_revoke: "管理者を解除", admin_revoke_noop: "管理者の解除（管理者ではなかった）",
     admin_revoke_denied_self: "自分の解除を拒否", admin_revoke_denied_last: "最後の管理者の解除を拒否", admin_bootstrap: "初期設定で管理者に", admin_account_deleted: "管理者が退会",
     admin_delete_account_denied_last: "最後の管理者の退会を拒否", checksheet_save_draft: "下書きを保存", checksheet_publish: "公開", checksheet_revert: "公開済みに戻す", checksheet_remove_override: "上書きを削除（元データへ）",
-    checksheet_rebase: "最新の元データに合わせて保存", checksheet_save_denied_base_changed: "下書き保存を拒否（元データが更新済み）", checksheet_publish_denied_base_changed: "公開を拒否（元データが更新済み）", cloud_review_update: "クラウド解析の調査状況を更新", "combo_videos.set": "コンボ動画を登録", "combo_videos.reset": "コンボ動画の登録を解除" };
+    checksheet_rebase: "最新の元データに合わせて保存", checksheet_save_denied_base_changed: "元データが更新されたため、下書きを保存できません。", checksheet_publish_denied_base_changed: "公開を拒否（元データが更新済み）", cloud_review_update: "クラウド解析の調査状況を更新", "combo_videos.set": "コンボ動画を登録", "combo_videos.reset": "コンボ動画の登録を解除" };
   var HIST_JA = { save_draft: "下書きを保存", publish: "公開", revert_to_published: "公開済みに戻す", remove_override: "上書きを削除", rebase: "最新の元データに合わせて保存" };
   var FIELD_JA = { name: "技名", y: "読み", t: "タグ", tg: "取得・消費", ss: "強化状態", off: "対象外" };
   // 元データが更新されたときの案内（固定の文言）
-  var MSG_BASE = ["元の技チェックシートデータが更新されています。", "この編集データは古い元データを基準に作成されています。", "最新データへ統合してから公開してください。"];
+  var MSG_BASE = ["元の技チェックシートデータが更新されています。", "この編集データは以前の元データをもとに作成されています。", "最新データへ統合してから公開してください。"];
   var MSG_PUBLISH_CONFIRM = "この内容を一般公開の技チェックシートへ反映します。よろしいですか？";
   var MSG_GRANT_CONFIRM = "このユーザーへ管理者権限を付与しますか？";
 
@@ -81,19 +81,19 @@
     try { r = await fetch(API + path, init); raw = await r.text(); if (ac.signal.aborted) throw new Error("aborted"); }
     catch (fe) {
       var status = r && r.status, denied = status === 401 || status === 403;
-      var ne = new Error(denied ? "HTTP " + status : !read ? "書き込み結果が不明です。再送せず、最新の状態を確認してください。" : ac.signal.aborted ? "時間切れ（応答がありません）" : "通信できませんでした");
+      var ne = new Error(denied ? "HTTP " + status : !read ? "操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。" : ac.signal.aborted ? "サーバーからの応答が時間内にありませんでした。" : "通信できませんでした");
       ne.status = status; ne.transient = read && !denied && (!status || r.ok || status === 502 || status === 503 || status === 504); ne.unknownWrite = !read && !denied; throw ne;
     } finally { clearTimeout(to); }
     try { data = JSON.parse(raw); } catch (_) { bad = true; }
     if (r.ok && (bad || data === null || typeof data !== "object")) {
-      var je = new Error(read ? "サーバーの返答を読めませんでした" : "書き込み結果が不明です。再送せず、最新の状態を確認してください。"); je.unknownWrite = !read; throw je;
+      var je = new Error(read ? "サーバーの応答を読み取れませんでした。" : "操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。"); je.unknownWrite = !read; throw je;
     }
     // 明示的なCSRF拒否のみ従来どおり再認証。通信断・本文失敗・結果不明は再送しない。
     if (r.status === 403 && !read && !opt.retried && data && /CSRF/.test(String(data.detail))) {
       var principal = S.me && S.me.project_t_id;
       var current = await api("/api/v1/me");
       if (!principal || current.project_t_id !== principal || current.is_admin !== true || typeof current.csrf_token !== "string") {
-        var auth = new Error("同じ管理者でログインし直してください。編集内容は保持しています。"); auth.status = 403; throw auth;
+        var auth = new Error("同じ管理者アカウントで再ログインしてください。編集内容は保持しています。"); auth.status = 403; throw auth;
       }
       S.me = current; S.csrf = current.csrf_token;
       return api(path, Object.assign({}, opt, { retried: true }));
@@ -101,7 +101,7 @@
     if (!r.ok) {
       var d = data && data.detail, e = new Error(typeof d === "string" ? d : (d && d.message) || ("HTTP " + r.status));
       e.status = r.status; e.detail = d;
-      if (!read && r.status >= 500) { e.unknownWrite = true; e.message += "。書き込み結果が不明です。再送せず、最新の状態を確認してください。"; }
+      if (!read && r.status >= 500) { e.unknownWrite = true; e.message += "。操作が完了したか確認できません。同じ操作を再送せず、最新の状態を確認してください。"; }
       throw e;
     }
     return data;
@@ -317,7 +317,7 @@
         meta = J("CHARACTERS.map(function(c){return {id:c.id,en:c.en,name:c.name,n:c.n}})");
     var manifest = await readBaseJSON("checksheet-base.json", my), entries = manifest && manifest.characters;
     if (!manifest || manifest.algo !== "sha256-canon-v1" || !entries || !meta.length ||
-        Object.keys(entries).length !== meta.length || new Set(meta.map(function(c){return c.id;})).size !== meta.length) throw new Error("技データ一覧と指紋台帳が一致しません");
+        Object.keys(entries).length !== meta.length || new Set(meta.map(function(c){return c.id;})).size !== meta.length) throw new Error("技データ一覧と照合用の識別情報（ハッシュの台帳）が一致しません。");
     var chars = [], hashes = Object.create(null);
     for (var i = 0; i < meta.length; i += 6) {
       var chunk = await Promise.all(meta.slice(i, i + 6).map(async function (c) {
