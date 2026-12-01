@@ -46,7 +46,81 @@ function sanitizeScope(a){
  }
  return scope;
 }
-function validate(doc){
+// Wavu06 writes PRIVATE_REVIEW only after successful bounded manual aggregation.
+// Import into browser memory only; no direct API, persistence, or publication.
+function normalizeWavuPrivateReview(doc){
+ if(!doc||doc.schema!=='project-t-wavu-aggregate/1')return doc;
+ if(doc.publication!=='PRIVATE_REVIEW'||doc.source!=='Wavu Wank (PROJECT T独自集計)'||
+    doc.source_url!=='https://wank.wavu.wiki/api')throw Error('Wavuの非公開確認用JSONではありません');
+ const min=doc.minimum_count;
+ if(!Number.isInteger(min)||min<30||min>10000)throw Error('30件未満の統計は表示できません');
+ if(!Number.isInteger(doc.match_count)||doc.match_count<1||
+    !Number.isInteger(doc.requests)||doc.requests<1||doc.requests>6)throw Error('集計元の件数が不正です');
+ const forbidden=new Set(['polaris_id','p1_polaris_id','p2_polaris_id','tekken_id','user_id',
+                          'p1_name','p2_name','battle_id','battle_key','replays','battles']);
+ function checkPrivate(value,depth=0){
+  if(depth>24)throw Error('データ階層が深すぎます');
+  if(Array.isArray(value)){for(const item of value)checkPrivate(item,depth+1);}
+  else if(value&&typeof value==='object'){
+   for(const [key,item] of Object.entries(value)){
+    if(forbidden.has(key))throw Error('個人識別情報を含むファイルは読み込めません');
+    checkPrivate(item,depth+1);
+   }
+  }
+ }
+ checkPrivate(doc);
+ if(!Array.isArray(doc.scopes)||doc.scopes.length<1||doc.scopes.length>8)
+  throw Error('集計対象の範囲が不正です');
+ let totalSides=0;
+ const scopes=doc.scopes.map(entry=>{
+  if(!entry||!entry.scope||!entry.metrics)throw Error('集計構造が不正です');
+  if(!isoDate(entry.scope.period_start)||!isoDate(entry.scope.period_end)||
+     Date.parse(entry.scope.period_start)>=Date.parse(entry.scope.period_end)||
+     Date.parse(entry.scope.period_end)>Date.parse(doc.observed))throw Error('集計期間が不正です');
+  const metrics={};
+  const names=['rank','usage','win','matchup'];
+  if(Object.keys(entry.metrics).sort().join(',')!==names.slice().sort().join(','))
+   throw Error('4統計の内容が不足しています');
+  const sides=entry.metrics.usage.sample_count;
+  if(!Number.isInteger(sides)||sides<2||sides%2!==0||
+     entry.metrics.win.sample_count!==sides||entry.metrics.matchup.sample_count!==sides||
+     !Number.isInteger(entry.metrics.rank.sample_count)||
+     entry.metrics.rank.sample_count<0||entry.metrics.rank.sample_count>sides)
+   throw Error('集計母数が一致しません');
+  totalSides+=sides;
+  for(const name of names){
+   const metric=entry.metrics[name];
+   if(!metric||!Array.isArray(metric.rows)||metric.rows.length>1000||
+      !['AVAILABLE_AGGREGATE','INSUFFICIENT_SAMPLE','NOT_PROVIDED'].includes(metric.status)||
+      !Number.isInteger(metric.sample_count)||metric.sample_count<0||
+      typeof metric.definition!=='string'||!metric.definition.trim()||
+      metric.definition.length>1000)throw Error(name+' の集計内容が不正です');
+   if((metric.status==='AVAILABLE_AGGREGATE')!==Boolean(metric.rows.length))
+    throw Error(name+' の集計状態が不正です');
+   for(const row of metric.rows){
+    if(!validRow(row,name)||countMetric(row,name)<min||
+       countMetric(row,name)>metric.sample_count)
+     throw Error(name+' の母数・割合が不正です');
+    if(name==='rank'||name==='usage'){
+     if(Math.abs(row.share-row.count/metric.sample_count)>1e-8)
+      throw Error(name+' の割合が母数と一致しません');
+    }
+   }
+   metrics[name]={
+    status:metric.status==='AVAILABLE_AGGREGATE'?'AVAILABLE_LOCAL':metric.status,
+    rows:metric.rows,sample_count:metric.sample_count,
+    definition:metric.definition
+   };
+  }
+  return {scope:entry.scope,metrics};
+ });
+ if(totalSides!==doc.match_count*2)throw Error('試合件数と対戦参加数が一致しません');
+ return {source:doc.source,observed:doc.observed,expires:doc.expires,
+         publication:'PRIVATE',isWavuReview:true,scopes};
+}
+
+function validate(input){
+ const doc=normalizeWavuPrivateReview(input);
  if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('JSONの形式が異なります');
  if(!onlyString(doc.source)||!isoDate(doc.observed))throw Error('出典または更新日時が不足しています');
  if(doc.source==='synthetic'||doc.source==='EWGF.gg'||doc.source==='ewgf.gg')throw Error('合成データと無許諾の提供元表示は利用できません');
@@ -65,11 +139,11 @@ function validate(doc){
      if(m.rows.length>1000)throw Error(key+' の項目が多すぎます');
      if(m.status!=='AVAILABLE_LOCAL'&&m.rows.length>0)throw Error(key+' の未提供指標に数値があります');
      if(m.rows.some(row=>!validRow(row,key)))throw Error(key+' の数値・識別子が不正です');
-     metrics[key]={status:m.status,rows:m.rows.map(row=>({id:row.id,share:row.share,win_rate:row.win_rate,count:row.count,denominator:row.denominator}))};
+     metrics[key]={status:m.status,rows:m.rows.map(row=>({id:row.id,share:row.share,win_rate:row.win_rate,count:row.count,denominator:row.denominator})),sample_count:Number.isInteger(m.sample_count)?m.sample_count:null,definition:typeof m.definition==='string'?m.definition:null};
    }
    out.push({scope,metrics});
  }
- return {source:doc.source,observed:doc.observed,expires:doc.expires||null,scopes:out};
+ return {source:doc.source,observed:doc.observed,expires:doc.expires||null,isWavuReview:doc.isWavuReview===true,scopes:out};
 }
 function populateFilters(){
  for(const [name,id,part] of [['region','filter-region','region'],['rank','filter-rank','rank_scope'],['patch','filter-patch','patch']]){
@@ -88,18 +162,18 @@ function selectDataset(){if(!dataset)return;
 function setData(doc){
  const parsed=validate(doc);
  datasets=parsed.scopes;dataset=datasets[0];
- window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires};
+ window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires,isWavuReview:parsed.isWavuReview};
  populateFilters();$('search').disabled=false;
  text('source-name',parsed.source);text('observed-at',formatDate(parsed.observed));text('patch-name',dataset.scope.patch);
- text('dataset-status','LOCAL DATA');$('dataset-status').className='';
+ text('dataset-status',parsed.isWavuReview?'WAVU LOCAL REVIEW':'LOCAL DATA');$('dataset-status').className='';
  $('notice').querySelector('strong').textContent='ローカル集計データを読み込みました';
- $('notice').querySelector('p').textContent='端末内のメモリで表示しています。通信・保存は行っていません。提供元がEWGFであると確認したわけではありません。';
+ $('notice').querySelector('p').textContent=parsed.isWavuReview?'Wavu由来と記載された非公開集計ファイルを端末内で表示しています。取得元の真偽や再公開権利は画面では確認していません。通信・保存はしません。':'端末内のメモリで表示しています。通信・保存は行っていません。提供元がEWGFであると確認したわけではありません。';
  render();
 }
 function render(){
  const m=dataset?.metrics?.[active];const def=labels[active];
  for(const b of document.querySelectorAll('[data-metric]'))attr(b,'aria-pressed',String(b.dataset.metric===active));
- text('active-title',def.name);text('active-desc',def.desc);text('row-heading',def.head);text('table-col-name',def.col);text('table-col-rate',def.rate);
+ text('active-title',def.name);text('active-desc',m?.definition||def.desc);text('row-heading',def.head);text('table-col-name',def.col);text('table-col-rate',def.rate);
  text('tile-primary-label',active==='win'||active==='matchup'?'最大カテゴリの勝率':'最大カテゴリの割合');
  text('patch-name',dataset?.scope.patch||'—');
  text('period-name',dataset?.scope.period_start&&dataset?.scope.period_end? '集計期間: '+formatDate(dataset.scope.period_start)+' 〜 '+formatDate(dataset.scope.period_end):'集計期間: 未提供');
@@ -111,8 +185,8 @@ function render(){
  }).sort((a,b)=>((b.share??b.win_rate)-(a.share??a.win_rate))):[];
  const r0=results[0];const rate=r0?(r0.share??r0.win_rate):null;
  text('tile-primary',rate==null?'—':percentage(rate));text('tile-rows',status==='AVAILABLE_LOCAL'?formatNum(results.length):'—');
- const n=results.reduce((max,row)=>Math.max(max,countMetric(row,active)||0),0);
- text('tile-sample',status==='AVAILABLE_LOCAL'&&results.length?formatNum(n):'—');
+ const sample=Number.isInteger(m?.sample_count)?m.sample_count:null;
+ text('tile-sample',status==='AVAILABLE_LOCAL'&&results.length&&sample!==null?formatNum(sample):'—');
  if(!results.length){emptyStatus(status==='EXPIRED'?'統計データの期限が切れています':status==='INSUFFICIENT_SAMPLE'?'必要な母数が不足しています':status==='AVAILABLE_LOCAL'?'該当する項目がありません':'統計データがありません',status==='EXPIRED'?'STATUS / EXPIRED':status==='INSUFFICIENT_SAMPLE'?'STATUS / INSUFFICIENT_SAMPLE':status==='AVAILABLE_LOCAL'?'STATUS / NO_MATCH':'STATUS / NOT_PROVIDED');return;}
  $('empty-state').hidden=true;$('table-wrap').hidden=false;
  const body=$('data-rows');body.replaceChildren();const fragment=document.createDocumentFragment();
