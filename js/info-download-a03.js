@@ -24,7 +24,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
       <li>勝ち負け・取ったラウンド数・キャラ・TEKKEN POWER・段位を記録して、VS ページに表示します。</li>
       <li>Discord の PROJECT T Bot から、録画した試合を自分の YouTube チャンネルへ投稿できます（初めは限定公開）。</li>
       <li>アプリから投稿するときは、ラウンドの頭出し（チャプター）を YouTube の説明欄に自動で付けます。回線が不安定でも、自動でやり直します。</li>
-      <li>新しい版が出ると知らせ、アプリの中から更新できます。手動で録画を始める・止めるショートカット（Ctrl+Alt+R）、ディスクの空きの警告、不具合のときの診断情報の保存もできます。</li>
+      <li>新しい版は、このページから保存して入れます。手動で録画を始める・止めるショートカット（Ctrl+Alt+R）、ディスクの空きの警告、不具合のときの診断情報の保存もできます。</li>
     </ul>
     <div class="pt-note">画面の読み取りは、すべてあなたのパソコンの中で行います。ゲーム画面の画像を PROJECT T のサーバーに送ることはありません。</div>
   </section>
@@ -49,6 +49,16 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
       <li><div><b>PROJECT Tへログイン</b><span>ブラウザが開いたらPROJECT Tへログインし、Recorderとの接続を許可します。</span></div></li>
       <li><div><b>OBS / YouTube / TEKKEN IDを確認</b><span>OBSの接続、YouTubeチャンネル、TEKKEN IDを順番に設定します。Discord Botは必要に応じて追加します。</span></div></li>
       <li><div><b>セットアップ完了</b><span>必要な接続が完了したら、TEKKEN 8を起動して利用できます。</span></div></li>
+    </ol>
+  </section>
+
+  <section class="pt-sec">
+    <h2>すでに使っている方の更新方法</h2>
+    <p>今回の版は、アプリの中の更新には出ません。次の順で入れてください。</p>
+    <ol class="pt-steps">
+      <li><div><b>録画と投稿を終わらせる</b><span>録画中の試合や、投稿中の動画がないことを確認します。</span></div></li>
+      <li><div><b>OBS と Recorder を終了する</b><span>どちらかが起動していると、インストールは中止されます。</span></div></li>
+      <li><div><b>ダウンロードして実行する</b><span>このページのボタンから保存したファイルを開き、画面の案内に従ってインストールします。</span></div></li>
     </ol>
   </section>
 
