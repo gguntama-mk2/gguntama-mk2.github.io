@@ -44,7 +44,7 @@ html[data-theme="navy"] .ga-lb.land .ga-lb-rot { color: #1a1330; }
   .ga-lb.land .ga-lb-fig { max-width: none; }
   .ga-lb.land .ga-lb-cap { display: none; }
 }
-@media (max-width: 719.98px) { .ga-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ga-card .cap { padding: 6px 10px 8px; font-size: .75rem; } }
+@media (max-width: 719.98px) { .ga-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ga-card .cap { padding: 6px 10px 8px; font-size: .75rem; flex-wrap:wrap; row-gap:4px; } .ga-card .cap > * { min-width:0; max-width:100%; overflow-wrap:anywhere; } .ga-card .cap i { margin-left:auto; } }
 @media (prefers-reduced-motion: reduce) { .ga-card, .ga-lb { transition: none; } }
 @media print { .ga, .ga-lb { display: none !important; } }
 `;const st=document.createElement("style");st.id="gaCss";st.textContent=css;document.head.appendChild(st);const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const store=()=>window.PXS||null;const charName=id=>{const c=(typeof CHARACTERS!=="undefined"?CHARACTERS:[]).find(x=>x.id===id);return c?c.name:id;};const seq=k=>k.indexOf("~")<0?1:(+k.split("~")[1]||0);const imgsOf=id=>{const S=store();return S?S.ids().filter(k=>k===id||k.indexOf(id+"~")===0).sort((a,b)=>seq(a)-seq(b)):[];};const cache={};function bitmapOf(key){const S=store(),ck=key+"|"+(S&&S.rev?S.rev(key):"");if(!cache[ck]){const p=S.gallery(key);cache[ck]=p;p.catch(()=>{if(cache[ck]===p)delete cache[ck];});}

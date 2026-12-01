@@ -146,6 +146,8 @@
 @media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 16px;padding:7px 5px;column-gap:2px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.6875rem;letter-spacing:-.05em}#t02Sheet .move-card .grid.t02-frame .cell > .t02-box{width:16px;height:16px}}
 /* 幅の狭い画面では「その他」の札を項目名の下に置き、札の中の折り返しを防ぐ */
 @media (max-width:380px){#t02Sheet .move-card .t02-info .t02-other{flex-direction:column;align-items:stretch;gap:5px}}
+/* SP_Design04: keep tag text inside the available card width. */
+@media (max-width:900px){#t02Sheet .move-card .t02-info .tg2{max-width:100%;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}}
 @media (max-width:370px){#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.75rem;letter-spacing:-.08em}}
 @media (max-width:340px){#t02Sheet .move-card .grid.t02-frame .cell{grid-template-columns:minmax(0,1fr) 16px;padding:7px 5px}#t02Sheet .move-card .grid.t02-frame .cell > .lab{font-size:.6875rem;letter-spacing:-.1em}}
 #t02Sheet .move-card .grid.t02-frame .cell[role=checkbox] > .t02-box{margin-left:0;justify-self:end}

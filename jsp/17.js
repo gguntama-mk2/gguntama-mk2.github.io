@@ -117,7 +117,8 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=`
     .search { font-size: 16px; min-width: 0; width: 100%; }
     .filters { display: grid; grid-template-columns: 1fr; gap: 8px; }
     .fgrp select { width: 100%; }
-    .chips { grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr)); }
+    .chips { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr)); }
+    .pc .bd.h { max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; border-radius:8px; }
     .mv { grid-template-columns: 1fr; }
   }
 
