@@ -167,7 +167,7 @@
     window.PTAdminMoveMedia.mount(sec.media, { csrf: function () { return S.csrf; }, characters: function () { return effChars(); }, catalogReady: catalogReady });
     window.PTAdminMoveIcons.mount(sec.icons, { csrf: function () { return S.csrf; }, characters: function () { return effChars(); }, catalogReady: catalogReady, win: function () { return S.win; } });
     window.PTAdminComboVideos.mount(sec.combo, { csrf: function () { return S.csrf; } });      // コンボ動画登録（コンボ集のコンボに YouTube の動画を登録）
-    var comCtx = { characters: function () { return S.chars || []; } };
+    var comCtx = { characters: function () { return S.chars || []; }, api: api };
     window.PTAdminCommunity.mountPlayers(sec.players, comCtx); window.PTAdminCommunity.mountTournaments(sec.tournaments, comCtx);
     window.PTAdminModal = confirmModal; window.PTAdminCommunityPublish.mount(sec.publish, { api: api, csrf: function () { return S.csrf; } });
     window.PTAdminPxImages.mount(sec.px, { csrf: function () { return S.csrf; }, characters: function () { return S.chars || []; }, win: function () { return S.win; } });

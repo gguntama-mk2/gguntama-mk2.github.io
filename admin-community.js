@@ -679,6 +679,128 @@
     card.appendChild(tabs); el.appendChild(card);
     if (TF.tab === "results") drawResults(card); else drawCalendar(card);
   }
+  // Auto03: explicit review, exact identity only for updates; no publication or server writes.
+  function sgUrl(v) {
+    try { var u=new URL(v); return u.protocol==='https:' && ['start.gg','www.start.gg'].includes(u.hostname) && !u.port && !u.username && !u.password ? u.pathname.toLowerCase().replace(/\/$/,'') : ''; } catch(_) { return ''; }
+  }
+  function sgIdentity(x,m,kind) {
+    var k=sgUrl(kind==='result'?x.source:x.source_url), id=x.startgg_event_id == null ? '' : String(x.startgg_event_id), key=sgUrl(m.url);
+    if (id && id!==m.event_id && k && k===key) return 'conflict';
+    if (id===m.event_id && k && k!==key) return 'conflict';
+    return id===m.event_id || (key && k===key) ? 'exact' : '';
+  }
+  function sgMatches(list,m,dd,kind) {
+    var names=[m.tournament,m.tournament+' / '+m.event].map(function(x){return x.trim().toLowerCase();});
+    return list.map(function(x){
+      var variants=kind==='schedule' && x.override ? [x,Object.assign({},x,x.override)] : [x];
+      var states=variants.map(function(y){return sgIdentity(y,m,kind);});
+      var nameDate=variants.some(function(y){var date=String((kind==='result'?y.date:y.start_date)||'');return names.includes(String(y.name||'').trim().toLowerCase()) && date && (dd.startsWith(date)||date.startsWith(dd));});
+      var mode=states.includes('conflict')?'conflict':states.includes('exact')?'exact':x.id==='sgg-'+m.event_id||nameDate?'ambiguous':'';
+      return {id:x.id,mode:mode};
+    }).filter(function(x){return x.mode;});
+  }
+  function sgRows(v) {
+    if (!v.result_eligible || !Array.isArray(v.rows) || !v.rows.length || v.rows.length!==v.valid || v.valid!==v.meta.num_entrants || v.unverified!==0) throw Error('完全な順位候補ではありません');
+    var seen=new Set();return v.rows.map(function(r){
+      if (!r || typeof r.entrant_id!=='string' || !/^[1-9][0-9]{0,19}$/.test(r.entrant_id)||seen.has(r.entrant_id)||!Number.isInteger(r.rank)||r.rank<1||typeof r.playerName!=='string'||!r.playerName.trim()) throw Error('順位候補が不正です');
+      seen.add(r.entrant_id);return {rank:r.rank,playerName:r.playerName,startgg_entrant_id:r.entrant_id};
+    });
+  }
+  function sgPlan(S,v,dd,kind,targetId,links) {
+    var m=v.meta;
+    if(!m||typeof m.event_id!=='string'||!/^[1-9][0-9]{0,19}$/.test(m.event_id)||!sgUrl(m.url)||!isDate(dd)) throw Error('候補または開催地の日付が不正です');
+    if(kind!=='result'&&kind!=='schedule')throw Error('対象外');
+    if(kind==='schedule'&&!v.schedule_eligible)throw Error('開催予定候補ではありません');
+    var list=kind==='result'?S.tournaments:S.events, matches=sgMatches(list,m,dd,kind), published=kind==='result'?v.matches:v.schedule_matches;
+    if(!Array.isArray(published))throw Error('公開台帳の照合結果なし');
+    if(targetId){
+      if(matches.length!==1||matches[0].id!==targetId||matches[0].mode!=='exact'||published.some(function(x){return x.id!==targetId||x.kind!=='source_match';}))throw Error('既存大会の同一性が確定できません。手動確認してください');
+    }else if(matches.length||published.length)throw Error('既存候補があります。新規登録を停止しました');
+    var old=targetId?list.find(function(x){return x.id===targetId;}):null;
+    var country=typeof m.country==='string'&&CC_RE.test(m.country)?m.country:null;
+    var city=typeof m.city==='string'&&m.city.trim()?m.city:null;
+    var out=old?clone(old):{id:'sgg-'+m.event_id,name:m.tournament+' / '+m.event};
+    out.startgg_event_id=m.event_id;
+    if(kind==='result'){
+      var rows=sgRows(v), oldRows=old?old.placements:[], assigned=new Set();
+      if(!Array.isArray(oldRows))throw Error('既存順位が不正です');
+      oldRows.forEach(function(r,i){
+        // Preserve all row metadata except imported name/rank. Never guess a player link.
+        var extra=Object.keys(r).filter(function(k){return !['rank','playerName','startgg_entrant_id'].includes(k);});
+        if(!extra.length)return;
+        var explicit=links&&links[String(i)], eid=r.startgg_entrant_id||explicit;
+        if(!eid)throw Error('既存選手紐付け・付帯情報の対応先を明示してください：'+(i+1));
+        if(r.startgg_entrant_id&&explicit&&explicit!==r.startgg_entrant_id)throw Error('既存参加者IDは変更できません');
+        var row=rows.find(function(x){return x.startgg_entrant_id===eid;});
+        if(!row||assigned.has(eid))throw Error('既存選手紐付け・付帯情報を安全に維持できません');
+        assigned.add(eid);extra.forEach(function(k){Object.defineProperty(row,k,{value:clone(r[k]),enumerable:true,writable:true,configurable:true});});
+      });
+      out.placements=rows;out.date=dd;out.source=m.url;
+      // Preserve old human labels when unchanged. Changed date requires explicit review; never leave an old label.
+      if(old&&old.date!==dd&&old.dateLabel)delete out.dateLabel;
+      if(country)out.country=country;if(city)out.place=city;
+    }else{
+      if(old&&old.end_date&&dd!==old.start_date)throw Error('終了日を持つ予定の日付変更は手動編集してください');
+      out.start_date=dd;out.source_url=m.url;if(country)out.country=country;if(city)out.location=city;
+      if(!old)Object.assign(out,{game:'TEKKEN 8',mode:'未確認',status:'scheduled',source_kind:'manual',source_name:'START.GG（管理者確認）'});
+      // Do not overwrite local overrides, links, hidden flags, status or administrator metadata.
+    }
+    return out;
+  }
+  async function autoStartggPanel() {
+    var commit=boundCommit(), el=ui.t.root, card=h('section',{class:'card'});
+    el.replaceChildren(card);card.append(h('h2',{text:'START.GG 自動取得候補'}),btn('戻る',drawT),h('p',{text:'取得・公開は実行しません。更新は固有IDまたは公式イベントURLが一致する1件だけ。'}));
+    var result=h('div',{});card.append(result,ui.t.note);
+    try{
+      if(typeof ctx.api!=='function')throw Error('自動取得機能は未接続です');
+      var data=await ctx.api('/api/v1/admin/startgg-auto/list',{fresh:true});if(!el.contains(card))return;
+      result.append(h('p',{text:'取得候補：'+data.items.length+'件'}),h('p',{text:JSON.stringify(data.report||{})}));
+      data.items.forEach(function(item){
+        var m=item.meta,d=h('details',{}),content=h('div',{}),opened=false;
+        d.append(h('summary',{text:m.tournament+' / '+m.event+' ｜ '+item.status+' ｜ '+item.valid+'件'}),content);result.append(d);
+        d.addEventListener('toggle',async function(){
+          if(!d.open||opened)return;opened=true;
+          try{
+            var path='/api/v1/admin/startgg-auto/event/'+encodeURIComponent(m.event_id),v=await ctx.api(path,{fresh:true});if(!el.contains(card))return;
+            var revision=0, mm=v.meta, date=h('input',{type:'date','aria-label':'開催地の日付'}), forms=h('div',{});
+            content.append(h('p',{text:'公式URL：'+mm.url+' ／ 未確認：'+v.unverified+'件 ／ 公開一致候補：'+JSON.stringify(v.matches)+' ／ 予定一致候補：'+JSON.stringify(v.schedule_matches)}),h('p',{text:'開始UTC：'+(mm.start_at?new Date(mm.start_at*1000).toISOString():'未確認')+'。開催地の日付を確認して入力してください。'}),date,forms);
+            if(v.rows.length){var rr=h('details',{},[h('summary',{text:'取得順位全件（'+v.rows.length+'件）'})]),ul=h('ol',{});v.rows.forEach(function(row){ul.append(h('li',{text:row.rank+'位 '+row.playerName+' ['+row.entrant_id+']'}));});rr.append(ul);content.append(rr);}
+            function review(kind){
+              revision++; var current=revision;
+              var dd=date.value;if(!isDate(dd)){say('開催地の日付を入力してください','error');return;}
+              var list=kind==='result'?ST.tournaments:ST.events, found=sgMatches(list,mm,dd,kind),target=found.length===1&&found[0].mode==='exact'?found[0].id:null, old=target?list.find(function(x){return x.id===target;}):null;
+              forms.replaceChildren();var fields={},preview=h('div',{});forms.append(h('p',{text:old?'更新対象：'+old.name+' ['+old.id+']':'新規候補'}));
+              if(kind==='result'&&old){(old.placements||[]).forEach(function(r,i){
+                if(r.startgg_entrant_id||!Object.keys(r).some(function(k){return !['rank','playerName','startgg_entrant_id'].includes(k);}))return;
+                var inp=h('input',{type:'text',inputmode:'numeric','aria-label':'既存行 '+(i+1)+' の対応参加者ID',placeholder:'取得順位の参加者IDを入力'});fields[String(i)]=inp;
+                forms.append(h('p',{text:'既存 '+r.rank+'位 '+(r.playerName||r.playerId||'')+'：既存紐付けの対応先を明示してください'}),inp);
+              });}
+              forms.append(btn('変更内容を確認',function(){
+                try{
+                  var links={};Object.keys(fields).forEach(function(k){links[k]=fields[k].value.trim();});
+                  var plan=sgPlan(ST,v,dd,kind,target,links), before=old?clone(old):null;
+                  preview.replaceChildren(h('p',{text:kind==='result'?'順位 '+(before?before.placements.length:0)+' → '+plan.placements.length+'件。既存選手IDは維持。':'開催予定の変更（管理者修正は維持）'}));
+                  var diff=h('details',{},[h('summary',{text:'変更前・変更後の全内容'}),h('pre',{text:JSON.stringify(before,null,2)}),h('pre',{text:JSON.stringify(plan,null,2)})]);preview.append(diff);
+                  var busy=false;preview.append(btn('承認して下書きに保存（未公開）',async function(){
+                    if(busy)return;busy=true;
+                    try{
+                      var fresh=await ctx.api(path,{fresh:true});if(!el.contains(card)||current!==revision||JSON.stringify(fresh)!==JSON.stringify(v)||date.value!==dd||Object.keys(fields).some(function(k){return fields[k].value.trim()!==links[k];}))throw Error('確認内容が変更されました。やり直してください');
+                      if(!confirm((target?'既存大会・予定の更新':'新規追加')+'を下書きに保存します。一般公開しません。よろしいですか？'))return;
+                      if(await commit(function(S){var next=sgPlan(S,fresh,dd,kind,target,links);if(JSON.stringify(next)!==JSON.stringify(plan))throw Error('確認後の変更を検出しました');var ls=kind==='result'?S.tournaments:S.events;if(target){var i=ls.findIndex(function(x){return x.id===target;});if(i<0||JSON.stringify(ls[i])!==JSON.stringify(before))throw Error('既存データが変更されました');ls[i]=next;}else ls.push(next);},'承認内容をこの端末の下書きに保存しました。未公開です。'))drawT();
+                    }catch(e){say(String(e.message||e),'error');}finally{busy=false;}
+                  },'primary'));
+                }catch(e){preview.replaceChildren(h('p',{text:String(e.message||e)}));}
+              }),preview);
+            }
+            if(v.result_eligible)content.append(btn('順位の追加・訂正を確認',function(){review('result');},'primary'));
+            if(v.schedule_eligible)content.append(btn('開催予定の追加・訂正を確認',function(){review('schedule');},'primary'));
+            if(!v.result_eligible&&!v.schedule_eligible)content.append(h('p',{text:'取り込み保留（不完全・未確認）'}));
+          }catch(e){content.append(h('p',{text:String(e.message||e)}));opened=false;}
+        });
+      });
+    }catch(e){result.append(h('p',{text:String(e.message||e)}));}
+  }
+
   function drawResults(card) {
     var commit = boundCommit();
     var list = ST.tournaments, bar = h("div", { class: "pt-cm-bar" });
@@ -687,7 +809,7 @@
     var cats = Array.from(new Set(list.map(function (t) { return t.category; }).filter(Boolean))).sort().map(function (c) { return [c, c]; });
     var q = h("input", { type: "search", placeholder: "大会名で検索", value: TF.q, oninput: function () { TF.q = q.value; rows(); } });
     bar.append(q, sel(years, TF.year, function (e) { TF.year = e.target.value; rows(); }, "開催年"), sel(cs, TF.country, function (e) { TF.country = e.target.value; rows(); }, "国"), sel(cats, TF.cat, function (e) { TF.cat = e.target.value; rows(); }, "大会区分"));
-    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet());
+    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet(), btn("START.GG 自動取得候補", autoStartggPanel));
     var count = h("p", { class: "pt-cm-count" }), body = h("tbody"), tbl = h("table", { class: "pt-cm-tbl" });
     tbl.appendChild(h("thead", {}, h("tr", {}, ["大会名", "開催", "国", "区分", "上位", ""].map(function (t) { return h("th", { text: t }); })))); tbl.appendChild(body);
     function rows() {
