@@ -3,7 +3,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; script-src-attr 'none'; connect-src 'self' https://api.project-t-god.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>START.GG 確認（管理者）</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#111;color:#eee}input{width:100%;padding:8px;box-sizing:border-box;margin:6px 0}button{padding:8px 16px}.box{border:1px solid #444;border-radius:8px;padding:12px;margin:12px 0}.err{color:#ff8a8a}.warn{color:#ffd27a}.sub{color:#aaa;font-size:13px}.f{display:block;margin:6px 0}.f span{display:block;font-size:13px;color:#bbb}.opt{display:block;margin:4px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #333;padding:4px;text-align:left;vertical-align:top}select{max-width:100%}button.primary{font-weight:700;margin-top:10px}button:disabled{opacity:.5}#imp:empty{display:none}</style></head>
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#111;color:#eee}input{width:100%;padding:8px;box-sizing:border-box;margin:6px 0}button{padding:8px 16px}.box{border:1px solid #444;border-radius:8px;padding:12px;margin:12px 0}.err{color:#ff8a8a}.warn{color:#ffd27a}.sub{color:#aaa;font-size:13px}.f{display:block;margin:6px 0}.f span{display:block;font-size:13px;color:#bbb}.opt{display:block;margin:4px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #333;padding:4px;text-align:left;vertical-align:top}select{max-width:100%}button.primary{font-weight:700;margin-top:10px}button:disabled{opacity:.5}#imp:empty{display:none}
+/* Design_Perfect04: START.GG standalone admin surfaces only. */
+@media not (forced-colors:active){
+  body{color-scheme:dark}
+  .box{background:linear-gradient(160deg,#303236,#141619 32%,#0d0f12 72%,#1b1d21);border-color:#92959b}
+  input[type=text],select{background:#111316;color:#f2f3f4;border:1px solid #a6a9ae;border-radius:8px;font:inherit;max-width:100%}
+  input[type=text]::placeholder{color:#b9bbc0;opacity:1}
+  input:is([type=radio],[type=checkbox]){width:auto;padding:0;margin:0 .4em 0 0;accent-color:#c9ccd0;vertical-align:middle}
+  button{font:inherit;font-weight:600;max-width:100%;min-height:40px;white-space:normal;overflow-wrap:anywhere;border:1px solid #a7aab0;border-radius:8px;background:linear-gradient(160deg,#303236,#111316 72%,#191b20);color:#f2f3f4}
+  button:not(:disabled):hover{border-color:#f2f3f4}
+  button:disabled{cursor:not-allowed}
+  button.primary,#import{border-color:#c9ccd0}
+  #stop{border-color:#ffd27a;color:#ffd27a}
+  :is(button,input,select):focus-visible{outline:2px solid #d4d6da;outline-offset:2px}
+  @media(pointer:coarse){button{min-height:44px}}
+}
+</style></head>
 <body><h1>START.GG 確認（管理者）</h1>
 <p>管理者だけが使えます。START.GGへの通信は「START.GGから取得する」を押したときだけです。取り込みは、この端末の大会管理の下書きに入れるだけで、公開はしません。</p>
 <div class="box" id="status">読み込み中…</div>
