@@ -8,16 +8,31 @@
   var API = location.hostname === "www.project-t-god.com" ? "https://api.project-t-god.com" : "";
   var CHAR_RE = /^[a-z0-9][a-z0-9-]{0,47}$/, YT_ID = /^[A-Za-z0-9_-]{11}$/;
   var make = function (tag, text, cls) { var x = document.createElement(tag); if (text !== undefined) x.textContent = text; if (cls) x.className = cls; return x; };
-  var ctx, host, ui = {}, chars = [], emb = {}, embRev = 0, live = null, registry = {}, sel = null, ready = false;
+  var ctx, host, ui = {}, chars = [], emb = {}, embRev = 0, live = null, registry = {}, sel = null, ready = false, registryReady = false, registryLoad = 0;
 
   async function request(path, init) {
     init = init || {};
     var headers = Object.assign({}, init.headers || {});
     if (init.method === "POST") { headers["X-CSRF-Token"] = ctx.csrf(); headers["Content-Type"] = "application/json"; }
-    var res = await fetch(API + path, Object.assign({ credentials: "include" }, init, { headers: headers }));
-    var body = await res.json().catch(function () { return {}; });
-    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "HTTP " + res.status);
-    return body;
+    var controller = null, timer;
+    // Advance04: only the existing implicit GET for the registry, never a write.
+    if (path === "/api/v1/admin/combo-videos" && init.method === undefined && init.signal === undefined && typeof AbortController === "function") {
+      controller = new AbortController();
+      init = Object.assign({}, init, { signal: controller.signal });
+      timer = setTimeout(function () { controller.abort(); }, 20000);
+    }
+    try {
+      var res = await fetch(API + path, Object.assign({ credentials: "include" }, init, { headers: headers }));
+      var body = await res.json().catch(function () { return {}; });
+      if (controller && controller.signal.aborted) throw new Error("timeout");
+      if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "HTTP " + res.status);
+      return body;
+    } catch (e) {
+      if (controller && controller.signal.aborted) throw new Error("登録一覧の取得がタイムアウトしました。時間をおいて一覧を更新してください。");
+      throw e;
+    } finally {
+      if (controller) clearTimeout(timer);
+    }
   }
   function say(text, state) { if (!ui.note) return; ui.note.textContent = text; ui.note.dataset.state = state || "neutral"; }
 
@@ -73,18 +88,25 @@
     } catch (_) { /* 取れないときは、収録データで一覧を出す */ }
   }
   async function loadRegistry() {
+    var seq = ++registryLoad; registryReady = false;
     var d = await request("/api/v1/admin/combo-videos");
-    registry = {}; d.entries.forEach(function (e) { (registry[e.character_id] = registry[e.character_id] || {})[String(e.combo_k)] = e; });
+    if (!d || !Array.isArray(d.entries)) throw new Error("登録一覧の形式が不正です");
+    var next = {};
+    d.entries.forEach(function (e) { (next[e.character_id] = next[e.character_id] || {})[String(e.combo_k)] = e; });
+    if (seq !== registryLoad) return;
+    registry = next; registryReady = true;
   }
   function regOf(cid, k) { return registry[cid] && registry[cid][String(k)] || null; }
   function label(c) { return c.n || c.c || "コンボ"; }
 
-  function charsWithCombos() { return chars.filter(function (c) { return combosOf(c.id).length; }); }
   function fillChars() {
     if (!ui.char) return;
-    var prev = ui.char.value, list = charsWithCombos(); ui.char.replaceChildren();
+    var prev = ui.char.value, list = chars.map(function (c) {
+      return { id: c.id, name: c.name, n: combosOf(c.id).length };
+    }).filter(function (c) { return c.n; });
+    ui.char.replaceChildren();
     list.forEach(function (c) {
-      var n = combosOf(c.id).length, r = Object.keys(registry[c.id] || {}).length;
+      var n = c.n, r = Object.keys(registry[c.id] || {}).length;
       var o = make("option", c.name + "（コンボ " + n + "件" + (r ? "・登録 " + r + "件" : "") + "）"); o.value = c.id; ui.char.appendChild(o);
     });
     if (list.some(function (c) { return c.id === prev; })) ui.char.value = prev;
@@ -109,7 +131,7 @@
     });
     var limit = ui.visibleLimit || pageSize(), shown = rows.slice(0, limit);
     var table = make("table", undefined, "pt-cv-list"), thead = make("thead"), tbody = make("tbody"), head = make("tr");
-    ["k", "分類", "コンボ名", "コマンド", "ダメージ", "動画", ""].forEach(function (t) { head.appendChild(make("th", t)); });
+    ["k", "分類", "コンボ名", "コマンド", "ダメージ", "動画", ""].forEach(function (t) { var th = make("th", t); th.scope = "col"; if (!t) th.setAttribute("aria-label", "操作"); head.appendChild(th); });
     thead.appendChild(head); table.append(thead, tbody);
     shown.forEach(function (c) {
       var tr = make("tr"), reg = regOf(cid, c.k), own = ytParse(c.yt);
@@ -123,7 +145,7 @@
     });
     ui.list.appendChild(table);
     var nReg = Object.keys(registry[cid] || {}).length;
-    ui.count.textContent = shown.length + " / " + rows.length + "件表示（このキャラのコンボ " + all.length + "件・ここで登録した動画 " + nReg + "件）";
+    ui.count.textContent = (rows.length === 0 ? "検索条件に一致するコンボがありません。検索語や動画の有無を見直してください。 " : "") + shown.length + " / " + rows.length + "件表示（このキャラのコンボ " + all.length + "件・ここで登録した動画 " + nReg + "件）";
     ui.more.hidden = shown.length >= rows.length;
     ui.more.textContent = "さらに " + Math.min(pageSize(), rows.length - shown.length) + "件を表示（残り " + (rows.length - shown.length) + "件）";
   }
@@ -139,9 +161,9 @@
     var lab = make("label", "動画（YouTubeのURL）", "pt-cv-lab"); lab.htmlFor = "ptCvUrl";
     var input = make("input"); input.type = "text"; input.id = "ptCvUrl"; input.maxLength = 300; input.inputMode = "url"; input.autocomplete = "off"; input.spellcheck = false;
     input.placeholder = "例：https://youtu.be/xxxxxxxxxxx"; input.value = reg ? reg.yt : "";
-    var save = make("button", reg ? "この動画に変更する" : "この動画を登録する", "btn primary"); save.type = "button";
+    var save = make("button", reg ? "この動画に変更する" : "この動画を登録する", "btn primary"); save.type = "button"; save.disabled = !registryReady;
     var prev = make("button", "プレビュー", "btn"); prev.type = "button";
-    var reset = make("button", "登録を解除", "btn danger"); reset.type = "button"; reset.disabled = !reg;
+    var reset = make("button", "登録を解除", "btn danger"); reset.type = "button"; reset.disabled = !reg || !registryReady;
     var row = make("div", undefined, "pt-cv-actions"); row.append(save, prev, reset);
     var msg = make("p", "", "pt-cv-msg"); msg.setAttribute("role", "status");
     var box = make("div", undefined, "pt-cv-preview");
@@ -159,22 +181,26 @@
     prev.addEventListener("click", function () { var p = parsed(); if (p) show(p, "プレビュー（まだ登録していません）：" + canon(p)); });
     input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); prev.click(); } });
     save.addEventListener("click", async function () {
+      if (!registryReady) { msg.dataset.state = "error"; msg.textContent = "登録一覧を確認できていません。一覧を更新してください。"; return; }
       var p = parsed(); if (!p) return;
-      save.disabled = true;
+      save.disabled = true; var posted = false;
       try {
         await request("/api/v1/admin/combo-videos/set", { method: "POST", body: JSON.stringify({ character_id: cid, combo_k: c.k, combo_name: label(c).slice(0, 120), yt: canon(p) }) });
+        posted = true;
         await loadRegistry(); fillChars(); choose(cid, c);
         say("「" + label(c) + "」に動画を登録しました。公開サイトのコンボ集には、1分ほどで反映されます。", "ok");
-      } catch (e) { msg.dataset.state = "error"; msg.textContent = "登録できませんでした：" + e.message; save.disabled = false; }
+      } catch (e) { msg.dataset.state = "error"; msg.textContent = posted ? "登録後の一覧を確認できませんでした。一覧を更新してください。" : "登録できませんでした：" + e.message; save.disabled = !registryReady; reset.disabled = !reg || !registryReady; }
     });
     reset.addEventListener("click", async function () {
+      if (!registryReady) { msg.dataset.state = "error"; msg.textContent = "登録一覧を確認できていません。一覧を更新してください。"; return; }
       if (!confirm("「" + label(c) + "」の動画の登録を解除しますか？" + (own ? "\n（解除すると、コンボのデータで設定されている動画に戻ります）" : "\n（解除すると、このコンボの動画は表示されなくなります）"))) return;
-      reset.disabled = true;
+      reset.disabled = true; var posted = false;
       try {
         await request("/api/v1/admin/combo-videos/reset", { method: "POST", body: JSON.stringify({ character_id: cid, combo_k: c.k }) });
+        posted = true;
         await loadRegistry(); fillChars(); choose(cid, c);
         say("「" + label(c) + "」の動画の登録を解除しました。", "ok");
-      } catch (e) { msg.dataset.state = "error"; msg.textContent = "解除できませんでした：" + e.message; reset.disabled = false; }
+      } catch (e) { msg.dataset.state = "error"; msg.textContent = posted ? "解除後の一覧を確認できませんでした。一覧を更新してください。" : "解除できませんでした：" + e.message; save.disabled = !registryReady; reset.disabled = !reg || !registryReady; }
     });
     ui.editor.append(lab, input, row, msg);
     ui.editor.appendChild(make("p", "YouTubeに投稿した動画のURLを貼って「登録する」を押すと、公開サイトのコンボ集のこのコンボに「動画を再生」が付きます。「?t=90」のように開始位置を付けたURLも使えます。", "pt-cv-hint"));
@@ -192,22 +218,33 @@
     fillChars(); closeEditor(); renderList();
   }
   function mount(target, context) {
+    registryReady = false; ++registryLoad;
     ctx = context; host = target; host.replaceChildren();
     var panel = make("section", undefined, "card");
     panel.appendChild(make("h2", "コンボ動画登録"));
     panel.appendChild(make("p", "コンボ集のコンボに、YouTubeに投稿した動画を登録します。登録すると、公開サイトのコンボ集のカードに「動画を再生」が付き、YouTubeの動画が埋め込みで再生されます（従来の動画と同じ表示です）。動画そのものはYouTubeに置いたまま、URLだけを登録します。", "pt-cv-hint"));
     ui.char = make("select"); ui.char.setAttribute("aria-label", "キャラクター"); ui.char.addEventListener("change", function () { ui.visibleLimit = 0; closeEditor(); renderList(); });
-    ui.q = make("input"); ui.q.type = "search"; ui.q.placeholder = "コンボ名・コマンド・分類・kで検索"; ui.q.addEventListener("input", function () { ui.visibleLimit = 0; renderList(); });
+    ui.q = make("input"); ui.q.type = "search"; ui.q.placeholder = "コンボ名・コマンド・分類・kで検索"; ui.q.setAttribute("aria-label", "コンボ名・コマンド・分類・kで検索"); ui.q.addEventListener("input", function () { ui.visibleLimit = 0; renderList(); });
     ui.filter = make("select"); ui.filter.setAttribute("aria-label", "動画の有無で絞り込む");
     [["all", "すべてのコンボ"], ["with", "動画あり"], ["without", "動画なし"], ["admin", "ここで登録した動画"]].forEach(function (o) { var x = make("option", o[1]); x.value = o[0]; ui.filter.appendChild(x); });
     ui.filter.addEventListener("change", function () { ui.visibleLimit = 0; renderList(); });
     var reload = make("button", "一覧を更新", "btn"); reload.type = "button"; reload.addEventListener("click", function () { refresh(); });
     var bar = make("div", undefined, "pt-cv-bar"); bar.append(ui.char, ui.q, ui.filter, reload);
-    ui.count = make("p", "", "pt-cv-count");
+    ui.count = make("p", "", "pt-cv-count"); ui.count.setAttribute("aria-live", "polite"); ui.count.setAttribute("aria-atomic", "true");
     ui.list = make("div", undefined, "tw"); ui.editor = make("aside", undefined, "pt-cv-editor");
     var wrap = make("div", undefined, "pt-cv-wrap"); wrap.append(ui.list, ui.editor);
     ui.more = make("button", "さらに表示", "btn pt-cv-more"); ui.more.type = "button"; ui.more.hidden = true;
-    ui.more.addEventListener("click", function () { ui.visibleLimit = (ui.visibleLimit || pageSize()) + pageSize(); renderList(); });
+    ui.more.addEventListener("click", function (ev) {
+      var keyboard = ev.detail === 0 && document.activeElement === ui.more;
+      var selector = ".pt-cv-list tbody tr > td:last-child > button";
+      var previous = keyboard ? ui.list.querySelectorAll(selector).length : 0;
+      ui.visibleLimit = (ui.visibleLimit || pageSize()) + pageSize(); renderList();
+      if (keyboard) {
+        var next = ui.list.querySelectorAll(selector)[previous];
+        if (next) next.focus();
+        else if (ui.more.hidden) ui.q.focus();
+      }
+    });
     ui.backdrop = make("div", undefined, "pt-cv-backdrop"); ui.backdrop.hidden = true;
     ui.backdrop.addEventListener("click", function () { closeEditor(); renderList(); });
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !host.hidden && ui.editor.dataset.open === "1") { ev.preventDefault(); closeEditor(); renderList(); } });
