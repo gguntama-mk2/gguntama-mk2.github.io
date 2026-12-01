@@ -1,0 +1,49 @@
+/* Opt-in SP statistics page; no changes to ordinary SP/PC or existing result semantics. */
+html[data-pt-m17-stats="1"] body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+html[data-pt-m17-stats="1"] :is(#secFilter,#secTotal,#secRecent,#secGroups,#secOwn,#secWeak,#secTrend,#secMatrix){--bg:#101113;--panel:#1c1e22;--panel2:#25282d;--line:#777b82;--text:#e4e6ea;--sub:#aeb3bc;--accent:#c9cdd3;--accent-soft:#343840;--on:#101113;font-family:M03Zen,'Zen Kaku Gothic New',system-ui,sans-serif;min-width:0;overflow-wrap:anywhere;border-radius:8px}
+html[data-pt-m17-stats="1"] :is(#filters,#total,#recentStats,#groups,#own,#trend){gap:6px;min-width:0}
+html[data-pt-m17-stats="1"] :is(#secFilter,#secOwn,#secGroups,#secWeak,#secTrend) :is(button,select){min-height:44px;max-width:100%}
+html[data-pt-m17-stats="1"] #secFilter input{font-size:16px;min-height:44px;max-width:100%}
+html[data-pt-m17-stats="1"] :is(#total,#recentStats,#trend,.sortbtn){font-variant-numeric:tabular-nums}
+html[data-pt-m17-stats="1"] :is(#secGroups,#secOwn) :is(.cname,.nm,.oppn,.ownbtn){min-width:0;overflow-wrap:anywhere}
+html[data-pt-m17-stats="1"] :is(#secGroups,#secOwn) :is(.table,.minibox){max-width:100%;overflow-x:auto}
+html[data-pt-m17-stats="1"] #ptM17StatsNav{position:fixed;z-index:19;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));border-top:1px solid #777b82}
+html[data-pt-m17-stats="1"] #ptM17StatsNav .m-btn{font-size:12px;min-height:48px;min-width:0;padding:4px 2px;color:#e4e6ea;text-decoration:none}
+html[data-pt-m17-stats="1"] #ptM17StatsNav [aria-current="page"]{background:#c9cdd3;color:#101113}
+html[data-pt-m17-stats="1"] #toTopBar{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+@media print{html[data-pt-m17-stats="1"] #ptM17StatsNav{display:none!important}}
+
+/* M29: only the opt-in SP statistics layout, never the ordinary PC route. */
+html[data-pt-m17-stats="1"]{--ptm-content:720px}
+html[data-pt-m17-stats="1"] header.top .gtitle{font-family:"Dela Gothic One","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-weight:400;letter-spacing:.04em;line-height:1.35;overflow-wrap:anywhere}
+html[data-pt-m17-stats="1"] body{padding-inline:8px}
+html[data-pt-m17-stats="1"] body>.wrap{box-sizing:border-box;width:100%;max-width:var(--ptm-content);margin-inline:auto;min-width:0}
+html[data-pt-m17-stats="1"] body>nav.pagenav.hdr-sp{box-sizing:border-box;width:100%;max-width:var(--ptm-content);margin:8px auto;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html[data-pt-m17-stats="1"] body>nav.pagenav.hdr-sp>button[data-go]{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+html[data-pt-m17-stats="1"] main.grid{grid-template-columns:minmax(0,1fr);gap:8px}
+html[data-pt-m17-stats="1"] main.grid>.box{grid-column:1/-1;min-width:0}
+html[data-pt-m17-stats="1"] #filters .field{flex:1 1 calc(50% - 6px);min-width:0}
+html[data-pt-m17-stats="1"] #filters .btnfield{flex:1 1 100%}
+html[data-pt-m17-stats="1"] #trend{grid-template-columns:minmax(0,1fr)}
+html[data-pt-m17-stats="1"] #ptM17StatsNav{box-sizing:border-box;width:100%;max-width:var(--ptm-content);margin-inline:auto}
+
+/* M31: common SP look, mobile geometry. Original card/field/button skin retained. */
+html[data-pt-m30="stats"] body{padding:0 0 calc(78px + env(safe-area-inset-bottom,0px))!important;margin:0;min-width:0;background-color:var(--bg);background-image:none}
+html[data-pt-m30="stats"] body>.wrap{box-sizing:border-box;width:100%;max-width:720px;margin:0 auto;padding:8px 8px 0;min-width:0}
+html[data-pt-m30="stats"] .titlebar.hdr-pc{display:none!important}
+html[data-pt-m30="stats"] .mn-links :is([data-go="guide"],[data-go="download"]){display:none!important}
+html[data-pt-m30="stats"] #mn[aria-hidden="true"]{display:none!important}
+html[data-pt-m30="stats"] main.grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:8px;min-width:0}
+html[data-pt-m30="stats"] main.grid>.box{grid-column:1/-1;min-width:0;scroll-margin-top:72px}
+html[data-pt-m30="stats"] #filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html[data-pt-m30="stats"] #filters .field{min-width:0}
+html[data-pt-m30="stats"] #filters .field:has(input),html[data-pt-m30="stats"] #filters .btnfield{grid-column:1/-1}
+html[data-pt-m30="stats"] #filters :is(input,select){width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}
+html[data-pt-m30="stats"] #total{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html[data-pt-m30="stats"] #recent{display:flex;flex-wrap:wrap;gap:5px;overflow:visible}
+html[data-pt-m30="stats"] :is(#total,#recent,#weak,#trend,#matrix):empty::after{content:'データ未取得';display:block;color:var(--sub);font-size:12px;grid-column:1/-1;padding:8px}
+html[data-pt-m30="stats"] :is(.table,.mwrap,.minibox){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+html[data-pt-m30="stats"] :is(.tbl,.mwrap table){font-size:12px;min-width:max-content}
+html[data-pt-m30="stats"] :is(.tbl,.mwrap table) :is(th,td){padding:6px 8px;white-space:nowrap}
+html[data-pt-m30="stats"] :is(.chart,.oppcard,.xbox,.wgrp){min-width:0;max-width:100%}
+@media(max-width:350px){html[data-pt-m30="stats"] #filters{grid-template-columns:minmax(0,1fr)}}

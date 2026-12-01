@@ -1,0 +1,33 @@
+/* M17: only loaded inside the current, verified native host. No hidden/role/data changes. */
+:host(:is(#hoHost,#cbHost,#pnHost,#lgHost,#gdHost,#dlHost,#prHost,#pcHost)){
+ --bg:#101113;--panel:#1c1e22;--panel2:#25282d;--line:#777b82;--text:#e4e6ea;--sub:#aeb3bc;--accent:#c9cdd3;--accent-soft:#343840;--on:#101113;--pt-neutral-card-bg:#1c1e22;--pop-edge:#777b82;--pop-shadow:rgba(0,0,0,.25);
+ color:var(--text);font-family:M03Zen,'Zen Kaku Gothic New',system-ui,sans-serif;
+}
+:host(:is(#hoHost,#cbHost,#pnHost,#lgHost,#gdHost,#dlHost,#prHost,#pcHost)) :is(.en,.fr,.fr1,.dm,.cnt,.no,.pt-kicker,.eyebrow){font-family:M03Oxanium,Oxanium,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+:host(#hoHost) :is(.hero,.pn,.card){border-radius:8px;min-width:0;overflow-wrap:anywhere}
+:host(#hoHost) .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+:host(#hoHost) .card{padding:7px 5px;min-height:44px;box-shadow:none}
+:host(#hoHost) .card :is(h4,p){overflow-wrap:anywhere;min-width:0}
+:host(#cbHost) :is(.bar,.filters,.cbtools,.progact,.ghr){gap:5px;min-width:0;flex-wrap:wrap}
+:host(#cbHost) :is(.gh,.btn,.search){min-height:44px;min-width:0;overflow-wrap:anywhere}
+:host(#cbHost) :is(.list,.ghr){gap:6px}
+:host(#cbHost) #cb-q{font-size:16px;max-width:100%}
+:host(#pnHost) :is(.tabs,.filters,.gh,.fgrp){gap:5px;min-width:0;flex-wrap:wrap}
+:host(#pnHost) :is(.tab,.chip,.search){min-height:44px;min-width:0;overflow-wrap:anywhere}
+:host(#pnHost) :is(.pc,.bst,.rg,.pt){min-width:0;overflow-wrap:anywhere;border-radius:8px}
+:host(#pnHost) .chips{grid-template-columns:repeat(auto-fill,minmax(min(100%,9.25rem),1fr));gap:6px}
+:host(#pnHost) #pn-q{font-size:16px;max-width:100%}
+:host(#lgHost) :is(.card,.provider,.notice,.fact){border-radius:8px;min-width:0;overflow-wrap:anywhere}
+:host(#lgHost) :is(.actions,.providers,.facts,.tidrow){gap:6px}
+:host(#lgHost) .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+:host(:is(#gdHost,#dlHost,#prHost,#pcHost)) :is(.pt-card,.pt-sec,.pt-hero,.section,.intro,.fact,.pt-linkcard){border-radius:8px;min-width:0;overflow-wrap:anywhere}
+:host(:is(#gdHost,#dlHost,#pcHost)) :is(.pt-btn,.lk){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:340px){:host(#hoHost) .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* M29: native login responsive layout, regardless of outer browser width. */
+:host(#lgHost) .grid,:host(#lgHost) .facts{grid-template-columns:minmax(0,1fr)}
+:host(#lgHost) .grid>div{min-width:0}
+:host(#lgHost) .hd{flex-wrap:wrap}
+:host(#lgHost) .hd .brand>div{min-width:0;overflow-wrap:anywhere}
+:host(#lgHost) .provider{grid-template-columns:42px minmax(0,1fr)}
+:host(#lgHost) .pact{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}
