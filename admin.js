@@ -1761,5 +1761,6 @@
     } catch (e) { box.replaceChildren(h("div", { class: "banner err", text: e.message })); }
   }
 
-  boot();
+  // 後ろに並ぶ部品（defer）がすべて読み込まれてから起動する。先に /api/v1/me が返ると、部品が無いまま組み立てて画面が空になる
+  if (document.readyState === "complete") boot(); else document.addEventListener("DOMContentLoaded", function () { boot(); }, { once: true });
 })();
