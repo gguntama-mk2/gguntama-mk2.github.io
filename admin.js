@@ -657,9 +657,9 @@
     var more = h("details", { class: "pt-sheet-more" },
       h("summary", { text: "その他の操作（元データ・復元・削除）" }), extraActions);
     var pend = remapOut(c), nmove = pend && pend.map ? Object.keys(pend.map).length : 0;
-    D.tool.append(heading, mainActions, more,
-      nmove ? h("p", { class: "pt-sheet-tool-note", id: "remapNote", text: "技番号の振り直し（" + nmove + " 件の番号が変わります）は、まだ公開されていません。「公開する」と同時に、アイコン設定・技動画も新しい番号へ移ります。" }) : null,
-      h("p", { class: "muted pt-sheet-tool-note",
+    D.tool.append(heading, mainActions, more);
+    if (nmove) D.tool.appendChild(h("p", { class: "pt-sheet-tool-note", id: "remapNote", text: "技番号の振り直し（" + nmove + " 件の番号が変わります）は、まだ公開されていません。「公開する」と同時に、アイコン設定・技動画も新しい番号へ移ります。" }));
+    D.tool.appendChild(h("p", { class: "muted pt-sheet-tool-note",
         text: "下書きを保存してもサイトは変わりません。「公開する」で一般公開に反映されます。" }));
   }
   async function loadBase() {

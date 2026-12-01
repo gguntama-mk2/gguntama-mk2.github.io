@@ -4,6 +4,7 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { sheetFixture, installUntestedModules } = require("./admin-test-fixtures.cjs");
 
 const chars = Array.from({length:35}, (_,i) => ({
   id: i===0 ? "alisa" : i===1 ? "bryan" : "fighter"+i,
@@ -14,8 +15,10 @@ const chars = Array.from({length:35}, (_,i) => ({
     a: {command:k===0 ? "LP" : "LP LP WP DF+"+k}
   }))
 }));
+const sheet = sheetFixture(chars);
 const preview = `<!doctype html><html><head><meta charset="utf-8"></head><body><script>
-var CHARACTERS = ${JSON.stringify(chars)};
+var CHARACTERS = ${JSON.stringify(sheet.meta)};
+var COMBOS = {};
 var COLS = [{id:"command",label:"コマンド"},{id:"hit",label:"ヒット時"}];
 var INFO_TAGS = [{id:"test",label:"テストタグ",full:"テスト"}];
 function moveInfo(){return {tags:[]};}
@@ -27,12 +30,13 @@ const entries = [
 ];
 const server = http.createServer(async (req,res)=>{
   const pathname = new URL(req.url,"http://localhost").pathname;
+  if(sheet.staticData(pathname,res))return;
   if(pathname === "/pc.html" || pathname === "/sp.html"){
     res.writeHead(200,{"Content-Type":"text/html;charset=utf-8"});res.end(preview);return;
   }
-  if(/^\/(admin\.html|admin\.js|admin-move-icons\.js|admin-move-media\.js|admin-cloud-analysis\.js)$/.test(pathname)){
+  if(/^\/(admin\.html|admin\.js|admin-move-icons\.js|admin-move-media\.js|admin-cloud-analysis\.js|net-current\.css|pt-ui-characters\.js)$/.test(pathname)){
     const body = await fs.readFile(path.join(process.cwd(), pathname.slice(1)));
-    res.writeHead(200,{"Content-Type":pathname.endsWith(".html")?"text/html;charset=utf-8":"text/javascript;charset=utf-8"});res.end(body);return;
+    res.writeHead(200,{"Content-Type":pathname.endsWith(".html")?"text/html;charset=utf-8":pathname.endsWith(".css")?"text/css;charset=utf-8":"text/javascript;charset=utf-8"});res.end(body);return;
   }
   if(pathname.startsWith("/icons/")){res.writeHead(404);res.end();return;}
   res.writeHead(404);res.end();
@@ -41,8 +45,8 @@ const server = http.createServer(async (req,res)=>{
 const savedReviews = new Map();
 const fixtures = (u) => {
   if(u.pathname==="/api/v1/me") return {is_admin:true,display_name:"管理者テスト",project_t_id:"11111111-2222-4333-8444-555555555555",csrf_token:"test"};
-  if(u.pathname==="/api/v1/admin/checksheet") return {characters:[]};
-  if(u.pathname.startsWith("/api/v1/admin/checksheet/"))return {exists:false,current_base_hash:null,manifest_ok:true,moves:[],published:null};
+  const sheetData=sheet.apiData(u.pathname);
+  if(sheetData!==undefined)return sheetData;
   if(u.pathname==="/api/v1/admin/move-icons")return {entries:[]};
   if(u.pathname==="/api/v1/admin/move-media")return {entries};
   if(u.pathname==="/api/v1/admin/cloud-analysis/workspace"){
@@ -79,6 +83,8 @@ const fixtures = (u) => {
     for(const width of [320,390,768,1366]){
       const page=await browser.newPage({viewport:{width,height:850}});
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
+      await page.route("**/*", route => new URL(route.request().url()).origin === "http://127.0.0.1:" + server.address().port ? route.continue() : route.abort());
+      await page.addInitScript(installUntestedModules);
       await page.route("**/api/v1/**", async(route)=>{
         const u=new URL(route.request().url());
         if(u.pathname==="/api/v1/admin/cloud-analysis/review"&&route.request().method()==="POST"){
