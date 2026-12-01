@@ -71,7 +71,7 @@ const CSS=`
   .det .ja2 { margin: 2px 0 0; color: var(--sub); font-size: .8125rem; }
   .det .tags { margin-top: 9px; }
   .facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
-  .fact { padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2, var(--bg)); min-width: 0; }
+  .fact { padding: 7px 10px; border: 1px solid var(--pt-hi-edge,var(--line)); border-radius: 10px; background: var(--pt-neutral-inset-bg,var(--panel2, var(--bg))); min-width: 0; }
   .fact .k { display: block; color: var(--sub); font-size: .6875rem; font-weight: 700; }
   .fact .v { display: block; margin-top: 1px; font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; }
   .det h3 { margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); font-size: .9375rem; }

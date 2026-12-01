@@ -115,6 +115,13 @@ select.ins-sort{min-height:32px;width:auto;border:1px solid var(--line);border-r
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
 .metric{padding:9px 11px;border:2px solid var(--pop-edge,var(--line));border-radius:20px;background:var(--panel);box-shadow:0 4px 0 var(--pop-shadow,rgba(0,0,0,.5));min-width:0;color:var(--sub);font-size:.6875rem;font-weight:700}
 .metric .v{display:block;margin-top:1px;color:var(--text);font-size:1.1rem;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Design_Perfect01: neutral inset finish for summary metrics only. */
+@media not (forced-colors:active) {
+  html[data-page="vs"]:is([data-theme="gold"],:not([data-theme])) #secTotal #total > .metric {
+    background:var(--pt-neutral-inset-bg,var(--panel));
+    border-color:#92959b;
+  }
+}
 .markers{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
 .marker{flex:0 0 44px;height:44px;display:grid;place-items:center;border-radius:6px;color:#fff;font-weight:bold}
 .marker.W,.marker.L,.marker.D,.marker.unknown{background:url(a/pt-result-v2.webp) 0 0/400% 100% no-repeat;font-size:0}
