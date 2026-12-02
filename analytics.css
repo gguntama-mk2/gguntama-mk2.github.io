@@ -394,3 +394,31 @@ html[data-pt-variant=pc] #card-rank .rn-rk .rank-label{font-size:10px;text-align
 html[data-pt-variant=pc] #card-rank .rk-unobserved .rk-pct,html[data-pt-variant=pc] #card-rank .rk-unobserved .rk-cnt,html[data-pt-variant=pc] #card-rank .rk-na{color:var(--muted)}
 html[data-pt-variant=pc] #card-rank .rk-na{font-size:10px;writing-mode:vertical-rl}
 html[data-pt-variant=pc] #card-rank .rn-ranks>.empty-message{grid-column:1/-1;min-width:min(240px,100%);white-space:normal}
+
+/* AnalyticsEyeAlign01: unified 4:1 presentation; source image files unchanged. */
+html .character-identity{min-width:0;max-width:100%;gap:5px}
+html .character-identity .eye-icon{display:block;box-sizing:border-box;width:64px;height:16px;max-width:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border:0;padding:0;margin:0;background:transparent;border-radius:3px;flex-shrink:0}
+html .character-identity .character-label{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal;line-height:1.2}
+html .rn-chip{box-sizing:border-box;min-height:48px;height:48px;padding:3px 2px;gap:1px;justify-content:flex-start;border-width:1px}
+html .rn-chip[aria-pressed=true]{border-width:1px;box-shadow:inset 0 0 0 1px #e1c46f,0 0 8px #e1c46f55}
+html .rn-chip .character-identity{width:100%;gap:2px;flex-direction:column;align-items:center}
+html .rn-chip .eye-icon{width:100%;max-width:80px;height:20px;object-fit:cover}
+html .rn-chip .character-label{width:100%;font-size:11px;text-align:center}
+html .rn-chip .character-label.char-long{font-size:9px}
+html .rn-chip .rn-miss{line-height:1;font-size:9px}
+html .rn-row .char-link{display:flex;align-items:center;min-width:0;width:100%}
+html .rn-row .character-identity{flex-wrap:nowrap;width:100%;min-width:0}
+html .rn-row .eye-icon{width:64px;height:16px}
+html .rn-row .character-label{font-size:13px}
+html .rn-summary .eye-icon,html .rn-card .matchup-row .eye-icon,html .scatter-detail .eye-icon{width:64px;height:16px}
+html .detail-table .eye-icon,html .detail-pair .eye-icon,html .matrix-scroll .eye-icon{width:56px;height:14px;object-fit:cover}
+@media(max-width:740px){
+ html .rn-chip .eye-icon{max-width:80px;height:18px}
+ html .rn-chip .character-label{font-size:10px}
+ html .rn-chip .character-label.char-long{font-size:9px}
+ html .rn-row .character-identity{flex-direction:column;align-items:flex-start;gap:2px}
+ html .rn-row .eye-icon{width:64px;height:16px}
+ html .rn-row .character-label{font-size:11px}
+ html .rn-row .character-label.char-long{font-size:9px}
+ html .rn-card .matchup-row .eye-icon{width:48px;height:12px}
+}

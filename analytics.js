@@ -22,7 +22,7 @@
       const i=elt('img',type==='rank'?'rank-icon':'eye-icon');i.alt='';i.loading='lazy';i.decoding='async';i.width=type==='rank'?55:62;i.height=type==='rank'?24:26;i.setAttribute('aria-hidden','true');
       i.addEventListener('error',()=>{unavailableImages.add(file);i.remove();},{once:true});i.src=file;holder.append(i);
     }
-    holder.append(elt('span',type==='rank'?'rank-label':'character-label',name));
+    const label=elt('span',type==='rank'?'rank-label':'character-label',type==='rank'?name:charName(name));if(type!=='rank'&&charName(name).length>=7)label.classList.add('char-long');holder.append(label);
     return holder;
   }
   function validate(doc){
@@ -71,14 +71,15 @@
   const mobile=document.documentElement.dataset.ptVariant==='m';
   const narrow=window.matchMedia('(max-width:740px)');
   let sort='usage',dsort='usage',matchMode='high',chosen='',detailType='usage',showAll=false,rankSort='order',rankDesc=false;
-  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャーJr.',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'範馬勇次郎',ZAFINA:'ザフィーナ'};
-  const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||(jp[id]||'').includes(q);
+  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャージュニア',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'勇次郎',ZAFINA:'ザフィーナ'};
+  const charName=id=>jp[id]||id;
+  const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charName(id).includes(q)||(id==='YUJIRO HANMA'&&'範馬勇次郎'.includes(q))||(id==='ROGER JR.'&&'ロジャーJr.'.toLowerCase().includes(q.toLowerCase()));
   function roster(){return [...new Set([...Object.keys(window.PT_STAT_EYES||{}),...sorted('usage').map(r=>r.id),...sorted('win').map(r=>r.id)])].sort((a,b)=>a.localeCompare(b,'en'));}
   const joinCache=new WeakMap();
   function joined(){if(!active.scope)return [];if(joinCache.has(active.scope))return joinCache.get(active.scope);const u=sorted('usage'),w=sorted('win'),wm=new Map(w.map((r,i)=>[r.id,{...r,rank:i+1}])),um=new Map(u.map((r,i)=>[r.id,{...r,rank:i+1}]));const rows=[...new Set([...um.keys(),...wm.keys()])].map(id=>({id,u:um.get(id),w:wm.get(id)}));joinCache.set(active.scope,rows);return rows;}
   function ordered(rows,k){return [...rows].sort((a,b)=>k==='name'?a.id.localeCompare(b.id,'en'):(k==='win'?(b.w?.win_rate??-1)-(a.w?.win_rate??-1):k==='count'?(b.w?.denominator??-1)-(a.w?.denominator??-1):(b.u?.share??-1)-(a.u?.share??-1))||a.id.localeCompare(b.id,'en'));}
   function rateNode(v){if(v==null)return elt('span','neutral','—');const shown=Number((100*v).toFixed(2));return elt('strong',shown>50?'positive':shown<50?'negative':'neutral',(shown>50?'▲ ':shown<50?'▼ ':'= ')+pct(v));}
-  function identity(id){const n=imgFor(id,'char');if(jp[id])n.title=jp[id];return n;}
+  function identity(id){const n=imgFor(id,'char');n.title=charName(id);return n;}
   function meter(v,win=false,max=1){const s=elt('span','a-meter'+(win?' a-winmeter':''));const bar=elt('progress');bar.max=max;bar.value=v;bar.setAttribute('aria-label',(win?'勝率 ':'使用率 ')+pct(v)+' / 軸上限 '+pct(max));s.append(bar);return s;}
   function metricText(r,k){const d=elt('div','a-metric');const w=k==='win',m=w?r.w:r.u;if(!m){d.append(elt('span','neutral','未収録'));return d;}if(w)d.append(rateNode(m.win_rate));else d.append(elt('strong','',pct(m.share)));d.append(elt('small','',w?'勝敗確定 '+fmt(m.denominator)+'側':fmt(m.count)+'回'));return d;}
   // ---- all-rank distribution: every observed rank individually, unlisted people shown apart.
@@ -155,18 +156,18 @@
     setText('usage-subtitle',`表示 ${shown.length}/${rows.length}件・使用率母数 ${(available('usage')?fmt(available('usage').sample_count):'—')}参加側・勝率母数は各行`);}
   function renderMatchup(){const list=$('matchup-list'),low=$('matchup-low');list.replaceChildren();low.replaceChildren();
     if(!chosen){setText('matchup-target','キャラクターを選ぶと相性を表示します');list.append(elt('li','empty-message','上のキャラクター選択から選んでください'));list.hidden=false;low.hidden=true;setText('matchup-subtitle','母数30件未満の組合せは表示しません');return;}
-    setText('matchup-target',chosen+(jp[chosen]?' / '+jp[chosen]:''));
+    setText('matchup-target',charName(chosen));
     const rows=sorted('matchup').filter(x=>x.id[0]===chosen);const shown=x=>Number((100*x.win_rate).toFixed(2));
     const high=rows.filter(x=>shown(x)>50),lows=rows.filter(x=>shown(x)<50).reverse(),equal=rows.filter(x=>shown(x)===50);
     function fill(el,rs,label){el.append(elt('li','match-label',label));if(!rs.length){el.append(elt('li','empty-message',rows.length?'掲載相性なし':'未収録（相性データなし）'));return;}for(const x of rs){const li=elt('li','matchup-row');li.append(identity(x.id[1]),elt('small','matchup-count','母数 '+fmt(x.denominator)+'側'),rateNode(x.win_rate));el.append(li);}}
     fill(list,high,'勝率が高い相手（50%超）');fill(low,lows,'勝率が低い相手（50%未満）');if(equal.length)fill(low,equal,'50%の組合せ');
     list.hidden=mobile&&matchMode!=='high';low.hidden=mobile&&matchMode!=='low';
-    setText('matchup-subtitle',`${chosen} / 掲載相性 ${rows.length}行・母数30以上・逆向き補完なし`);}
+    setText('matchup-subtitle',`${charName(chosen)} / 掲載相性 ${rows.length}行・母数30以上・逆向き補完なし`);}
   // ---- scatter: one point per character with both validated metrics, no interpolation.
   let scatterScale='zoom',scatterW=760;
   function scatterRows(){return ordered(joined().filter(r=>r.u&&r.w),'usage');}
   function scatterElement(tag,attrs={},value){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=String(value);return n;}
-  function selectScatter(){const sel=$('scatter-select'),detail=$('scatter-detail'),svg=$('scatter-svg');detail.replaceChildren();const r=scatterRows().find(x=>x.id===sel.value);for(const point of svg.querySelectorAll('.scatter-point'))point.classList.toggle('selected',point.dataset.character===sel.value);svg.querySelector('.scatter-selected-label')?.remove();if(!r)return;detail.append(identity(r.id),metricText(r,'usage'),metricText(r,'win'));const selected=svg.querySelector('.scatter-point.selected');if(selected){selected.parentNode.append(selected);const x=Number(selected.getAttribute('cx')),y=Number(selected.getAttribute('cy')),far=x>scatterW-110;svg.append(scatterElement('text',{x:far?x-8:x+8,y:y<28?y+15:y-8,'text-anchor':far?'end':'start',class:'scatter-selected-label'},r.id));}}
+  function selectScatter(){const sel=$('scatter-select'),detail=$('scatter-detail'),svg=$('scatter-svg');detail.replaceChildren();const r=scatterRows().find(x=>x.id===sel.value);for(const point of svg.querySelectorAll('.scatter-point'))point.classList.toggle('selected',point.dataset.character===sel.value);svg.querySelector('.scatter-selected-label')?.remove();if(!r)return;detail.append(identity(r.id),metricText(r,'usage'),metricText(r,'win'));const selected=svg.querySelector('.scatter-point.selected');if(selected){selected.parentNode.append(selected);const x=Number(selected.getAttribute('cx')),y=Number(selected.getAttribute('cy')),far=x>scatterW-110;svg.append(scatterElement('text',{x:far?x-8:x+8,y:y<28?y+15:y-8,'text-anchor':far?'end':'start',class:'scatter-selected-label'},charName(r.id)));}}
   function syncScatter(){const sel=$('scatter-select');if(sel.disabled)return;sel.value=scatterRows().some(r=>r.id===chosen)?chosen:'';selectScatter();}
   function clearScatter(message){$('scatter-svg').replaceChildren();$('scatter-detail').replaceChildren();const sel=$('scatter-select');sel.replaceChildren(elt('option','','—'));sel.disabled=true;setText('scatter-caption',message);setText('scatter-count','—');}
   function renderScatter(){const rows=scatterRows(),svg=$('scatter-svg'),sel=$('scatter-select');clearScatter('表示できる比較データがありません');if(!rows.length)return;
@@ -176,7 +177,7 @@
     for(let i=0;i<=4;i++){const v=xMax*i/4;svg.append(scatterElement('line',{x1:X(v),y1:top,x2:X(v),y2:bottom,class:'scatter-grid'}),scatterElement('text',{x:X(v),y:bottom+15,'text-anchor':'middle'},Number(v.toFixed(2))+'%'));}
     const cy=(top+bottom)/2;svg.append(scatterElement('line',{x1:left,y1:top,x2:left,y2:bottom,class:'scatter-axis'}),scatterElement('line',{x1:left,y1:bottom,x2:right,y2:bottom,class:'scatter-axis'}),scatterElement('text',{x:(left+right)/2,y:H-8,'text-anchor':'middle'},'使用率'),scatterElement('text',{x:12,y:cy,transform:`rotate(-90 12 ${cy})`,'text-anchor':'middle'},'勝率'));
     sel.replaceChildren();const none=elt('option','','（選択なし）');none.value='';sel.append(none);
-    for(const r of rows){const option=elt('option','',r.id+(jp[r.id]?' / '+jp[r.id]:''));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':r.id+' 使用率 '+pct(r.u.share)+' 勝率 '+pct(r.w.win_rate)});point.append(scatterElement('title',{},r.id+' 使用率 '+pct(r.u.share)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+' (母数 '+fmt(r.w.denominator)+'側)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
+    for(const r of rows){const option=elt('option','',charName(r.id));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':charName(r.id)+' 使用率 '+pct(r.u.share)+' 勝率 '+pct(r.w.win_rate)});point.append(scatterElement('title',{},charName(r.id)+' 使用率 '+pct(r.u.share)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+' (母数 '+fmt(r.w.denominator)+'側)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
     sel.disabled=false;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+p.rank_scope+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加側 / 勝率軸 '+lo+'–'+hi+'%');syncScatter();
   }
   // ---- data-driven conditions: 0 options = 未提供, 1 = info only, 2+ = pulldown of existing values only.
@@ -224,7 +225,7 @@
       for(const id of rows){const tr=elt('tr');const td=elt('td');td.append(identity(id));tr.append(td,elt('td','',j.get(id)?.u&&j.get(id)?.w?'掲載あり':'— / データなし'),elt('td','',a.has(id)?'掲載あり':'— / データなし'));fragment.append(tr);}
     }else{
       const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率','母数']:['段位','割合','人数']);
-      rows=sorted(detailType).filter(r=>Array.isArray(r.id)?(chosen&&q===chosen?r.id[0]===chosen:r.id.some(id=>findName(id,q))):findName(r.id,q));
+      rows=sorted(detailType).filter(r=>Array.isArray(r.id)?(chosen&&(q===chosen||q===charName(chosen))?r.id[0]===chosen:r.id.some(id=>findName(id,q))):findName(r.id,q));
       range=isMatch?pageBounds(rows.length,detailPage):null;if(range)detailPage=range.current;
       for(const r of range?rows.slice(range.start,range.end):rows){
         const tr=elt('tr'),td=elt('td'),value=elt('td','detail-right');
@@ -259,7 +260,7 @@
   $('global-switch').addEventListener('click',()=>switchScope(false));$('legion-switch').addEventListener('click',()=>switchScope(true));
   $('main-search').addEventListener('input',()=>{if(enforceExpiry())renderRanking();});
   for(const b of document.querySelectorAll('[data-match]'))b.addEventListener('click',()=>{if(enforceExpiry()){matchMode=b.dataset.match;for(const x of document.querySelectorAll('[data-match]'))x.setAttribute('aria-pressed',String(x===b));renderMatchup();}});
-  for(const b of document.querySelectorAll('[data-open-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.openDetail;dsort=detailType==='win'?'win':'usage';$('detail-filter').value=(detailType==='matchup'&&chosen)?chosen:'';renderDetails();show('detail-dialog');}});
+  for(const b of document.querySelectorAll('[data-open-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.openDetail;dsort=detailType==='win'?'win':'usage';$('detail-filter').value=(detailType==='matchup'&&chosen)?charName(chosen):'';renderDetails();show('detail-dialog');}});
   for(const b of document.querySelectorAll('[data-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.detail;renderDetails();}});
   for(const b of document.querySelectorAll('[data-dsort]'))b.addEventListener('click',()=>{if(enforceExpiry()){dsort=b.dataset.dsort;for(const x of document.querySelectorAll('[data-dsort]'))x.setAttribute('aria-pressed',String(x===b));renderDetails();}});
   let detailFrame=0;function scheduleDetail(){if(detailFrame)cancelAnimationFrame(detailFrame);detailFrame=requestAnimationFrame(()=>{detailFrame=0;if($('detail-dialog').open&&enforceExpiry())renderDetails();});}
