@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-// PROJECT T statistics page: locally selected data remains only in browser memory. No API, persistent storage or external transfer.
+// PROJECT T statistics page: public same-origin JSON only; PC and dedicated M route share validation.
 const labels={
  rank:{name:'段位分布',desc:'各段位に分布するプレイヤーの人数と割合',head:'段位ごとの割合',col:'段位',rate:'割合'},
  usage:{name:'キャラ使用率',desc:'全使用キャラクターの割合',head:'使用キャラクター別の割合',col:'キャラ',rate:'使用率'},
@@ -10,21 +10,21 @@ const labels={
 const keys=Object.keys(labels);
 const $=id=>document.getElementById(id);
 let active='rank', datasets=[], dataset=null, results=[];
-let expiryTimer=null, manualSelectionStarted=false;
+let expiryTimer=null;
 
 const attr=(el,k,v)=>el.setAttribute(k,v);
 const text=(id,value)=>{$(id).textContent=value;};
 function emptyStatus(message,code='STATUS / NOT_PROVIDED'){
- $('empty-state').hidden=false;$('table-wrap').hidden=true;
+ $('empty-state').hidden=false;$('table-wrap').hidden=true;$('data-rows').replaceChildren();
  $('empty-state').querySelector('strong').textContent=message;
- $('empty-state').querySelector('p').textContent=code==='STATUS / NOT_PROVIDED'?'集計元データを読み込むまで、ランキング・割合・勝率は表示されません。':'該当する数値は表示しません。';
+ $('empty-state').querySelector('p').textContent=code==='STATUS / NOT_PROVIDED'?'新しい集計データが公開されると、ここに表示されます。':'該当する数値は表示しません。';
  $('empty-state').querySelector('.empty-code').textContent=code;
 }
 function onlyString(s){return typeof s==='string'&&s.trim().length>0&&s.length<=160;}
 function isoDate(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(s)&&!Number.isNaN(Date.parse(s))&&/(Z|[+-]\d\d:\d\d)$/.test(s);}
 function countMetric(row,key){const n=key==='rank'||key==='usage'?row.count:row.denominator;return Number.isInteger(n)&&n>=0?n:null;}
 function formatNum(n){return Number(n).toLocaleString('ja-JP');}
-function formatDate(s){return s?new Date(s).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+function formatDate(s){return s?new Date(s).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})+' JST':'—';}
 function percentage(n){return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1?(n*100).toFixed(1)+'%':'—';}
 function validRow(row,key){
  if(!row||typeof row!=='object'||Array.isArray(row))return false;
@@ -118,7 +118,7 @@ function normalizeWavuPrivateReview(doc){
  });
  if(totalSides!==doc.match_count*2)throw Error('試合件数と対戦参加数が一致しません');
  return {source:doc.source,observed:doc.observed,expires:doc.expires,
-         publication:'PRIVATE',isWavuReview:true,scopes};
+         publication:'PRIVATE',isWavuReview:true,match_count:doc.match_count,scopes};
 }
 
 // A static same-origin aggregate is a separate format from a PRIVATE_REVIEW import.
@@ -159,13 +159,14 @@ function validate(input){
    }
    out.push({scope,metrics});
  }
- return {source:doc.source,observed:doc.observed,expires:doc.expires||null,isWavuReview:doc.isWavuReview===true,isWavuPublic:doc.isWavuPublic===true,scopeNote:doc.scope_note||'',scopes:out};
+ return {source:doc.source,observed:doc.observed,expires:doc.expires||null,isWavuReview:doc.isWavuReview===true,isWavuPublic:doc.isWavuPublic===true,scopeNote:doc.scope_note||'',matchCount:Number.isInteger(doc.match_count)?doc.match_count:null,scopes:out};
 }
 function populateFilters(){
  for(const [name,id,part] of [['region','filter-region','region'],['rank','filter-rank','rank_scope'],['patch','filter-patch','patch']]){
   const sel=$(id);sel.replaceChildren();const names=[...new Set(datasets.map(s=>s.scope[part]))];
   for(const value of names){const o=document.createElement('option');o.value=value;o.textContent=value;sel.append(o)}sel.disabled=!dataset||names.length<2;
  }
+ $('scope-toolbar').hidden=![...document.querySelectorAll('.filters select')].some(sel=>!sel.disabled);
 }
 function selectDataset(){if(!dataset)return;
  const region=$('filter-region').value,rank=$('filter-rank').value,patch=$('filter-patch').value;
@@ -178,7 +179,7 @@ function selectDataset(){if(!dataset)return;
 function setData(doc){
  const parsed=validate(doc);
  datasets=parsed.scopes;dataset=datasets[0];
- window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires,isWavuReview:parsed.isWavuReview,isWavuPublic:parsed.isWavuPublic};
+ window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires,isWavuReview:parsed.isWavuReview,isWavuPublic:parsed.isWavuPublic,matchCount:parsed.matchCount};
  if(expiryTimer!==null){clearTimeout(expiryTimer);expiryTimer=null;}
  if(parsed.expires){
   const ms=Date.parse(parsed.expires)-Date.now();
@@ -186,29 +187,43 @@ function setData(doc){
  }
  populateFilters();$('search').disabled=false;
  text('source-name',parsed.source);text('observed-at',formatDate(parsed.observed));text('patch-name',dataset.scope.patch);
- text('dataset-status',parsed.isWavuPublic?'WAVU OBSERVED DATA':parsed.isWavuReview?'WAVU LOCAL REVIEW':'LOCAL DATA');$('dataset-status').className='';
- $('notice').querySelector('strong').textContent=parsed.isWavuPublic?'Wavu観測統計を表示しています':'ローカル集計データを読み込みました';
- $('notice').querySelector('p').textContent=parsed.isWavuPublic?parsed.scopeNote:parsed.isWavuReview?'Wavu由来と記載された非公開集計ファイルを端末内で表示しています。通信・保存はしません。':'端末内のメモリで表示しています。通信・保存は行っていません。';
+ text('dataset-status','集計データ表示中');$('dataset-status').dataset.state='ready';
+ $('notice').hidden=true;
  updateExpiryNotice();
  render();
 }
 function updateExpiryNotice(){
  if(!window.__privateMeta?.expires||Date.now()<Date.parse(window.__privateMeta.expires))return;
- $('notice').querySelector('strong').textContent='統計データの有効期限が切れています';
- $('notice').querySelector('p').textContent='期限切れの統計は表示しません。新しい承認済み集計が提供されるまで未提供として扱います。';
- text('dataset-status','EXPIRED');
+ $('notice').hidden=false;
+ $('notice').querySelector('strong').textContent='集計データの更新待ちです';
+ $('notice').querySelector('p').textContent='データの有効期限が切れたため、数値を非表示にしています。';
+ text('dataset-status','データ更新待ち');$('dataset-status').dataset.state='expired';
 }
 
+function characterBadge(name){
+ const badge=document.createElement('span');badge.className='char-badge';
+ const file=window.PT_STAT_EYES?.[name];
+ if(typeof file==='string'&&/^a\/[a-f0-9]{12}\.webp$/.test(file)){
+  const eye=document.createElement('img');eye.className='char-eye';eye.src=file;
+  eye.alt='';eye.setAttribute('aria-hidden','true');eye.loading='lazy';eye.decoding='async';
+  eye.addEventListener('error',()=>eye.classList.add('is-failed'),{once:true});badge.append(eye);
+ }
+ const label=document.createElement('span');label.className='char-name';label.textContent=name;
+ badge.append(label);return badge;
+}
 function render(){
  const m=dataset?.metrics?.[active];const def=labels[active];
  for(const b of document.querySelectorAll('[data-metric]'))attr(b,'aria-pressed',String(b.dataset.metric===active));
  text('active-title',def.name);text('active-desc',m?.definition||def.desc);text('row-heading',def.head);text('table-col-name',def.col);text('table-col-rate',def.rate);
- text('tile-primary-label',active==='win'||active==='matchup'?'最大カテゴリの勝率':'最大カテゴリの割合');
+ text('tile-primary-label',active==='win'||active==='matchup'?'表示項目内の最高勝率':'表示項目内の最大割合');
+ text('tile-sample-label',active==='rank'?'観測されたプレイヤー数':active==='usage'?'キャラ使用回数（両側）':'勝敗が確定した対戦参加側');
  text('patch-name',dataset?.scope.patch||'—');
  text('period-name',dataset?.scope.period_start&&dataset?.scope.period_end? '集計期間: '+formatDate(dataset.scope.period_start)+' 〜 '+formatDate(dataset.scope.period_end):'集計期間: 未提供');
  const expired=window.__privateMeta?.expires&&Date.now()>=Date.parse(window.__privateMeta.expires);
+ if(expired)updateExpiryNotice(); // a suspended tab can resume after expiry before its timeout callback runs
  const status=expired?'EXPIRED':m?.status||'NOT_PROVIDED';
- text('metric-state',status==='AVAILABLE_LOCAL'?'ローカル表示':status==='EXPIRED'?'期限切れ':status==='INSUFFICIENT_SAMPLE'?'母数不足':'未接続');
+ text('metric-state',status==='AVAILABLE_LOCAL'?'集計済み':status==='EXPIRED'?'更新待ち':status==='INSUFFICIENT_SAMPLE'?'母数不足':'未提供');
+ text('tile-matches',status==='AVAILABLE_LOCAL'&&Number.isInteger(window.__privateMeta?.matchCount)?formatNum(window.__privateMeta.matchCount):'—');
  results=status==='AVAILABLE_LOCAL'?m.rows.filter(x=>{
  const key=Array.isArray(x.id)?x.id.join(' / '):x.id;return key.toLocaleLowerCase().includes($('search').value.trim().toLocaleLowerCase());
  }).sort((a,b)=>((b.share??b.win_rate)-(a.share??a.win_rate))):[];
@@ -219,22 +234,29 @@ function render(){
  if(!results.length){emptyStatus(status==='EXPIRED'?'統計データの期限が切れています':status==='INSUFFICIENT_SAMPLE'?'必要な母数が不足しています':status==='AVAILABLE_LOCAL'?'該当する項目がありません':'統計データがありません',status==='EXPIRED'?'STATUS / EXPIRED':status==='INSUFFICIENT_SAMPLE'?'STATUS / INSUFFICIENT_SAMPLE':status==='AVAILABLE_LOCAL'?'STATUS / NO_MATCH':'STATUS / NOT_PROVIDED');return;}
  $('empty-state').hidden=true;$('table-wrap').hidden=false;
  const body=$('data-rows');body.replaceChildren();const fragment=document.createDocumentFragment();
- for(const r of results){const tr=document.createElement('tr');const name=Array.isArray(r.id)?r.id.join(' 対 '):r.id;const share=r.share??r.win_rate;const values=[name,null,percentage(share),formatNum(countMetric(r,active))];
- for(let i=0;i<4;i++){
- const td=document.createElement('td');if(i===1){const bar=document.createElement('div');bar.className='bar';const fill=document.createElement('span');fill.style.width=(share*100).toFixed(1)+'%';bar.append(fill);td.append(bar);}else {td.textContent=values[i];if(i===0)td.className='data-label';}
- tr.append(td);
- }fragment.append(tr);}
+ for(const r of results){
+  const tr=document.createElement('tr');const share=r.share??r.win_rate;
+  const nameCell=document.createElement('td');nameCell.className='data-label';
+  if(Array.isArray(r.id)){
+   const pair=document.createElement('div');pair.className='char-pair';
+   pair.append(characterBadge(r.id[0]));
+   const vs=document.createElement('span');vs.className='char-vs';vs.textContent='VS';pair.append(vs);
+   pair.append(characterBadge(r.id[1]));nameCell.append(pair);
+  }else if(active==='usage'||active==='win'){nameCell.append(characterBadge(r.id));}
+  else{nameCell.textContent=r.id;}
+  tr.append(nameCell);
+  const graph=document.createElement('td'),bar=document.createElement('div'),fill=document.createElement('span');
+  bar.className='bar';fill.style.width=(share*100).toFixed(1)+'%';bar.append(fill);graph.append(bar);tr.append(graph);
+  const value=document.createElement('td');value.className='rate-value';value.textContent=percentage(share);tr.append(value);
+  const n=document.createElement('td');n.textContent=formatNum(countMetric(r,active));
+  n.setAttribute('aria-label',active==='rank'?'プレイヤー数':active==='usage'?'使用回数':'勝敗確定済み対戦参加数');tr.append(n);
+  fragment.append(tr);
+ }
  body.append(fragment);
 }
 for(const b of document.querySelectorAll('[data-metric]'))b.addEventListener('click',()=>{active=b.dataset.metric;render()});
 for(const id of ['filter-region','filter-rank','filter-patch'])$(id).addEventListener('change',selectDataset);
 $('search').addEventListener('input',render);
-$('local-file').addEventListener('change',async e=>{
- const f=e.target.files?.[0];e.target.value='';if(!f)return;manualSelectionStarted=true;
- if(f.size>2*1024*1024){window.alert('2MB以下の集計済みJSONを選択してください。');return;}
- try{const data=JSON.parse(await f.text());setData(data)}catch(err){window.alert('読み込めませんでした: '+(err?.message||'JSONを確認してください'));}
-});
-
 // Read one prebuilt, de-identified static JSON from this site (never Wavu API).
 // Missing, invalid, or expired snapshots show no fabricated numbers.
 async function loadPublishedSnapshot(){
@@ -247,12 +269,12 @@ async function loadPublishedSnapshot(){
   if(raw.length>2*1024*1024)throw Error('集計ファイルが大きすぎます');
   const parsed=JSON.parse(raw);
   if(parsed?.schema!=='project-t-wavu-public/1')throw Error('公開用集計ファイルではありません');
-  if(manualSelectionStarted)return; // do not overwrite the user's private import
   setData(parsed);
  }catch(err){
-  if(manualSelectionStarted)return;
-  $('notice').querySelector('strong').textContent='現在表示できる自動集計がありません';
-  $('notice').querySelector('p').textContent='非公開の集計JSONを手動で読み込む機能は引き続き利用できます。';
+  $('notice').hidden=false;
+  $('notice').querySelector('strong').textContent='現在表示できる集計データがありません';
+  $('notice').querySelector('p').textContent='集計ファイルを確認できませんでした。次回のデータ更新後に表示されます。';
+  text('dataset-status','データなし');$('dataset-status').dataset.state='error';
   // Never write raw network exception details into the page.
  }
 }

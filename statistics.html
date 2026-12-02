@@ -8,9 +8,10 @@
 <meta name="description" content="PROJECT Tの鉄拳8対戦観測統計。段位分布、キャラ使用率、勝率、キャラ相性を集計期間・母数とともに表示します。">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
-<title>統計 | PROJECT T</title>
+<title>世界統計 | PROJECT T</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="statistics.css">
+<script src="statistics-eyes.js" defer></script>
 <script src="statistics.js" defer></script>
 </head>
 <body>
@@ -24,50 +25,47 @@
     <button type="button" data-metric="win" aria-pressed="false"><span class="nav-glyph">◫</span><span>キャラ勝率</span></button>
     <button type="button" data-metric="matchup" aria-pressed="false"><span class="nav-glyph">⇄</span><span>キャラ相性</span></button>
   </nav>
-  <div class="sidebar-bottom"><div class="signal"><span class="signal-dot"></span> STATISTICS PREVIEW</div><p>観測された試合の集計値のみ<br>Wavuへの直接API通信・実DB接続なし</p></div>
+  <div class="sidebar-bottom"><div class="signal"><span class="signal-dot"></span> WAVU RANKED DATA</div><p>公開リプレイの集計データ<br>取得元：Wavu Wank</p></div>
 </aside>
 <div class="main-layout">
-<header class="topbar"><div><span class="crumb">PROJECT T</span><span class="slash">/</span><span class="crumb-active">WORLD STATISTICS</span></div><span class="top-status">DATA PENDING <span class="top-status-dot"></span></span></header>
+<header class="topbar"><div><span class="crumb">PROJECT T</span><span class="slash">/</span><span class="crumb-active">WORLD STATISTICS</span></div><span class="top-status" id="dataset-status">データ確認中</span></header>
 <main class="main-content">
   <div class="eyebrow">PROJECT T <span> / STATISTICS</span></div>
-  <div class="heading-row"><div><h1>世界統計 <em>WORLD STATISTICS</em></h1><p class="page-intro">公開リプレイの観測値を集計した統計ページです。全プレイヤーや世界全体の分布を示すものではありません。</p></div><span class="private-pill">統計準備中</span></div>
-  <div class="notice" id="notice"><div class="notice-symbol">!</div><div><strong>統計データはまだ接続されていません</strong><p>実データの集計値だけを表示します。母数不足・期限切れの項目は表示しません。</p></div></div>
+  <div class="heading-row"><div><h1>世界統計 <em>WORLD STATISTICS</em></h1><p class="page-intro">対象期間のWavu公開リプレイに限った観測統計です。全世界・全プレイヤーの悉皆統計ではありません。</p></div><span class="private-pill">RANKED MATCH DATA</span></div>
+  <div class="notice" id="notice" role="status" aria-live="polite" hidden><div class="notice-symbol">!</div><div><strong>統計データはまだ接続されていません</strong><p>実データの集計値だけを表示します。母数不足・期限切れの項目は表示しません。</p></div></div>
   <section class="meta-bar" aria-label="データの状態">
     <div><span class="meta-label">DATA SOURCE</span><strong id="source-name">未接続</strong></div>
     <div><span class="meta-label">OBSERVED AT</span><strong id="observed-at">—</strong></div>
     <div><span class="meta-label">PATCH</span><strong id="patch-name">—</strong></div>
-    <div><span class="meta-label">DATA STATUS</span><strong id="dataset-status" class="status-unknown">NOT PROVIDED</strong></div>
+    <div><span class="meta-label">集計期間 / PERIOD</span><strong id="period-name">—</strong></div>
   </section>
-  <section class="toolbar" aria-label="フィルターとローカルファイル">
+  <section class="toolbar" id="scope-toolbar" aria-label="利用できる絞り込み条件" hidden>
     <div class="filters">
       <label>地域<select id="filter-region" disabled><option>未提供</option></select></label>
       <label>段位帯<select id="filter-rank" disabled><option>未提供</option></select></label>
       <label>パッチ<select id="filter-patch" disabled><option>未提供</option></select></label>
     </div>
-    <div class="import-area"><input type="file" accept=".json,application/json" id="local-file" class="visually-hidden"><label for="local-file" class="import-button">＋ ローカルJSONを選択</label><p>この端末のメモリ内だけで読み込みます</p></div>
+
   </section>
-  <section class="summary-strip" aria-label="統計の概要">
-    <div class="summary-tile"><span>STATISTIC 01</span><strong id="tile-primary">—</strong><small id="tile-primary-label">最大カテゴリの割合</small></div>
-    <div class="summary-tile"><span>STATISTIC 02</span><strong id="tile-rows">—</strong><small>表示可能な項目数</small></div>
-    <div class="summary-tile"><span>STATISTIC 03</span><strong id="tile-sample">—</strong><small>確認可能な母数</small></div>
+  <section class="summary-strip" aria-label="集計データ概要">
+    <div class="summary-tile"><span>RANKED MATCHES</span><strong id="tile-matches">—</strong><small>対象期間の試合数</small></div>
+    <div class="summary-tile"><span>DATA SAMPLE</span><strong id="tile-sample">—</strong><small id="tile-sample-label">集計の母数</small></div>
+    <div class="summary-tile"><span>DATA ROWS</span><strong id="tile-rows">—</strong><small>表示項目数</small></div>
+    <div class="summary-tile"><span>TOP VALUE</span><strong id="tile-primary">—</strong><small id="tile-primary-label">最大カテゴリの割合</small></div>
   </section>
   <div class="section-head"><div><div class="eyebrow">DATA ANALYSIS</div><h2 id="active-title">段位分布</h2><p id="active-desc">各段位に分布するプレイヤーの人数と割合</p></div><span id="metric-state" class="state-tag">未接続</span></div>
   <div class="mobile-tabs" aria-label="統計の種類">
-    <button type="button" data-metric="rank" aria-pressed="true">段位分布</button>
-    <button type="button" data-metric="usage" aria-pressed="false">使用率</button>
-    <button type="button" data-metric="win" aria-pressed="false">勝率</button>
-    <button type="button" data-metric="matchup" aria-pressed="false">相性</button>
+    <button type="button" data-metric="rank" aria-pressed="true"><span aria-hidden="true">▥</span>段位</button>
+    <button type="button" data-metric="usage" aria-pressed="false"><span aria-hidden="true">▤</span>使用率</button>
+    <button type="button" data-metric="win" aria-pressed="false"><span aria-hidden="true">◫</span>勝率</button>
+    <button type="button" data-metric="matchup" aria-pressed="false"><span aria-hidden="true">⇄</span>相性</button>
   </div>
   <section class="data-panel" aria-labelledby="active-title">
     <div class="panel-head"><span id="row-heading">段位ごとの割合</span><label class="search-wrap"><span>検索</span><input id="search" type="search" placeholder="項目を絞り込み" disabled autocomplete="off"></label></div>
-    <div id="empty-state" class="empty-state"><div class="empty-symbol"><span>▥</span></div><strong>統計データがありません</strong><p>集計元データを読み込むまで、ランキング・割合・勝率は表示されません。</p><span class="empty-code">STATUS / NOT_PROVIDED</span></div>
+    <div id="empty-state" class="empty-state"><div class="empty-symbol"><span>▥</span></div><strong>統計データがありません</strong><p>新しい集計データが公開されると、ここに表示されます。</p><span class="empty-code">データを確認中</span></div>
     <div class="table-wrap" id="table-wrap" hidden><table><thead><tr><th id="table-col-name">項目</th><th>グラフ</th><th id="table-col-rate">割合</th><th>母数</th></tr></thead><tbody id="data-rows"></tbody></table></div>
   </section>
-  <section class="info-grid" aria-label="表示条件">
-    <div class="info-panel"><div class="panel-title">DATA INTEGRITY</div><h3>統計の取り扱い</h3><p>出典・期間・母数・更新日時が明示された集計データだけを表示します。提供されていない値を0%として扱いません。</p><p id="period-name">集計期間: 未提供</p></div>
-    <div class="info-panel"><div class="panel-title">SAFETY BOUNDARY</div><h3>この画面の接続状態</h3><p>Wavu APIへの直接通信なし / 同一サイトの集計JSONのみ読込 / 実DB書込なし。手動選択したローカルファイルはページ終了時に破棄されます。</p></div>
-  </section>
-  <footer><span>PROJECT T <span class="footer-dot">◆</span> STATISTICS</span><span>STATIC AGGREGATE · NO DIRECT WAVU API</span></footer>
+  <footer><span>PROJECT T <span class="footer-dot">◆</span> STATISTICS</span><span>出典：Wavu Wank / 対象期間の観測値</span></footer>
 </main>
 </div>
 </div>
