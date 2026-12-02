@@ -1,0 +1,10 @@
+/* Shared standalone page background; source: js/28.js / jsp/27.js. */
+html[data-pt-standalone] body{background-repeat:no-repeat}
+html[data-pt-standalone="analytics"]{background:transparent}
+#ptDeco{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:block}
+html[data-pt-standalone] #ptDeco{display:block}
+#ptDeco .s{position:absolute;left:0;top:0;display:block;width:var(--sz,40px);height:var(--sz,40px);opacity:.26;will-change:transform}
+#ptDeco .s svg{display:block;width:100%;height:100%;overflow:visible}
+#ptDeco .k1{color:var(--accent)}#ptDeco .k2{color:#ffd34e}#ptDeco .k3{color:#4fd8ff}#ptDeco .k4{color:#ff7eb6}#ptDeco .k5{color:#7ae8b0}
+@media(prefers-reduced-motion:reduce){#ptDeco .s{will-change:auto}}
+@media(forced-colors:active){html[data-pt-standalone] #ptDeco{display:none}}
