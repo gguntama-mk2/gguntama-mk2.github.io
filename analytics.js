@@ -86,12 +86,40 @@
   const rankPos=id=>{const i=rankOrder.indexOf(id);return i<0?9999:i;};
   function renderRank(){
     const list=$('rank-list'),un=$('rank-unlisted');list.replaceChildren();un.replaceChildren();const m=available('rank');
-    if(!m){statusEmpty('rank-list','段位データ未提供');setText('rank-caption','段位データ未提供');un.hidden=true;return;}
+    if(!m){statusEmpty('rank-list','段位データ未提供');setText('rank-caption','段位データ未提供');if(!mobile)setText('rank-axis-note','');un.hidden=true;return;}
     const rows=[...sorted('rank')];
     rows.sort((a,b)=>rankSort==='order'?rankPos(a.id)-rankPos(b.id)||a.id.localeCompare(b.id,'ja'):rankSort==='count'?b.count-a.count||rankPos(a.id)-rankPos(b.id):b.share-a.share||rankPos(a.id)-rankPos(b.id));
     if(rankDesc)rows.reverse();
+    if(!mobile){
+      const byId=new Map(rows.map(r=>[r.id,r]));
+      const known=rankOrder.length>0;
+      let ids;
+      if(rankSort==='order'&&known){
+        const extra=rows.filter(r=>!rankOrder.includes(r.id)).map(r=>r.id);
+        ids=[...rankOrder.slice(0,-1),...extra,rankOrder[rankOrder.length-1]];
+        if(rankDesc)ids.reverse();
+      }else{
+        ids=[...rows.map(r=>r.id),...rankOrder.filter(id=>!byId.has(id))];
+      }
+      const peak=Math.max(0,...rows.map(r=>r.share));
+      const max=Math.max(.05,Math.ceil(peak/.05)*.05);
+      for(const id of ids){
+        const r=byId.get(id),li=elt('li','rn-rk'+(r?'':' rk-unobserved'));
+        li.append(elt('strong','rk-pct',r?pct(r.share):'—'));
+        const track=elt('div','rk-vertical');
+        if(r){
+          const bar=elt('progress');bar.max=max;bar.value=r.share;
+          bar.setAttribute('aria-label',id+' 割合 '+pct(r.share)+'／軸上限 '+pct(max));track.append(bar);
+        }else{track.append(elt('span','rk-na','未掲載'));}
+        li.append(track,imgFor(id,'rank'),elt('small','rk-cnt',r?fmt(r.count)+'人':'未掲載'));
+        li.title=id+'：'+(r?fmt(r.count)+'人／'+pct(r.share):'個別集計未掲載');
+        list.append(li);
+      }
+      setText('rank-axis-note','棒の上限 '+pct(max)+' ／ 左から右へ横スクロールできます。未掲載の段位は0人を意味しません。');
+    }else{
     const max=Math.max(...rows.map(r=>r.share));
     for(const r of rows){const li=elt('li','rn-rk');li.append(imgFor(r.id,'rank'),elt('strong','rk-pct',pct(r.share)),elt('small','rk-cnt',fmt(r.count)+'人'),meter(r.share,false,max));list.append(li);}
+    }
     const listed=rows.reduce((a,r)=>a+r.count,0),other=m.sample_count-listed;
     setText('rank-caption',rows.length+'段位・掲載 '+fmt(listed)+'人 / 観測 '+fmt(m.sample_count)+'人（期間内の最終段位）');
     un.hidden=other<=0;if(other>0)un.textContent='未掲載・未分類 '+fmt(other)+'人（'+pct(other/m.sample_count)+'）：人数が少ない段位などで、既知の段位には振り分けていません。';
@@ -172,7 +200,7 @@
   function clearData(msg){$('detail-pager').hidden=true;setText('detail-page','—');detailPage=0;clearScatter(msg);active.doc=null;active.scope=null;chosen='';if(active.expiresTimer)clearTimeout(active.expiresTimer);setText('validity',msg);setText('data-status',msg);setText('region-status','地域別データ未提供');
     for(const id of ['tile-matches','tile-sides','tile-players','tile-characters','tile-characters-sub','tile-ranks','detail-count','select-count','info-source','info-period','info-observed','info-expires','info-version','info-region','info-min','matchup-target'])setText(id,'—');
     for(const id of ['rank-unlisted','char-summary','char-strip','matchup-low','detail-body','detail-head','matrix-table'])$(id).replaceChildren();$('char-summary').hidden=true;
-    for(const id of ['rank-list','usage-list','matchup-list'])statusEmpty(id,msg);for(const id of ['rank-caption','usage-subtitle','matchup-subtitle'])setText(id,msg);
+    for(const id of ['rank-list','usage-list','matchup-list'])statusEmpty(id,msg);if(!mobile)setText('rank-axis-note','');for(const id of ['rank-caption','usage-subtitle','matchup-subtitle'])setText(id,msg);
     buildConditions();setText('period-label','有効な公開集計なし');for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);}
   function enforceExpiry(){if(!active.doc)return false;if(Date.now()>=Date.parse(active.doc.expires)){clearData('データ更新待ち（期限切れ）');return false;}return true;}
   function show(id){const d=$(id);if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','');}}
