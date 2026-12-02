@@ -200,6 +200,21 @@ function updateExpiryNotice(){
  text('dataset-status','データ更新待ち');$('dataset-status').dataset.state='expired';
 }
 
+
+function rankBadge(name){
+ const badge=document.createElement('span');badge.className='rank-badge';
+ const file=window.PT_STAT_RANK_IMAGES?.[name];
+ if(typeof file==='string'&&/^a\/[a-f0-9]{12}\.webp$/.test(file)){
+  const icon=document.createElement('img');icon.className='rank-image';
+  icon.src=file;icon.alt='';icon.loading='lazy';icon.decoding='async';
+  icon.setAttribute('aria-hidden','true');
+  icon.addEventListener('error',()=>icon.remove(),{once:true});
+  badge.append(icon);
+ }
+ const label=document.createElement('span');label.className='rank-name';label.textContent=name;
+ badge.append(label);return badge;
+}
+
 function characterBadge(name){
  const badge=document.createElement('span');badge.className='char-badge';
  const file=window.PT_STAT_EYES?.[name];
@@ -243,6 +258,7 @@ function render(){
    const vs=document.createElement('span');vs.className='char-vs';vs.textContent='VS';pair.append(vs);
    pair.append(characterBadge(r.id[1]));nameCell.append(pair);
   }else if(active==='usage'||active==='win'){nameCell.append(characterBadge(r.id));}
+  else if(active==='rank'){nameCell.append(rankBadge(r.id));}
   else{nameCell.textContent=r.id;}
   tr.append(nameCell);
   const graph=document.createElement('td'),bar=document.createElement('div'),fill=document.createElement('span');
