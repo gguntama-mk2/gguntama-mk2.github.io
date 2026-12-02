@@ -901,9 +901,51 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
   const archiveNote=h('p',{text:'公開資料の照合基準：2026-12-02確認版（16大会・104順位行、'+publicSnapshotBlob.slice(0,8)+'）。固定版への収録状況であり、実配信・表示・公開許可を保証しません。公開資料の更新時は照合台帳の更新が必要です。'});
   const table=h('div',{}), detail=h('div',{'aria-live':'polite'}), nav=h('div',{class:'pt-cm-bar'}), stat=h('span',{});
   const prev=btn('前の50件',()=>{page--;render();}),next=btn('次の50件',()=>{page++;render();});nav.append(prev,stat,next);
-  root.append(title,note,archiveNote,file,h('div',{class:'pt-cm-bar'},[q,year,mode,section,archive,order]),table,nav,detail);
+  const rightsBox=h('details',{},h('summary',{text:'出典別の公開確認'}));
+  const rightsSummary=h('p',{'aria-live':'polite'});
+  const rightsTable=h('div',{class:'tw'});
+  const rightsExport=btn('出典確認台帳を書き出す',()=>download('history-source-review.json',{
+    schema:'pt-history-source-review-v1', publication_allowed:false, sources:rightsRows
+  }));
+  rightsExport.disabled=true;
+  rightsBox.append(h('p',{text:'出典ごとの大会数と順位行数を確認できます。台帳には選手名・順位・下書きを含めません。'}),rightsSummary,rightsExport,rightsTable);
+  let rightsRows=[];
+  function rightsSources(records) {
+    const grouped=new Map();
+    for (const {record:r} of records) {
+      if (archiveStatus(r).code==='included') continue;
+      const urls=new Set();
+      function add(raw,rank) {
+        try {
+          const u=new URL(raw);
+          if(u.protocol!=='https:'||u.port||u.username||u.password)return;
+          u.hash='';
+          if(!grouped.has(u.href))grouped.set(u.href,{url:u.href,host:u.hostname,tournaments:0,rank_rows:0,status:'要権利・重複確認'});
+          if(rank)grouped.get(u.href).rank_rows++;
+          urls.add(u.href);
+        } catch (_) {}
+      }
+      historySources(r).forEach(url=>add(url,false));
+      r.placements.forEach(p=>{if(p.source_url)add(p.source_url,true);});
+      urls.forEach(url=>grouped.get(url).tournaments++);
+    }
+    return [...grouped.values()].sort((a,b)=>b.rank_rows-a.rank_rows||a.url.localeCompare(b.url));
+  }
+  function drawRights() {
+    rightsTable.replaceChildren();
+    rightsExport.disabled=!rightsRows.length;
+    rightsSummary.textContent=!data?'専用の履歴JSONを読み込むと表示されます。':rightsRows.length+'出典。大会数は出典間で重複し、出典を特定できない順位行は集計しません。';
+    if(!rightsRows.length||!rightsBox.open)return;
+    const table=h('table',{class:'pt-cm-tbl'});
+    table.append(h('thead',{},h('tr',{},['出典URL','関連大会','順位行','公開条件'].map(s=>h('th',{text:s})))));
+    table.append(h('tbody',{},rightsRows.map(r=>h('tr',{},[r.url,r.tournaments,r.rank_rows,r.status].map(v=>h('td',{text:String(v)}))))));
+    rightsTable.append(table);
+  }
+  rightsBox.addEventListener('toggle',drawRights);
+  root.append(title,note,archiveNote,file,h('div',{class:'pt-cm-bar'},[q,year,mode,section,archive,order]),rightsBox,table,nav,detail);
+  drawRights();
   function valid(d){if(!d||d.schema!=='pt-history-quarantine-v1'||d.source_sha256!==SHA||d.publication_allowed!==false||!Array.isArray(d.records)||!Array.isArray(d.existing_reference)||d.records.length!==728||d.existing_reference.length!==7)throw Error('専用履歴形式ではありません');let keys=new Set(),total=0,refTotal=0;for(let x of d.records){let r=x.record;if(!r||typeof r.candidate_key!=='string'||keys.has(r.candidate_key)||typeof r.name!=='string'||r.import_allowed!==false||!Array.isArray(r.placements)||!Array.isArray(x.conflicts))throw Error('大会データが不正です');keys.add(r.candidate_key);for(let p of r.placements){if(!p||!Number.isInteger(p.rank)||p.rank<1||typeof p.player_name!=='string'||(p.rank_end!=null&&(!Number.isInteger(p.rank_end)||p.rank_end<p.rank)))throw Error('順位データが不正です');total++;}}let refKeys=new Set();for(let r of d.existing_reference){if(!r||typeof r.id!=='string'||refKeys.has(r.id)||typeof r.name!=='string'||!Array.isArray(r.placements))throw Error('既存参照が不正です');refKeys.add(r.id);refTotal+=r.placements.length;}if(total!==5082||refTotal!==1371)throw Error('件数が一致しません');}
-  file.addEventListener('change',async()=>{let ticket=++revision;let f=file.files[0];data=null;table.replaceChildren();detail.replaceChildren();stat.textContent='';prev.disabled=next.disabled=true;if(!f)return;try{if(f.size>MAX)throw Error('ファイルが大きすぎます');let d=JSON.parse(await f.text());if(ticket!==revision)return;valid(d);data=d;page=0;note.textContent='728大会・公開順位5,082行／既存参照1,371行。未確認・公開禁止。';render();}catch(e){if(ticket===revision)note.textContent='読み込み停止：'+String(e.message||e);}});
+  file.addEventListener('change',async()=>{let ticket=++revision;let f=file.files[0];data=null;rightsRows=[];drawRights();table.replaceChildren();detail.replaceChildren();stat.textContent='';prev.disabled=next.disabled=true;if(!f)return;try{if(f.size>MAX)throw Error('ファイルが大きすぎます');let d=JSON.parse(await f.text());if(ticket!==revision)return;valid(d);data=d;rightsRows=rightsSources(d.records);drawRights();page=0;note.textContent='728大会・公開順位5,082行／既存参照1,371行。未確認・公開禁止。';render();}catch(e){if(ticket===revision)note.textContent='読み込み停止：'+String(e.message||e);}});
   function liveMatches(r,st){if(!st||!Array.isArray(st.tournaments))return [];let ids=new Set([r.startgg_url,r.source_result_url,r.official_bracket_url].map(urlId).filter(Boolean));return st.tournaments.filter(t=>norm(t.name)===norm(r.name)||(urlId(t.source)&&ids.has(urlId(t.source)))).map(t=>String(t.id));}
   function show(r,ref,conflicts,a){detail.replaceChildren(h('h3',{text:r.name}),h('p',{text:ref?'既存保存参照（現在の下書きとは限りません）':'未確認・正式取込不可｜'+String(r.coverage||'')+'｜'+String(r.start_date||'開催日未確認')}));detail.append(h('p',{text:archiveLabel(a)+(a.id?' ｜ 公開資料ID '+a.id:'')+'。正式取込・公開の許可ではありません。'}));if(conflicts.length)detail.append(h('p',{text:'重複確認候補：'+conflicts.join(' / ')}));let src=ref?[r.source]:(r.sources||[]).map(s=>s.url);for(let u of src.filter(x=>typeof x==='string'))detail.append(h('p',{text:'出典：'+u}));let tbl=h('table',{class:'pt-cm-tbl'});tbl.append(h('thead',{},h('tr',{},['順位','選手名／既存ID','出典（行）'].map(t=>h('th',{text:t})))));let body=h('tbody',{});for(let p of r.placements){let end=p.rank_end,rank=String(p.rank)+(end!=null&&end!==p.rank?'～'+end:''),name=ref?(p.playerName||p.playerId||'名前未確認'):p.player_name;body.append(h('tr',{},[h('td',{text:rank}),h('td',{text:name}),h('td',{text:p.source_url||'大会資料参照'})]));}tbl.append(body);detail.append(h('p',{text:r.placements.length+'順位行（同順位の上限がない場合は推測しません）'}),tbl);}
   function render(){if(!data){prev.disabled=next.disabled=true;return;}let ref=section.value==='ref',term=norm(q.value),y=year.value,st=readDraft?readDraft():null;let rows=(ref?data.existing_reference.map(record=>({record,conflicts:[]})):data.records).map(x=>({r:x.record,a:ref?{code:'ref'}:archiveStatus(x.record),c:ref?[]:[...x.conflicts,...liveMatches(x.record,st).map(v=>'画面内の下書き:'+v)]})).filter(x=>{let r=x.r,dy=String(ref?r.date:r.start_date||r.season||'').slice(0,4);return (!archive.value||archive.value===x.a.code)&&(!term||norm(r.name).includes(term)||[r.candidate_key,r.id,r.startgg_event_id,r.startgg_tournament_id,x.a.id].some(v=>norm(v).includes(term))||r.placements.some(p=>norm(p.player_name||p.playerName||p.playerId).includes(term)))&&(!y||(y==='?'?!/^20\d\d$/.test(dy):dy===y))&&(!mode.value||(mode.value==='rank'?r.placements.length>0:mode.value==='none'?!r.placements.length:(x.c.length>0||x.a.code==='review')));});rows=historySort(rows,order.value,ref);page=Math.max(0,Math.min(page,Math.max(0,Math.ceil(rows.length/50)-1)));table.replaceChildren();detail.replaceChildren();let tbl=h('table',{class:'pt-cm-tbl'}),body=h('tbody',{});tbl.append(h('thead',{},h('tr',{},['大会名','開催日','順位行','状態','公開資料収録'].map(t=>h('th',{text:t})))));for(let x of rows.slice(page*50,page*50+50)){let r=x.r;body.append(h('tr',{},[h('td',{},btn(r.name,()=>show(r,ref,x.c,x.a))),h('td',{text:(ref?r.date:r.start_date)||'未確認'}),h('td',{text:String(r.placements.length)}),h('td',{text:ref?'既存参照':(x.c.length?'重複確認・HOLD':r.placements.length?'順位あり・HOLD':'順位なし・HOLD')}),h('td',{text:archiveLabel(x.a)})]));}tbl.append(body);table.append(tbl);stat.textContent=rows.length+'件中 '+(rows.length?page*50+1:0)+'～'+Math.min(rows.length,(page+1)*50)+'件';prev.disabled=page===0;next.disabled=(page+1)*50>=rows.length;}
