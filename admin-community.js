@@ -962,11 +962,11 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
     var rightsLabels={notice:'権利表示',credit:'クレジット',license:'ライセンス名',license_url:'ライセンスURL',terms_url:'利用条件URL',changes:'加工内容',evidence_url:'再公開許諾の根拠URL'};
     var scopeOn=h('input',{type:'checkbox'}), fields={};
     var scope=h('fieldset',{},[h('legend',{text:'START.GG APIの検証済み順位を期間単位で承認'}),h('label',{},[scopeOn,h('span',{text:'この利用許諾の範囲で自動掲載する'})])]);
-    function field(parent,key,label,type) {
+    function field(parent,key,label,type,target=fields) {
       var attrs={type:type,required:true};
       if(type==='text')attrs.maxlength=500;
-      fields[key]=h('input',attrs);
-      parent.append(h('label',{},[h('span',{text:label}),fields[key]]));
+      target[key]=h('input',attrs);
+      parent.append(h('label',{},[h('span',{text:label}),target[key]]));
     }
     field(scope,'from','対象の開催日（開始）','date');
     field(scope,'through','対象の開催日（終了）','date');
@@ -974,10 +974,44 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
     Object.keys(rightsLabels).forEach(function(k){field(scope,k,rightsLabels[k],k.endsWith('_url')?'url':'text');});
     function syncScope(){Object.values(fields).forEach(function(input){input.disabled=!scopeOn.checked;});}
     scopeOn.addEventListener('change',syncScope);
+    var rules=Object.create(null), ruleFields={};
+    var ruleSelect=h('select',{'aria-label':'登録した公開出典'});
+    var source=h('details',{},[h('summary',{text:'出典ごとの自動掲載条件'}),
+      h('p',{text:'同じホストと指定したパス配下にだけ条件を適用します。すべての順位・出典が再公開できる大会が対象です。'})]);
+    var editor=h('fieldset',{},[h('legend',{text:'出典の利用条件'})]);
+    field(editor,'url','対象のHTTPS URL（配下を含む）','url',ruleFields);
+    field(editor,'from','対象の開催日（開始）','date',ruleFields);
+    field(editor,'through','対象の開催日（終了）','date',ruleFields);
+    field(editor,'expires','掲載停止日（UTC）','date',ruleFields);
+    Object.keys(rightsLabels).forEach(function(k){field(editor,k,rightsLabels[k],k.endsWith('_url')?'url':'text',ruleFields);});
+    function showRules(key='') {
+      ruleSelect.replaceChildren(h('option',{value:'',text:'新しい出典'}));
+      Object.keys(rules).sort().forEach(function(url){ruleSelect.append(h('option',{value:url,text:url}));});
+      ruleSelect.value=key;
+      var rule=rules[key];
+      ruleFields.url.value=key;
+      ['from','through','expires'].forEach(function(k){ruleFields[k].value=rule?rule[k]:'';});
+      Object.keys(rightsLabels).forEach(function(k){ruleFields[k].value=rule?rule.rights[k]:'';});
+    }
+    ruleSelect.addEventListener('change',function(){showRules(ruleSelect.value);});
+    var ruleNote=h('p',{role:'status'});
+    source.append(ruleSelect,editor,h('div',{class:'pt-cm-bar'},[
+      btn('出典の条件を一覧に反映',function(){
+        if(busy||!current||!Object.values(ruleFields).every(function(i){return i.reportValidity();}))return;
+        var url=ruleFields.url.value.trim(), rights={};
+        Object.keys(rightsLabels).forEach(function(k){rights[k]=ruleFields[k].value.trim();});
+        if(ruleSelect.value&&ruleSelect.value!==url)delete rules[ruleSelect.value];
+        rules[url]={from:ruleFields.from.value,through:ruleFields.through.value,expires:ruleFields.expires.value,rights:rights};
+        showRules(url);ruleNote.textContent='一覧を更新しました。「公開承認を保存」で本番に反映します。';
+      }),
+      btn('選択した出典を一覧から外す',function(){
+        if(busy||!current||!ruleSelect.value)return;
+        delete rules[ruleSelect.value];showRules();ruleNote.textContent='一覧から外しました。「公開承認を保存」で本番に反映します。';
+      })]),ruleNote);
     var explicit=h('textarea',{'aria-label':'個別の大会・出典承認JSON',rows:10,spellcheck:'false'});
     var advanced=h('details',{},[h('summary',{text:'個別の大会・出典承認（JSON）'}),h('p',{text:'records に大会のSHA256・固有URL・同一性の根拠、sources に原資料URLと利用条件を記録できます。excluded の大会キーは公開対象から除外します。'}),explicit]);
     var file=h('input',{type:'file',accept:'.json,application/json','aria-label':'照合用 review_data.json'});
-    var catalogLine=h('p',{}), links=h('details',{}), summary=h('summary',{text:'照合済みの候補'}), list=h('ul',{});
+    var progressLine=h('p',{}), catalogLine=h('p',{}), links=h('details',{}), summary=h('summary',{text:'照合済みの候補'}), list=h('ul',{});
     links.append(summary,list);
     async function load() {
       if(busy)return;
@@ -988,8 +1022,12 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
         scopeOn.checked=Boolean(s);
         ['from','through','expires'].forEach(function(k){fields[k].value=s?s[k]:'';});
         Object.keys(rightsLabels).forEach(function(k){fields[k].value=s?s.rights[k]:'';});
+        rules=Object.assign(Object.create(null),current.policy.source_rules||{});
+        showRules();ruleNote.textContent='';
         explicit.value=JSON.stringify({records:current.policy.records,sources:current.policy.sources,excluded:current.policy.excluded||[]},null,2);
         catalogLine.textContent='非公開台帳 '+current.catalog+'件（公開済み以外 '+current.pending_catalog+'件） ／ 検証済み取得 '+current.archive+'件 ／ 大会ID・URLと開催日の照合済み '+current.matched.length+'件';
+        var p=current.progress;
+        progressLine.textContent=p?'収集待ち・途中 '+p.waiting+'件 ／ 検証済み '+p.verified+'件（非公開 '+p.verified_private+'件） ／ 検証保留 '+p.validation_hold+'件 ／ 追加公開 '+p.published+'大会・'+p.published_rows+'順位行':'';
         list.replaceChildren();
         current.matched.forEach(function(m){list.append(h('li',{text:m.key+' ｜ '+m.url}));});
         syncScope(); save.disabled=false; status.textContent='承認内容を読み込みました。';
@@ -1001,6 +1039,7 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
       try{
         var policy=JSON.parse(explicit.value);
         policy.schema=current.policy.schema;
+        policy.source_rules=rules;
         if(scopeOn.checked){
           if(!Object.values(fields).every(function(input){return input.reportValidity();}))return;
           var rights={};
@@ -1026,7 +1065,7 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
       }catch(e){status.textContent='原本を保存できませんでした。'+String(e.message||'');}
       finally{busy=false;}
     });
-    body.append(h('p',{text:'出典の利用条件が許可する範囲を入力してください。検証済み順位と大会照合を通過した範囲だけを公開します。'}),scope,advanced,
+    body.append(progressLine,h('p',{text:'出典の利用条件が許可する範囲を入力してください。順位と大会照合を通過した範囲だけを公開します。'}),scope,source,advanced,
       h('div',{class:'pt-cm-bar'},[save,btn('読み直す',load)]),catalogLine,links,
       h('div',{class:'pt-cm-bar'},[file,upload]));
     syncScope();void load();
