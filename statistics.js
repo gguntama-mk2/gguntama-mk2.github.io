@@ -10,6 +10,8 @@ const labels={
 const keys=Object.keys(labels);
 const $=id=>document.getElementById(id);
 let active='rank', datasets=[], dataset=null, results=[];
+let expiryTimer=null, manualSelectionStarted=false;
+
 const attr=(el,k,v)=>el.setAttribute(k,v);
 const text=(id,value)=>{$(id).textContent=value;};
 function emptyStatus(message,code='STATUS / NOT_PROVIDED'){
@@ -119,8 +121,22 @@ function normalizeWavuPrivateReview(doc){
          publication:'PRIVATE',isWavuReview:true,scopes};
 }
 
+// A static same-origin aggregate is a separate format from a PRIVATE_REVIEW import.
+// Reuse the previously accepted Wavu sample-count and de-identification checks.
+function normalizeWavuPublished(doc){
+ if(!doc||doc.schema!=='project-t-wavu-public/1'||
+    doc.publication!=='PUBLIC_AGGREGATE'||
+    doc.source!=='Wavu Wank (PROJECT T独自集計)'||
+    doc.source_url!=='https://wank.wavu.wiki/api'||
+    !onlyString(doc.scope_note)||!isoDate(doc.expires))
+  throw Error('公開集計の形式が異なります');
+ const temp=Object.assign({},doc,{schema:'project-t-wavu-aggregate/1',publication:'PRIVATE_REVIEW'});
+ const checked=normalizeWavuPrivateReview(temp);
+ return Object.assign({},checked,{isWavuPublic:true,scope_note:doc.scope_note});
+}
+
 function validate(input){
- const doc=normalizeWavuPrivateReview(input);
+ const doc=input?.schema==='project-t-wavu-public/1'?normalizeWavuPublished(input):normalizeWavuPrivateReview(input);
  if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('JSONの形式が異なります');
  if(!onlyString(doc.source)||!isoDate(doc.observed))throw Error('出典または更新日時が不足しています');
  if(doc.source==='synthetic'||doc.source==='EWGF.gg'||doc.source==='ewgf.gg')throw Error('合成データと無許諾の提供元表示は利用できません');
@@ -143,7 +159,7 @@ function validate(input){
    }
    out.push({scope,metrics});
  }
- return {source:doc.source,observed:doc.observed,expires:doc.expires||null,isWavuReview:doc.isWavuReview===true,scopes:out};
+ return {source:doc.source,observed:doc.observed,expires:doc.expires||null,isWavuReview:doc.isWavuReview===true,isWavuPublic:doc.isWavuPublic===true,scopeNote:doc.scope_note||'',scopes:out};
 }
 function populateFilters(){
  for(const [name,id,part] of [['region','filter-region','region'],['rank','filter-rank','rank_scope'],['patch','filter-patch','patch']]){
@@ -162,14 +178,27 @@ function selectDataset(){if(!dataset)return;
 function setData(doc){
  const parsed=validate(doc);
  datasets=parsed.scopes;dataset=datasets[0];
- window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires,isWavuReview:parsed.isWavuReview};
+ window.__privateMeta={source:parsed.source,observed:parsed.observed,expires:parsed.expires,isWavuReview:parsed.isWavuReview,isWavuPublic:parsed.isWavuPublic};
+ if(expiryTimer!==null){clearTimeout(expiryTimer);expiryTimer=null;}
+ if(parsed.expires){
+  const ms=Date.parse(parsed.expires)-Date.now();
+  if(ms>0)expiryTimer=setTimeout(()=>{expiryTimer=null;render();updateExpiryNotice();},Math.min(ms+100,2147483647));
+ }
  populateFilters();$('search').disabled=false;
  text('source-name',parsed.source);text('observed-at',formatDate(parsed.observed));text('patch-name',dataset.scope.patch);
- text('dataset-status',parsed.isWavuReview?'WAVU LOCAL REVIEW':'LOCAL DATA');$('dataset-status').className='';
- $('notice').querySelector('strong').textContent='ローカル集計データを読み込みました';
- $('notice').querySelector('p').textContent=parsed.isWavuReview?'Wavu由来と記載された非公開集計ファイルを端末内で表示しています。取得元の真偽や再公開権利は画面では確認していません。通信・保存はしません。':'端末内のメモリで表示しています。通信・保存は行っていません。提供元がEWGFであると確認したわけではありません。';
+ text('dataset-status',parsed.isWavuPublic?'WAVU OBSERVED DATA':parsed.isWavuReview?'WAVU LOCAL REVIEW':'LOCAL DATA');$('dataset-status').className='';
+ $('notice').querySelector('strong').textContent=parsed.isWavuPublic?'Wavu観測統計を表示しています':'ローカル集計データを読み込みました';
+ $('notice').querySelector('p').textContent=parsed.isWavuPublic?parsed.scopeNote:parsed.isWavuReview?'Wavu由来と記載された非公開集計ファイルを端末内で表示しています。通信・保存はしません。':'端末内のメモリで表示しています。通信・保存は行っていません。';
+ updateExpiryNotice();
  render();
 }
+function updateExpiryNotice(){
+ if(!window.__privateMeta?.expires||Date.now()<Date.parse(window.__privateMeta.expires))return;
+ $('notice').querySelector('strong').textContent='統計データの有効期限が切れています';
+ $('notice').querySelector('p').textContent='期限切れの統計は表示しません。新しい承認済み集計が提供されるまで未提供として扱います。';
+ text('dataset-status','EXPIRED');
+}
+
 function render(){
  const m=dataset?.metrics?.[active];const def=labels[active];
  for(const b of document.querySelectorAll('[data-metric]'))attr(b,'aria-pressed',String(b.dataset.metric===active));
@@ -201,9 +230,32 @@ for(const b of document.querySelectorAll('[data-metric]'))b.addEventListener('cl
 for(const id of ['filter-region','filter-rank','filter-patch'])$(id).addEventListener('change',selectDataset);
 $('search').addEventListener('input',render);
 $('local-file').addEventListener('change',async e=>{
- const f=e.target.files?.[0];e.target.value='';if(!f)return;
+ const f=e.target.files?.[0];e.target.value='';if(!f)return;manualSelectionStarted=true;
  if(f.size>2*1024*1024){window.alert('2MB以下の集計済みJSONを選択してください。');return;}
  try{const data=JSON.parse(await f.text());setData(data)}catch(err){window.alert('読み込めませんでした: '+(err?.message||'JSONを確認してください'));}
 });
+
+// Read one prebuilt, de-identified static JSON from this site (never Wavu API).
+// Missing, invalid, or expired snapshots show no fabricated numbers.
+async function loadPublishedSnapshot(){
+ try{
+  const r=await fetch('./wavu/stats-snapshot.json',{credentials:'omit',redirect:'error',cache:'no-store',mode:'same-origin'});
+  if(!r.ok)throw Error('集計ファイルがありません');
+  const length=Number(r.headers.get('content-length')||0);
+  if(length>2*1024*1024)throw Error('集計ファイルが大きすぎます');
+  const raw=await r.text();
+  if(raw.length>2*1024*1024)throw Error('集計ファイルが大きすぎます');
+  const parsed=JSON.parse(raw);
+  if(parsed?.schema!=='project-t-wavu-public/1')throw Error('公開用集計ファイルではありません');
+  if(manualSelectionStarted)return; // do not overwrite the user's private import
+  setData(parsed);
+ }catch(err){
+  if(manualSelectionStarted)return;
+  $('notice').querySelector('strong').textContent='現在表示できる自動集計がありません';
+  $('notice').querySelector('p').textContent='非公開の集計JSONを手動で読み込む機能は引き続き利用できます。';
+  // Never write raw network exception details into the page.
+ }
+}
 render();
+loadPublishedSnapshot();
 })();

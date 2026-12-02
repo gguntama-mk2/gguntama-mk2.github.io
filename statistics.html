@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#101215">
-<meta name="description" content="PROJECT Tの統計ページ。段位分布、キャラ使用率、勝率、キャラ相性の表示を準備しています。">
+<meta name="description" content="PROJECT Tの鉄拳8対戦観測統計。段位分布、キャラ使用率、勝率、キャラ相性を集計期間・母数とともに表示します。">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <title>統計 | PROJECT T</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="statistics.css">
@@ -24,14 +24,14 @@
     <button type="button" data-metric="win" aria-pressed="false"><span class="nav-glyph">◫</span><span>キャラ勝率</span></button>
     <button type="button" data-metric="matchup" aria-pressed="false"><span class="nav-glyph">⇄</span><span>キャラ相性</span></button>
   </nav>
-  <div class="sidebar-bottom"><div class="signal"><span class="signal-dot"></span> STATISTICS PREVIEW</div><p>統計データは準備中<br>EWGF API・実DBには接続しません</p></div>
+  <div class="sidebar-bottom"><div class="signal"><span class="signal-dot"></span> STATISTICS PREVIEW</div><p>観測された試合の集計値のみ<br>Wavuへの直接API通信・実DB接続なし</p></div>
 </aside>
 <div class="main-layout">
 <header class="topbar"><div><span class="crumb">PROJECT T</span><span class="slash">/</span><span class="crumb-active">WORLD STATISTICS</span></div><span class="top-status">DATA PENDING <span class="top-status-dot"></span></span></header>
 <main class="main-content">
   <div class="eyebrow">PROJECT T <span> / STATISTICS</span></div>
-  <div class="heading-row"><div><h1>世界統計 <em>WORLD STATISTICS</em></h1><p class="page-intro">段位分布・使用率・勝率・キャラ相性を確認する統計ページです。統計データは現在準備中です。</p></div><span class="private-pill">統計準備中</span></div>
-  <div class="notice" id="notice"><div class="notice-symbol">!</div><div><strong>統計データはまだ接続されていません</strong><p>数値は推測・自動生成しません。データがない項目は「—」で表示します。公式EWGF APIへの通信はありません。</p></div></div>
+  <div class="heading-row"><div><h1>世界統計 <em>WORLD STATISTICS</em></h1><p class="page-intro">公開リプレイの観測値を集計した統計ページです。全プレイヤーや世界全体の分布を示すものではありません。</p></div><span class="private-pill">統計準備中</span></div>
+  <div class="notice" id="notice"><div class="notice-symbol">!</div><div><strong>統計データはまだ接続されていません</strong><p>実データの集計値だけを表示します。母数不足・期限切れの項目は表示しません。</p></div></div>
   <section class="meta-bar" aria-label="データの状態">
     <div><span class="meta-label">DATA SOURCE</span><strong id="source-name">未接続</strong></div>
     <div><span class="meta-label">OBSERVED AT</span><strong id="observed-at">—</strong></div>
@@ -65,9 +65,9 @@
   </section>
   <section class="info-grid" aria-label="表示条件">
     <div class="info-panel"><div class="panel-title">DATA INTEGRITY</div><h3>統計の取り扱い</h3><p>出典・期間・母数・更新日時が明示された集計データだけを表示します。提供されていない値を0%として扱いません。</p><p id="period-name">集計期間: 未提供</p></div>
-    <div class="info-panel"><div class="panel-title">SAFETY BOUNDARY</div><h3>この画面の接続状態</h3><p>API通信なし / 外部ファイル取得なし / 下書き保存なし / 実DBへの書き込みなし。選択したファイルはページ終了時に破棄されます。</p></div>
+    <div class="info-panel"><div class="panel-title">SAFETY BOUNDARY</div><h3>この画面の接続状態</h3><p>Wavu APIへの直接通信なし / 同一サイトの集計JSONのみ読込 / 実DB書込なし。手動選択したローカルファイルはページ終了時に破棄されます。</p></div>
   </section>
-  <footer><span>PROJECT T <span class="footer-dot">◆</span> STATISTICS</span><span>DATA PENDING · NO API CONNECTION</span></footer>
+  <footer><span>PROJECT T <span class="footer-dot">◆</span> STATISTICS</span><span>STATIC AGGREGATE · NO DIRECT WAVU API</span></footer>
 </main>
 </div>
 </div>
