@@ -269,4 +269,5 @@ html[data-pt-variant=m] body::after{left:0;right:0;background:#101113}
 @media(prefers-reduced-motion:reduce){html[data-pt-variant=pc] .a-menu{transition:none}}
 /* ui-align03: PC共通UI基準（pc.html: 幅700〜1167pxは左余白42px・右12px。1168px以上は従来の12px。見出し位置）。M版には適用しない */
 @media(min-width:700px) and (max-width:1167px){html[data-pt-variant=pc] .a-shell,html[data-pt-variant=pc] .page{width:auto;max-width:1800px;margin-left:42px;margin-right:12px}}
-@media(min-width:741px){html[data-pt-variant=pc] .a-brand{height:34px;margin-bottom:-2px;position:relative;top:-1px}}
+@media(min-width:700px){html[data-pt-variant=pc] .a-brand{height:34px;margin-bottom:-2px;position:relative;top:-1px}}
+@media(min-width:700px) and (max-width:740px){html[data-pt-variant=pc] .a-shell{margin-left:42px;margin-right:12px;width:auto}html[data-pt-variant=pc] .page{margin-left:42px;margin-right:12px;width:auto}html[data-pt-variant=pc] .a-top{padding-top:calc(var(--mn-tab,52px) + 17px)}}
