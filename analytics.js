@@ -25,12 +25,15 @@
     const label=elt('span',type==='rank'?'rank-label':'character-label',type==='rank'?name:charName(name));if(type!=='rank'&&charName(name).length>=7)label.classList.add('char-long');holder.append(label);
     return holder;
   }
+  const allowedWavuRequests = n => Number.isInteger(n) && ((n >= 1 && n <= 6) || n === 124);
+  const wavu24Period = (start, end) => Date.parse(end) - Date.parse(start) === 86400000 &&
+    new Date(Date.parse(end)).toISOString().slice(11, 19) === '13:20:00';
   function validate(doc){
     if(!doc || doc.schema!=='project-t-wavu-public/1' || doc.publication!=='PUBLIC_AGGREGATE' ||
        doc.source!=='Wavu Wank (PROJECT T独自集計)' || doc.source_url!=='https://wank.wavu.wiki/api' ||
        !validISO(doc.observed) || !validISO(doc.expires) || Date.parse(doc.expires)<=Date.parse(doc.observed) ||
        !Number.isInteger(doc.minimum_count) || doc.minimum_count<30 ||
-       !Number.isInteger(doc.requests) || doc.requests<1 || doc.requests>6 ||
+       !allowedWavuRequests(doc.requests) ||
        !Number.isInteger(doc.match_count) || doc.match_count<1 ||
        !Array.isArray(doc.scopes) || !doc.scopes.length || doc.scopes.length>8) throw Error('公開集計の形式が異なります');
     // Never import individual replay/player identifiers to a display path.
@@ -38,10 +41,13 @@
     const scan=(value,depth=0)=>{if(depth>20)throw Error('階層上限'); if(Array.isArray(value))value.forEach(x=>scan(x,depth+1));else if(value && typeof value==='object')for(const [k,v] of Object.entries(value)){if(forbidden.has(k))throw Error('識別情報を含む');scan(v,depth+1);}};
     scan(doc);
     let sides=0;
+    const fullDay = doc.requests === 124, periods = new Set();
     for(const entry of doc.scopes){
       if(!entry || !entry.scope || !entry.metrics)throw Error('集計対象の構造が不正です');
       const s=entry.scope;
       if(!['region','rank_scope','patch'].every(k=>validName(s[k])) || !validISO(s.period_start) || !validISO(s.period_end) || Date.parse(s.period_end)>Date.parse(doc.observed) || Date.parse(s.period_end)<=Date.parse(s.period_start)) throw Error('集計期間が不正です');
+      if(fullDay && !wavu24Period(s.period_start,s.period_end))throw Error('24時間の集計期間が不正です');
+      periods.add(Date.parse(s.period_end));
       const m=entry.metrics;
       if(Object.keys(m).sort().join(',')!==keys.slice().sort().join(','))throw Error('指標に不足があります');
       const sample=m.usage.sample_count;
@@ -49,7 +55,7 @@
       sides+=sample;
       for(const k of keys){
         const x=m[k];
-        if(!x || !Array.isArray(x.rows) || x.rows.length>1000 || !Number.isInteger(x.sample_count) || x.sample_count<0 || !['AVAILABLE_AGGREGATE','NOT_PROVIDED','INSUFFICIENT_SAMPLE'].includes(x.status) || ((x.status==='AVAILABLE_AGGREGATE')!==(x.rows.length>0)))throw Error('指標データが不正です');
+        if(!x || !Array.isArray(x.rows) || x.rows.length>(fullDay && k==='matchup'?4096:1000) || !Number.isInteger(x.sample_count) || x.sample_count<0 || !['AVAILABLE_AGGREGATE','NOT_PROVIDED','INSUFFICIENT_SAMPLE'].includes(x.status) || ((x.status==='AVAILABLE_AGGREGATE')!==(x.rows.length>0)))throw Error('指標データが不正です');
         const seen=new Set();
         for(const row of x.rows){
           const sig=JSON.stringify(row.id);if(seen.has(sig))throw Error('重複行');seen.add(sig);
@@ -61,7 +67,7 @@
         }
       }
     }
-    if(sides !== doc.match_count*2)throw Error('対戦参加数に不整合があります');
+    if((fullDay && periods.size!==1) || sides !== doc.match_count*2)throw Error('対戦参加数に不整合があります');
     return doc;
   }
   function available(k){const m=active.scope?.metrics?.[k];return m?.status==='AVAILABLE_AGGREGATE'?m:null;}
