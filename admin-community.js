@@ -952,6 +952,104 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
   for(let e of [q,year,mode,section,archive,order])e.addEventListener(e===q?'input':'change',()=>{page=0;render();});prev.disabled=next.disabled=true;
 }
 
+  function tournamentLinkPanel() {
+    const root=ui.t.root, card=h('section',{class:'card'}), path='/api/v1/admin/community/tournament-links';
+    const status=h('p',{role:'status','aria-live':'polite',text:'読み込み中'});
+    const selection=h('select',{'aria-label':'公開大会'}), rank=h('select',{'aria-label':'公開順位'});
+    const player=h('select',{'aria-label':'紐付ける公開選手'}), registered=h('select',{'aria-label':'登録済みSTART.GG選手ID'});
+    const account=h('input',{type:'text',inputmode:'numeric',maxlength:20,'aria-label':'START.GG選手ID'});
+    const evidence=h('input',{type:'url',maxlength:1500,'aria-label':'本人確認の根拠URL',placeholder:'https://…'});
+    const mode=h('select',{'aria-label':'紐付け方式'},[h('option',{value:'rows',text:'公開順位の確認済み別名'}),h('option',{value:'startgg',text:'START.GG選手ID'})]);
+    const source=h('p',{});
+    const label=(text,input)=>h('label',{},[h('span',{text}),input]);
+    const rowControls=h('div',{class:'pt-cm-bar'},[label('公開大会',selection),label('公開順位',rank)]);
+    const idControls=h('div',{class:'pt-cm-bar',hidden:true},[label('登録済みID',registered),label('START.GG選手ID',account)]);
+    let data=null, rows=[], revision='', busy=false, currentEvent=null;
+    function option(value,text){return h('option',{value,text});}
+    function setBusy(value){
+      busy=value;
+      for(const control of [mode,selection,rank,player,registered,account,evidence,save,unlink])control.disabled=value;
+    }
+    function showRow(){
+      const current=rows.find(row=>row.token===rank.value);
+      const value=mode.value==='rows'?current?.player:data?.startgg[account.value.trim()]?.player;
+      player.value=value||'';
+      evidence.value=mode.value==='startgg'?(data?.startgg[account.value.trim()]?.evidence||''):'';
+      source.textContent=mode.value==='rows'?(current?.source?'順位の出典 '+current.source:''):'';
+      const valid=mode.value==='rows'?current&&!current.registered:/^[1-9][0-9]{0,19}$/.test(account.value.trim());
+      save.disabled=unlink.disabled=busy||!data||!valid;
+    }
+    function showMode(){
+      rowControls.hidden=mode.value!=='rows'; idControls.hidden=mode.value!=='startgg'; showRow();
+    }
+    async function loadRows(){
+      if(busy)return;
+      currentEvent=selection.value===''?null:data.events[Number(selection.value)];
+      rows=[]; rank.replaceChildren(option('','順位を選択'));
+      if(!currentEvent){showRow();return;}
+      setBusy(true);showRow();
+      try{
+        const query=new URLSearchParams({kind:currentEvent.kind,event:currentEvent.id});
+        const detail=await ctx.api(path+'?'+query,{fresh:true});
+        rows=detail.rows;revision=detail.revision;
+        rows.forEach(row=>{
+          const entry=option(row.token,row.rank+'位　'+row.name+(row.registered?'（既存の選手ID）':row.player?'（紐付け済み）':''));
+          entry.disabled=Boolean(row.registered);rank.append(entry);
+        });
+        status.textContent=rows.length+'順位行を読み込みました。';
+      }catch(e){status.textContent='順位を読み込めませんでした。'+(e.message||'');}
+      finally{setBusy(false);showRow();}
+    }
+    async function load(selected=''){
+      if(busy)return;
+      setBusy(true);showRow();
+      try{
+        data=await ctx.api(path,{fresh:true});
+        revision=data.revision;
+        selection.replaceChildren(option('','大会を選択'));
+        data.events.forEach((event,i)=>selection.append(option(String(i),event.name+' ｜ '+(event.date||'日付未確認'))));
+        selection.value=selected;
+        player.replaceChildren(option('','選手を選択'));
+        Object.entries(data.players).sort((a,b)=>a[1].localeCompare(b[1],'ja')).forEach(([id,name])=>player.append(option(id,name+' ｜ '+id)));
+        registered.replaceChildren(option('','IDを選択'));
+        Object.entries(data.startgg).forEach(([id,link])=>registered.append(option(id,id+' ｜ '+link.name)));
+        status.textContent=data.events.length+'公開大会を読み込みました。';
+      }catch(e){data=null;status.textContent='読み込みに失敗しました。'+(e.message||'');}
+      finally{setBusy(false);showMode();}
+      if(data&&selected)await loadRows();
+    }
+    async function update(remove){
+      if(busy||!data)return;
+      const method=mode.value, row=rows.find(x=>x.token===rank.value);
+      if(method==='rows'&&(!row||row.registered||!currentEvent))return;
+      if(!remove&&(!player.value||!evidence.value.trim()||!evidence.reportValidity())){
+        status.textContent='公開選手と本人確認の根拠URLを入力してください。';return;
+      }
+      const target=method==='rows'?row.token:account.value.trim();
+      if(!target)return;
+      const next={revision,mode:method,kind:currentEvent?.kind||'',event:currentEvent?.id||'',
+        target,player:remove?'':player.value,evidence:remove?'':evidence.value.trim()};
+      setBusy(true);
+      try{
+        await ctx.api(path,{method:'POST',body:next});
+        setBusy(false);await load(selection.value);
+        if(method==='rows')rank.value=target;
+        showRow();
+        status.textContent=remove?'紐付けを解除しました。':'紐付けを保存しました。';
+      }catch(e){setBusy(false);showRow();status.textContent='更新結果を確認してください。'+(e.message||'');}
+    }
+    const save=btn('紐付けを保存',()=>update(false),'primary'), unlink=btn('紐付けを解除',()=>update(true));
+    selection.addEventListener('change',loadRows);rank.addEventListener('change',showRow);
+    mode.addEventListener('change',showMode);
+    registered.addEventListener('change',()=>{account.value=registered.value;showRow();});
+    account.addEventListener('input',showRow);
+    root.replaceChildren(card);
+    card.append(btn('戻る',drawT),h('h2',{text:'大会順位と選手の紐付け'}),status,
+      h('p',{text:'本人確認が済んだ公開順位の別名を、大会内の順位行に紐付けます。START.GG選手IDは公開順位に同じ選手IDがある場合に反映されます。'}),
+      label('紐付け方式',mode),rowControls,idControls,source,
+      h('div',{class:'pt-cm-bar'},[label('紐付ける公開選手',player),label('本人確認の根拠URL',evidence),save,unlink,btn('読み直す',()=>load())]));
+    void load();
+  }
   function historyPanel() { var el=ui.t.root, card=h('section',{class:'card'}); el.replaceChildren(card); card.append(btn('戻る',drawT)); mountHistoryQuarantine(card,h,btn,function(){return clone(ST);},sgUrl); }
   function historyPublicationPanel() {
     var el=ui.t.root, card=h('section',{class:'card'});
@@ -1078,7 +1176,7 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
     var cats = Array.from(new Set(list.map(function (t) { return t.category; }).filter(Boolean))).sort().map(function (c) { return [c, c]; });
     var q = h("input", { type: "search", placeholder: "大会名で検索", value: TF.q, oninput: function () { TF.q = q.value; rows(); } });
     bar.append(q, sel(years, TF.year, function (e) { TF.year = e.target.value; rows(); }, "開催年"), sel(cs, TF.country, function (e) { TF.country = e.target.value; rows(); }, "国"), sel(cats, TF.cat, function (e) { TF.cat = e.target.value; rows(); }, "大会区分"));
-    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet(), btn("START.GG 自動取得候補", autoStartggPanel), btn("大会履歴（非公開）", historyPanel), btn("大会履歴の公開承認", historyPublicationPanel));
+    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet(), btn("START.GG 自動取得候補", autoStartggPanel), btn("大会履歴（非公開）", historyPanel), btn("大会順位と選手の紐付け", tournamentLinkPanel), btn("大会履歴の公開承認", historyPublicationPanel));
     var count = h("p", { class: "pt-cm-count" }), body = h("tbody"), tbl = h("table", { class: "pt-cm-tbl" });
     tbl.appendChild(h("thead", {}, h("tr", {}, ["大会名", "開催", "国", "区分", "上位", ""].map(function (t) { return h("th", { text: t }); })))); tbl.appendChild(body);
     function rows() {
