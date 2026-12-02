@@ -212,20 +212,52 @@ else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.foc
       ${note}
       <div class="ptg-modal-section"><h3>大会個人戦績</h3><div id="ptgTournamentRecord">${playerResultMarkup(id)}</div></div>
       ${sources?`<div class="ptg-modal-section"><h3>出典</h3><div class="ptg-sources">${sources}</div></div>`:''}`,src);if(!(opt&&opt.fromHash)&&p.country===state.country&&catOf(p)===state.cat)syncHash(false,p.id);}
+function pagerRanks(root, rows, makeRow){
+  const limit=50, pane=document.createElement('div');
+  pane.className='ptg-rank-page';
+  root.append(pane);
+  let page=0;
+  const footer=document.createElement('div');
+  footer.className='ptg-rank-pager';
+  const buttons=['前の順位ページ','次の順位ページ'].map(label=>{
+    const button=document.createElement('button');button.type='button';button.textContent=label;return button;
+  });
+  const progress=document.createElement('span');progress.setAttribute('role','status');
+  if(rows.length>limit){footer.append(buttons[0],progress,buttons[1]);root.append(footer);}
+  function draw(){
+    const start=page*limit,end=Math.min(start+limit,rows.length);
+    pane.replaceChildren(...rows.slice(start,end).map(makeRow));
+    progress.textContent=(start+1)+'～'+end+' / '+rows.length+'順位行';
+    buttons[0].disabled=page===0;buttons[1].disabled=end>=rows.length;
+  }
+  buttons[0].addEventListener('click',()=>{if(page>0){page--;draw();}});
+  buttons[1].addEventListener('click',()=>{if((page+1)*limit<rows.length){page++;draw();}});
+  draw();
+}
 function openTournament(id,src){
   if(id.startsWith('history:')){
     const t=historyView?.available().find(x=>x.id===id.slice(8));
     if(!t)return;
     activePlayer=null;
-    openDialog(`<h2 id="ptgModalTitle" class="ptg-event-name">${esc(t.name)}</h2><p class="ptg-event-meta">${esc(t.date||'開催日未確認')}</p>${historyView.detail(t).outerHTML}`,src);
+    openDialog(`<h2 id="ptgModalTitle" class="ptg-event-name">${esc(t.name)}</h2><p class="ptg-event-meta">${esc(t.date||'開催日未確認')}</p>`,src);
+    $('#ptgModalContent',modal).append(historyView.detail(t));
     return;
   }
   const t=DATA.tournaments.find(x=>x.id===id);
   if(!t)return;
   activePlayer=null;
-  const ranking=t.placements.map(r=>{const pid=linkedPlayer('community',t,r);const inner=`<b>${r.rank}位</b><strong>${esc(playerName(r))}</strong>`;return pid&&byId.has(pid)?`<button type="button" class="ptg-result-entry" data-modalplayer="${esc(pid)}">${inner}<span class="ptg-go" aria-hidden="true">›</span></button>`:`<div class="ptg-result-entry">${inner}</div>`;}).join('');openDialog(`<span class="ptg-kicker">TOURNAMENT RESULTS</span><h2 id="ptgModalTitle" class="ptg-event-name">${esc(t.name)}</h2><p class="ptg-event-meta">${[t.dateLabel,t.category,placeOf(t)].filter(Boolean).map(esc).join(' · ')}</p>
-      <div class="ptg-modal-section"><h3>個人戦順位</h3><div class="ptg-records">${ranking||'<p class="ptg-null">順位未登録</p>'}</div></div>
-      ${makeLink(t.source,'結果の参照元')?`<div class="ptg-modal-section"><h3>出典・結果</h3><div class="ptg-sources">${makeLink(t.source,'結果の参照元')}</div></div>`:''}`,src);}
+  const rankRow=r=>{const pid=linkedPlayer('community',t,r);const inner=`<b>${esc(r.rank)}位</b><strong>${esc(playerName(r))}</strong>`;return pid&&byId.has(pid)?`<button type="button" class="ptg-result-entry" data-modalplayer="${esc(pid)}">${inner}<span class="ptg-go" aria-hidden="true">›</span></button>`:`<div class="ptg-result-entry">${inner}</div>`;};openDialog(`<span class="ptg-kicker">TOURNAMENT RESULTS</span><h2 id="ptgModalTitle" class="ptg-event-name">${esc(t.name)}</h2><p class="ptg-event-meta">${[t.dateLabel,t.category,placeOf(t)].filter(Boolean).map(esc).join(' · ')}</p>
+      <div class="ptg-modal-section"><h3>個人戦順位</h3><div class="ptg-records" data-tournament-ranks></div></div>
+      ${makeLink(t.source,'結果の参照元')?`<div class="ptg-modal-section"><h3>出典・結果</h3><div class="ptg-sources">${makeLink(t.source,'結果の参照元')}</div></div>` :''}`,src);
+  const ranks=$('[data-tournament-ranks]',modal);
+  if(t.placements.length){
+    pagerRanks(ranks,t.placements,row=>{
+      const template=document.createElement('template');
+      template.innerHTML=rankRow(row);
+      return template.content.firstElementChild;
+    });
+  }else ranks.textContent='順位未登録';
+}
 function applyLive(L){PT_LIVE=L;window.PTCommunityLive=L;const d=buildData(L);Object.keys(DATA).forEach(k=>{delete DATA[k];});Object.assign(DATA,d);resultIndex=null;byId=new Map(DATA.players.map(x=>[x.id,x]));years=['all',...new Set(DATA.tournaments.map(x=>x.date.slice(0,4)))];const ysel=$('#ptgTYear',tournRoot);if(ysel){const cur=years.includes(tYear)?tYear:'all';tYear=cur;ysel.innerHTML=years.map(y=>`<option value="${esc(y)}">${y==='all'?'すべて':esc(y)+'年'}</option>`).join('');ysel.value=cur;}
 if(state.country&&!DATA.players.some(p=>p.country===state.country)&&!DATA.countries[state.country]){state.country=null;state.cat=null;}
 if(activeDialog)closeDialog();renderPlayers();renderTournaments();window.PTCommunity.version=DATA.version;window.PTCommunity.source='published';historyView?.render();}
@@ -248,6 +280,8 @@ function ptMountPublicHistory(root, existing, countryLabel) {
   const list=mk('div',null,{class:'ptg-t-list'}), nav=mk('div',null,{class:'ptg-t-filters'}), prev=mk('button','前へ',{type:'button'}), next=mk('button','次へ',{type:'button'}), pageLabel=mk('span');nav.append(prev,pageLabel,next);
   const reload=mk('button','再読み込み',{type:'button'});reload.hidden=true;
   section.append(heading,status,filters,list,nav,reload);shell.append(section);
+  const rankStyle=mk('style','.ptg-rank-page{display:grid;gap:.35rem}.ptg-rank-page,.ptg-rank-page .ptg-result-entry{min-width:0;overflow-wrap:anywhere}.ptg-rank-pager{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.6rem 0}.ptg-history-rank>*{min-width:0;white-space:normal}.ptg-history-rank button{max-width:100%;text-align:start;overflow-wrap:anywhere}@media(max-width:560px){.ptg-history-rank{grid-template-columns:minmax(0,1fr)!important}.ptg-rank-pager button{min-height:40px}}');
+  section.prepend(rankStyle);
   section.addEventListener('click',e=>{const b=e.target.closest('[data-modalplayer]');if(b)openPlayer(b.dataset.modalplayer,b);});
   const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const safeURL=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u:null;}catch(_){return null;}};
@@ -322,10 +356,15 @@ function ptMountPublicHistory(root, existing, countryLabel) {
     const id=linkedPlayer('history',event,row);
     return id&&byId.has(id)?mk('button',row.name,{type:'button','data-modalplayer':id}):mk('strong',row.name);
   }
-  function historyDetail(r){const content=mk('div');content.append(mk('p',(labels[r.coverage]||(r.coverage==='verified_complete'?'全順位を検証済み':'確認済み資料の掲載分'))+'。参考資料・開催日や順位の独立照合は未完了の場合があります。'));if(r.placements.length){const rank=mk('div',null,{class:'ptg-records'});for(const p of r.placements){const row=mk('div',null,{class:'ptg-result-entry'});row.append(mk('b',String(p.rank)+(p.rankEnd!=null&&p.rankEnd!==p.rank?'～'+p.rankEnd:'')+'位'),profileControl(r,p));if(p.source)row.append(link(p.source,'行の出典'),mk('small',r.supplementNotices?r.supplementNotices[p.source].notice:PAGE_NOTICES[p.source]));rank.append(row);}content.append(rank);}else content.append(mk('p','順位は表示しません。'));const sources=mk('div',null,{class:'ptg-sources'});sources.append(mk('h3','出典'),r.supplementNotices?hSupplementNotice(r):notice(r.rights));[...new Set([...r.sources,...r.placements.map(p=>p.source)])].forEach((s,i)=>{const p=mk('p');p.append(link(s,(r.supplementNotices?r.supplementNotices[s].credit:RIGHTS[r.rights].credit)+'：原資料 '+(i+1)),mk('small',r.supplementNotices?r.supplementNotices[s].notice:PAGE_NOTICES[s]));sources.append(p);});content.append(sources);return content;}
+  function historyDetail(r){const content=mk('div');content.append(mk('p',(labels[r.coverage]||(r.coverage==='verified_complete'?'全順位を検証済み':'確認済み資料の掲載分'))+'。参考資料・開催日や順位の独立照合は未完了の場合があります。'));if(r.placements.length){const rank=mk('div',null,{class:'ptg-records'});pagerRanks(rank,r.placements,p=>{const row=mk('div',null,{class:'ptg-result-entry ptg-history-rank'});row.append(mk('b',String(p.rank)+(p.rankEnd!=null&&p.rankEnd!==p.rank?'～'+p.rankEnd:'')+'位'),profileControl(r,p));if(p.source)row.append(link(p.source,'行の出典'),mk('small',r.supplementNotices?r.supplementNotices[p.source].notice:PAGE_NOTICES[p.source]));return row;});content.append(rank);}else content.append(mk('p','順位は表示しません。'));const sources=mk('div',null,{class:'ptg-sources'});sources.append(mk('h3','出典'),r.supplementNotices?hSupplementNotice(r):notice(r.rights));[...new Set([...r.sources,...r.placements.map(p=>p.source)])].forEach((s,i)=>{const p=mk('p');p.append(link(s,(r.supplementNotices?r.supplementNotices[s].credit:RIGHTS[r.rights].credit)+'：原資料 '+(i+1)),mk('small',r.supplementNotices?r.supplementNotices[s].notice:PAGE_NOTICES[s]));sources.append(p);});content.append(sources);return content;}
   function card(r){const d=mk('details',null,{class:'ptg-t-card'});d.style.display='block';d.style.minWidth='0';d.style.overflowWrap='anywhere';const title=mk('summary',r.name+' · '+(r.date||'開催日未確認')+' · '+countryName(r.country)+' · '+r.placements.length+'順位行');title.style.cursor='pointer';d.append(title);d.addEventListener('toggle',()=>{if(!d.open||d.children.length>1)return;d.append(historyDetail(r));});return d;}
+  const normalizedRanks=new WeakMap();
+  function placementMatches(event,term){
+    if(!normalizedRanks.has(event))normalizedRanks.set(event,event.placements.map(row=>norm(row.name)));
+    return normalizedRanks.get(event).some(name=>name.includes(term));
+  }
   function historyCompare(a,b,mode){if(mode==='rank')return b.placements.length-a.placements.length;if(mode==='name')return a.name.localeCompare(b.name,'ja');if(mode==='newest'||mode==='oldest'){if(!a.date||!b.date)return a.date?-1:b.date?1:0;return mode==='newest'?b.date.localeCompare(a.date):a.date.localeCompare(b.date);}return 0;}
-  function render(){if(!ready)return;const unique=distinct();setOptions(unique);const term=norm(q.value);const rows=unique.filter(r=>(!term||norm(r.name).includes(term)||r.placements.some(p=>norm(p.name).includes(term)))&&(!year.value||(r.date?r.date.slice(0,4):'?')===year.value)&&(!nation.value||(r.country||'?')===nation.value)&&(!coverage.value||r.coverage===coverage.value));if(order.value!=='original')rows.sort((a,b)=>historyCompare(a,b,order.value));page=Math.min(Math.max(0,page),Math.max(0,Math.ceil(rows.length/limit)-1));list.replaceChildren();rows.slice(page*limit,page*limit+limit).forEach(r=>list.append(card(r)));if(!rows.length)list.append(mk('p','該当する大会はありません。',{class:'ptg-empty'}));status.textContent=unique.length+'大会・'+unique.reduce((n,r)=>n+r.placements.length,0).toLocaleString('ja-JP')+'順位行（既存大会との一致候補 '+(records.length-unique.length)+'件を除外）';pageLabel.textContent=rows.length+'件中 '+(rows.length?page*limit+1:0)+'～'+Math.min(rows.length,(page+1)*limit)+'件';prev.disabled=page===0;next.disabled=(page+1)*limit>=rows.length;}
+  function render(){if(!ready)return;const unique=distinct();setOptions(unique);const term=norm(q.value);const rows=unique.filter(r=>(!term||norm(r.name).includes(term)||placementMatches(r,term))&&(!year.value||(r.date?r.date.slice(0,4):'?')===year.value)&&(!nation.value||(r.country||'?')===nation.value)&&(!coverage.value||r.coverage===coverage.value));if(order.value!=='original')rows.sort((a,b)=>historyCompare(a,b,order.value));page=Math.min(Math.max(0,page),Math.max(0,Math.ceil(rows.length/limit)-1));list.replaceChildren();rows.slice(page*limit,page*limit+limit).forEach(r=>list.append(card(r)));if(!rows.length)list.append(mk('p','該当する大会はありません。',{class:'ptg-empty'}));status.textContent=unique.length+'大会・'+unique.reduce((n,r)=>n+r.placements.length,0).toLocaleString('ja-JP')+'順位行（既存大会との一致候補 '+(records.length-unique.length)+'件を除外）';pageLabel.textContent=rows.length+'件中 '+(rows.length?page*limit+1:0)+'～'+Math.min(rows.length,(page+1)*limit)+'件';prev.disabled=page===0;next.disabled=(page+1)*limit>=rows.length;}
   async function load(){if(ready||loading)return;loading=true;reload.hidden=true;status.textContent='大会履歴を読み込んでいます。';try{const u=new URL('data/tournament-history-public07.json',document.baseURI);if(u.origin!==location.origin)throw Error('配信元不一致');const res=await fetch(u,{credentials:'omit',redirect:'error',cache:'default'});if(!res.ok)throw Error('配信未確認');const raw=await res.text();if(raw.length>4*1024*1024)throw Error('容量上限超過');records=validate(JSON.parse(raw));ready=true;render();resultsChanged();void loadSupplement();}catch(_){status.textContent='大会履歴を読み込めませんでした。既存の大会一覧はそのまま利用できます。';reload.hidden=false;}finally{loading=false;}}
   for(const e of [year,nation,coverage,order])e.addEventListener('change',()=>{page=0;render();});q.addEventListener('input',e=>{if(!e.isComposing){page=0;render();}});q.addEventListener('compositionend',()=>{page=0;render();});prev.addEventListener('click',()=>{page--;render();});next.addEventListener('click',()=>{page++;render();});reload.addEventListener('click',load);prev.disabled=next.disabled=true;
   function activate(){if(document.documentElement.getAttribute('data-page')==='tournaments'){void loadTournamentLinks();void load();}}
