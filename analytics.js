@@ -275,7 +275,11 @@
   function openMenu(){if(menu.open||document.querySelector('dialog[open]'))return;menu.showModal();menuTrigger.setAttribute('aria-expanded','true');menuTrigger.setAttribute('aria-label','メニューを閉じる');(menu.querySelector('[aria-current="page"]')||$('a-menu-close')).focus({preventScroll:true});}
   menuTrigger.addEventListener('click',()=>{if(menu.open)closeMenu();else openMenu();});
   $('a-menu-close').addEventListener('click',closeMenu);
-  menu.addEventListener('click',e=>{if(e.target===menu||e.target.closest('a[href]'))closeMenu();});
+  const menuTheme=$('a-menu-theme'),menuThemes=new Set(['gold','navy','heat','steel','jade','dojo']),menuThemeKey='tekken-checksheet-theme';
+  function restoreMenuTheme(){let v='gold';try{v=localStorage.getItem(menuThemeKey)||v;}catch(_){}if(!menuThemes.has(v))v='gold';menu.dataset.menuTheme=v;menuTheme.value=v;}
+  restoreMenuTheme();window.addEventListener('pageshow',restoreMenuTheme);
+  menuTheme.addEventListener('change',()=>{const v=menuTheme.value;if(!menuThemes.has(v))return;menu.dataset.menuTheme=v;try{localStorage.setItem(menuThemeKey,v);}catch(_){}});
+  menu.addEventListener('click',e=>{const b=e.target.closest('button[data-menu-href]');if(b){const target=b.dataset.menuHref;closeMenu();if(b.dataset.go!=='analytics')location.assign(target);return;}if(e.target===menu)closeMenu();});
   menu.addEventListener('close',()=>{menuTrigger.setAttribute('aria-expanded','false');menuTrigger.setAttribute('aria-label','メニューを開く');menuTrigger.focus({preventScroll:true});});
   window.addEventListener('popstate',closeMenu);window.addEventListener('pagehide',closeMenu);
   $('a-up').addEventListener('click',()=>window.scrollTo({top:0,behavior:'auto'}));
