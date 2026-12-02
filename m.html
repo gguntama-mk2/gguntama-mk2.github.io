@@ -53,10 +53,7 @@
 .mn-links .ptm-worldstats-link .en{font-size:10px;letter-spacing:.08em;opacity:.73}
 .mn-links .ptm-worldstats-link:hover,.mn-links .ptm-worldstats-link:focus-visible{border-color:#c9ccd0;background:#30343a;color:#fff}
 .mn-links .ptm-worldstats-link:focus-visible{outline:2px solid #e1e4e6;outline-offset:2px}
-.mn-links .ptm-analytics-link{align-items:center;justify-content:center;text-align:center;gap:3px;min-height:62px}
-.mn-links .ptm-analytics-link .ptm-analytics-logo{display:block;width:24px;height:24px;flex:none}
-.mn-links .ptm-analytics-link .ptm-analytics-logo img{display:block;width:100%;height:100%;object-fit:contain}
-.mn-links .ptm-analytics-link b{font-weight:800;line-height:1.3;white-space:nowrap}
+
 </style></head>
 <body>
 <button type="button" class="mn-tab" id="mnTab" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="mnPanel" aria-expanded="false"><span class="mn-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mn-tx" aria-hidden="true">MENU</span></button>
@@ -74,7 +71,7 @@
         <button type="button" data-go="vs"><span class="en">VS</span><b>VS</b></button>
         <button type="button" data-go="stats"><span class="en">VS Stats</span><b>VS戦績</b></button>
         <a class="ptm-worldstats-link" href="m-statistics.html" aria-label="世界統計"><span class="en">WORLD STATISTICS</span><b>世界統計</b></a>
-        <a class="ptm-worldstats-link ptm-analytics-link" href="m-analytics.html" aria-label="PROJECT T アナリティクス"><span class="ptm-analytics-logo" aria-hidden="true"><img src="favicon.svg" alt="" width="24" height="24" loading="lazy" decoding="async"></span><b>アナリティクス</b></a>
+        <a class="ptm-worldstats-link ptm-analytics-link" href="m-analytics.html" aria-label="PROJECT T アナリティクス"><b>アナリティクス</b></a>
         <button type="button" data-go="players"><span class="en">Players</span><b>プレイヤー</b></button>
         <button type="button" data-go="tournaments"><span class="en">Tournaments</span><b>トーナメント</b></button>
         <button type="button" data-go="update"><span class="en">Update</span><b>アップデート内容</b></button>
@@ -124,6 +121,7 @@
       <button type="button" data-go="punish" aria-label="確定反撃表"><span class="lf">確定反撃表</span><span class="ls" aria-hidden="true"><span class="nb">確定</span><span class="nb">反撃</span></span></button>
       <button type="button" data-go="vs">VS</button>
       <button type="button" data-go="stats" aria-label="VS戦績"><span class="nb">VS</span><span class="nb">戦績</span></button>
+      <button type="button" data-go="analytics" aria-label="アナリティクス" class="ptm-analytics-jump"><img class="ptM16-nativeicon" src="favicon.svg" alt="" width="18" height="18" aria-hidden="true" decoding="async"><span class="ptM32-label">アナリティクス</span></button>
       <button type="button" data-go="players" aria-label="プレイヤー"><span class="nb">プレイ</span><span class="nb">ヤー</span></button>
       <button type="button" data-go="tournaments" aria-label="トーナメント"><span class="nb">トーナ</span><span class="nb">メント</span></button>
       <button type="button" data-go="update" aria-label="アップデート内容"><span class="lf">アップデート内容</span><span class="ls" aria-hidden="true">更新</span></button>
@@ -133,6 +131,13 @@
       <button type="button" data-go="privacy" aria-label="プライバシーポリシー"><span class="lf">プライバシーポリシー</span><span class="ls" aria-hidden="true">Privacy</span></button>
       <button type="button" data-go="price">利用料金</button>
     </nav>
+<script id="ptmAnalyticsJumpFix01">
+/* Dedicated external-page jump. Stop the native same-page router from handling 'analytics'. */
+(()=>{const jump=document.querySelector('nav.pagenav > button[data-go="analytics"]');
+  if(!jump)return;
+  jump.addEventListener('click',event=>{event.stopPropagation();window.location.assign('m-analytics.html');});
+})();
+</script>
 <div id="viewSheet">
 <p class="hint" id="hint"><span data-h="off">💡 チェック欄を<b>長押し</b>すると答えが表示されます</span><span data-h="on" hidden>💡 すべての答えを<b>表示中</b>です（OFFで隠せます）</span></p>
 <div class="tools">
