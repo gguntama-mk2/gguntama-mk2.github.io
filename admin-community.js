@@ -953,6 +953,84 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
 }
 
   function historyPanel() { var el=ui.t.root, card=h('section',{class:'card'}); el.replaceChildren(card); card.append(btn('戻る',drawT)); mountHistoryQuarantine(card,h,btn,function(){return clone(ST);},sgUrl); }
+  function historyPublicationPanel() {
+    var el=ui.t.root, card=h('section',{class:'card'});
+    var status=h('p',{role:'status','aria-live':'polite'}), body=h('div',{});
+    var path='/api/v1/admin/history/publication', busy=false, current=null;
+    el.replaceChildren(card);
+    card.append(btn('戻る',drawT),h('h2',{text:'大会履歴の公開承認'}),status,body);
+    var rightsLabels={notice:'権利表示',credit:'クレジット',license:'ライセンス名',license_url:'ライセンスURL',terms_url:'利用条件URL',changes:'加工内容',evidence_url:'再公開許諾の根拠URL'};
+    var scopeOn=h('input',{type:'checkbox'}), fields={};
+    var scope=h('fieldset',{},[h('legend',{text:'START.GG APIの検証済み順位を期間単位で承認'}),h('label',{},[scopeOn,h('span',{text:'この利用許諾の範囲で自動掲載する'})])]);
+    function field(parent,key,label,type) {
+      var attrs={type:type,required:true};
+      if(type==='text')attrs.maxlength=500;
+      fields[key]=h('input',attrs);
+      parent.append(h('label',{},[h('span',{text:label}),fields[key]]));
+    }
+    field(scope,'from','対象の開催日（開始）','date');
+    field(scope,'through','対象の開催日（終了）','date');
+    field(scope,'expires','掲載停止日（UTC 0時から有効）','date');
+    Object.keys(rightsLabels).forEach(function(k){field(scope,k,rightsLabels[k],k.endsWith('_url')?'url':'text');});
+    function syncScope(){Object.values(fields).forEach(function(input){input.disabled=!scopeOn.checked;});}
+    scopeOn.addEventListener('change',syncScope);
+    var explicit=h('textarea',{'aria-label':'個別の大会・出典承認JSON',rows:10,spellcheck:'false'});
+    var advanced=h('details',{},[h('summary',{text:'個別の大会・出典承認（JSON）'}),h('p',{text:'records に大会のSHA256・固有URL・同一性の根拠、sources に原資料URLと利用条件を記録できます。excluded の大会キーは公開対象から除外します。'}),explicit]);
+    var file=h('input',{type:'file',accept:'.json,application/json','aria-label':'照合用 review_data.json'});
+    var catalogLine=h('p',{}), links=h('details',{}), summary=h('summary',{text:'照合済みの候補'}), list=h('ul',{});
+    links.append(summary,list);
+    async function load() {
+      if(busy)return;
+      busy=true; status.textContent='読み込み中';
+      try{
+        current=await ctx.api(path,{fresh:true});
+        var s=current.policy.startgg_scope;
+        scopeOn.checked=Boolean(s);
+        ['from','through','expires'].forEach(function(k){fields[k].value=s?s[k]:'';});
+        Object.keys(rightsLabels).forEach(function(k){fields[k].value=s?s.rights[k]:'';});
+        explicit.value=JSON.stringify({records:current.policy.records,sources:current.policy.sources,excluded:current.policy.excluded||[]},null,2);
+        catalogLine.textContent='非公開台帳 '+current.catalog+'件（公開済み以外 '+current.pending_catalog+'件） ／ 検証済み取得 '+current.archive+'件 ／ 大会ID・URLと開催日の照合済み '+current.matched.length+'件';
+        list.replaceChildren();
+        current.matched.forEach(function(m){list.append(h('li',{text:m.key+' ｜ '+m.url}));});
+        syncScope(); save.disabled=false; status.textContent='承認内容を読み込みました。';
+      }catch(e){current=null;save.disabled=true;status.textContent='読み込み失敗：'+String(e.message||'');}
+      finally{busy=false;}
+    }
+    var save=btn('公開承認を保存',async function(){
+      if(busy||!current)return;
+      try{
+        var policy=JSON.parse(explicit.value);
+        policy.schema=current.policy.schema;
+        if(scopeOn.checked){
+          if(!Object.values(fields).every(function(input){return input.reportValidity();}))return;
+          var rights={};
+          Object.keys(rightsLabels).forEach(function(k){rights[k]=fields[k].value.trim();});
+          policy.startgg_scope={from:fields.from.value,through:fields.through.value,expires:fields.expires.value,rights:rights};
+        }else delete policy.startgg_scope;
+        busy=true;
+        var r=await ctx.api(path,{method:'POST',body:{expected_revision:current.revision,policy:policy}});
+        busy=false; await load();
+        if(current)status.textContent=r.published===null?'承認を保存しました。公開一覧の更新は保留中です。':'承認を保存しました。公開追加分 '+r.published+'大会。';
+      }catch(e){status.textContent='保存結果を確認してください。'+String(e.message||'');}
+      finally{busy=false;}
+    },'primary');
+    save.disabled=true;
+    var upload=btn('照合用の原本を非公開で保存',async function(){
+      if(busy||!file.files.length)return;
+      var f=file.files[0];
+      if(f.size>8*1024*1024){status.textContent='履歴JSONが大きすぎます。';return;}
+      busy=true;
+      try{
+        await ctx.api(path+'/catalog',{method:'POST',body:{content:await f.text()}});
+        file.value='';busy=false;await load();
+      }catch(e){status.textContent='原本を保存できませんでした。'+String(e.message||'');}
+      finally{busy=false;}
+    });
+    body.append(h('p',{text:'出典の利用条件が許可する範囲を入力してください。検証済み順位と大会照合を通過した範囲だけを公開します。'}),scope,advanced,
+      h('div',{class:'pt-cm-bar'},[save,btn('読み直す',load)]),catalogLine,links,
+      h('div',{class:'pt-cm-bar'},[file,upload]));
+    syncScope();void load();
+  }
   function drawResults(card) {
     var commit = boundCommit();
     var list = ST.tournaments, bar = h("div", { class: "pt-cm-bar" });
@@ -961,7 +1039,7 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
     var cats = Array.from(new Set(list.map(function (t) { return t.category; }).filter(Boolean))).sort().map(function (c) { return [c, c]; });
     var q = h("input", { type: "search", placeholder: "大会名で検索", value: TF.q, oninput: function () { TF.q = q.value; rows(); } });
     bar.append(q, sel(years, TF.year, function (e) { TF.year = e.target.value; rows(); }, "開催年"), sel(cs, TF.country, function (e) { TF.country = e.target.value; rows(); }, "国"), sel(cats, TF.cat, function (e) { TF.cat = e.target.value; rows(); }, "大会区分"));
-    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet(), btn("START.GG 自動取得候補", autoStartggPanel), btn("大会履歴（非公開）", historyPanel));
+    var bar2 = h("div", { class: "pt-cm-bar" }); bar2.append(btn("大会を登録", function () { editTournament(null); }, "primary"), filePick("JSON読込", "tournaments", drawT), restoreBtn(drawT), exportSet(), btn("START.GG 自動取得候補", autoStartggPanel), btn("大会履歴（非公開）", historyPanel), btn("大会履歴の公開承認", historyPublicationPanel));
     var count = h("p", { class: "pt-cm-count" }), body = h("tbody"), tbl = h("table", { class: "pt-cm-tbl" });
     tbl.appendChild(h("thead", {}, h("tr", {}, ["大会名", "開催", "国", "区分", "上位", ""].map(function (t) { return h("th", { text: t }); })))); tbl.appendChild(body);
     function rows() {
