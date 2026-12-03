@@ -54,7 +54,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
 
   <section class="pt-sec">
     <h2>すでに使っている方の更新方法</h2>
-    <p>最新版0.5.8は手動更新専用です。録画開始の改善とYouTube投稿前の確認画面の更新を含みます。旧版をご利用の方は、以下の手順で更新してください。</p>
+    <p>現在の手動配布版は0.5.10です。自動更新が参照する最新版は0.5.8のままです。録画開始の改善とYouTube投稿前の確認画面の更新を含みます。旧版をご利用の方は、以下の手順で更新してください。</p>
     <ol class="pt-steps">
       <li><div><b>録画・投稿・保存を終わらせる</b><span>録画中の試合や投稿中の動画、保存処理がないことを確認してください。</span></div></li>
       <li><div><b>OBS と Recorder を終了する</b><span>どちらかが起動していると、インストールは中止されます。</span></div></li>
