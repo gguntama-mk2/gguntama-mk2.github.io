@@ -645,3 +645,75 @@ html .rn #region-box .lg-close-tools{justify-content:flex-start}
  html .rn #period-card .card-content{padding:5px 8px 7px}
  html .rn #period-card .period-actions button{min-height:40px}
 }
+
+/* Manage05: mobile breathing room; desktop rules and theme assets unchanged. */
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-strip{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-chip{height:auto;min-height:64px;padding:6px 4px;gap:4px;justify-content:center}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-chip .character-label{font-size:12px;line-height:1.3;letter-spacing:normal}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-chip .character-label.char-long{font-size:11px;letter-spacing:normal}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-chip .eye-icon{height:20px;max-width:80px;object-fit:contain}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info)>header{padding:10px 12px;gap:8px;align-items:center}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .card-content{padding:10px 12px 12px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) header .rn-tools{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .rn-tools :is(button,select,input),html[data-pt-variant=m][data-pt-standalone=analytics] .rn-detail-controls select{min-height:48px;height:auto;font-size:13px;padding-block:8px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #card-matchup #matrix-open{width:100%!important;height:auto!important;min-height:48px!important;white-space:normal}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-conds:where(#conditions),html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-kpis{gap:8px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-conds:where(#conditions) .cond{padding:8px 10px;min-height:54px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-conds:where(#conditions) select{min-height:44px;font-size:16px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row{min-height:66px;padding:6px 3px;row-gap:3px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .character-label{font-size:12px;line-height:1.35}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .character-label.char-long{font-size:11px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .matchup-row{min-height:52px;padding:6px 2px;gap:8px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .matchup-row .eye-icon{width:56px;height:16px;object-fit:contain}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .matchup-row .character-label{font-size:13px;line-height:1.35}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) :is(#card-matchup,#card-scatter) header .rn-tools .rn-control{width:100%;min-width:0;flex:auto}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) :is(#card-matchup,#card-scatter) header .rn-tools :is(button,select){width:100%;min-width:0;flex:auto}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row{grid-template-columns:24px minmax(0,1fr) 78px 86px;column-gap:6px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .rn-n{grid-area:1/1/3/2;text-align:left}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .char-link{grid-area:1/2/3/3;min-height:48px}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .c-use{grid-area:1/3}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .c-win{grid-area:1/4}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .c-cnt{grid-area:2/3}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .c-wsub{grid-area:2/4;display:flex;gap:6px;justify-content:flex-end}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row :is(.c-use,.c-win){flex-direction:column;align-items:flex-end;gap:0}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .a-meter,html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-head{display:none}
+html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row .character-identity{flex-direction:column;align-items:flex-start;gap:3px}
+/* Full viewport, independent two-axis scroll. Sticky row/column headers stay opaque. */
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;padding:0;padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);border:0;border-radius:0;overflow:hidden}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog[open]{display:flex;flex-direction:column;min-height:0}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .dialog-header{flex:none;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top,0px));gap:12px;align-items:center}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-close{min-width:48px;min-height:48px;flex:none}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-caption{flex:none;margin:0;padding:8px 12px;font-size:12px;line-height:1.5}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-scroll{flex:1 1 0;min-height:0;min-width:0;max-height:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:14px;font-variant-numeric:tabular-nums}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table :is(th,td){box-sizing:border-box;min-width:112px;padding:8px 10px;line-height:1.4;vertical-align:middle;border-inline-end:1px solid var(--line)}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table td{height:64px;font-size:14px;white-space:nowrap}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table td small{font-size:12px;line-height:1.4;margin-top:4px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th:first-child{width:104px;min-width:104px;max-width:104px;position:sticky;left:0;z-index:2;background:var(--panel)}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table thead th{position:sticky;top:0;z-index:3;background:var(--panel);font-size:12px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table thead th:first-child{z-index:4}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .character-identity{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .eye-icon{width:72px;height:18px;object-fit:contain}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .character-label{font-size:12px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;max-width:84px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table tr.sel th:first-child{background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
+html[data-pt-variant=m][data-pt-standalone=analytics] .detail-dialog[data-kind=matchup] .detail-table th,html[data-pt-variant=m][data-pt-standalone=analytics] .detail-dialog[data-kind=matchup] .detail-table td{font-size:12px;padding:8px 4px}
+html[data-pt-variant=m][data-pt-standalone=analytics] .detail-dialog[data-kind=matchup] .detail-right strong{font-size:13px}
+html[data-pt-variant=m][data-pt-standalone=analytics] .detail-pair .character-label{font-size:12px;line-height:1.35}
+@media(max-width:360px){html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-row{grid-template-columns:18px minmax(0,1fr) 68px 76px;column-gap:4px}html[data-pt-variant=m][data-pt-standalone=analytics] :where(#global-panel) .rn-card:where(#card-select,#card-usage,#card-rank,#card-matchup,#card-scatter,#card-info) .card-content{padding-inline:8px}}
+@media(orientation:landscape) and (max-height:480px){html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-caption{padding-block:4px}html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .dialog-header{padding-bottom:4px}}
+
+/* Manage06: compact matrix headings; M only, existing data and color semantics retained. */
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table :is(th,td){width:72px;min-width:72px;max-width:72px;padding:4px 2px;line-height:1.25}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th:first-child{width:92px;min-width:92px;max-width:92px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table thead th{height:54px;vertical-align:middle}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .character-identity{gap:3px;min-width:0;max-width:100%;width:100%}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .eye-icon{width:28px;height:7px;max-width:28px;object-fit:contain;flex:none}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table th .character-label{font-size:11px;line-height:1.2;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;letter-spacing:normal;text-align:center}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table td{height:48px;min-height:44px;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table td small{font-size:12px;line-height:1.15;margin-top:2px;white-space:normal;overflow-wrap:anywhere}
+html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table .rate{white-space:normal}
+@media(orientation:landscape) and (max-height:480px){html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-caption{padding-block:3px;line-height:1.3}}
+
+/* Manage08: restore the mobile matrix entry hidden by the legacy narrow-screen rule. */
+@media(max-width:740px){html[data-pt-variant=m][data-pt-standalone=analytics] #card-matchup #matrix-open:not([hidden]){display:block}}
