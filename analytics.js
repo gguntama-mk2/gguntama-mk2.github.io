@@ -8,6 +8,8 @@
   const rankColors = ['#813b45','#4e506e','#344d69','#a27d3d','#32634c','#816447','#5a626b'];
   const keys = ['rank','usage','win','matchup'];
   const titles = {rank:'段位分布',usage:'キャラ使用率',win:'キャラ勝率',matchup:'キャラ相性'};
+  // Temporary operator policy: keep verified public aggregates visible after the freshness threshold.
+  const allowStalePublicAggregate = true;
   const active = {doc:null,scope:null,search:'',modalType:null,expiresTimer:null};
   const validISO = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(s) && /(Z|[+-]\d{2}:\d{2})$/.test(s) && Number.isFinite(Date.parse(s));
   const validName = s => typeof s === 'string' && s.length > 0 && s.length <= 160 && s.trim() === s;
@@ -208,7 +210,7 @@
     const r=joined().find(x=>x.id===id)||{},u=r.u,w=r.w,na='未収録';
     $('ac-hero').replaceChildren(identity(id),elt('small','ac-note',id));
     $('ac-metrics').replaceChildren(acMetric('使用率',u?pct(u.share):na),acMetric('使用順位',u?u.rank+'位':na),acMetric('使用回数',u?fmt(u.count)+'回':na),acMetric('勝率',w?rateNode(w.win_rate):na),acMetric('勝率順位',w?w.rank+'位':na),acMetric('勝率の母数',w?fmt(w.denominator)+'側':na));
-    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',jpTime(d.observed)],['有効期限',jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'参加側'],['最小母数',fmt(d.minimum_count)+'側'],['出典',d.source],['出典URL',d.source_url],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
+    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',jpTime(d.observed)],[allowStalePublicAggregate?'更新遅延基準':'有効期限',jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'参加側'],['最小母数',fmt(d.minimum_count)+'側'],['出典',d.source],['出典URL',d.source_url],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
     $('ac-info').replaceChildren(...info.map(([k,v])=>{const div=elt('div');div.append(elt('dt','',k),elt('dd','',v));return div;}));
     acRenderPairs();acRenderExtended();$('ac-scroll').scrollTop=0;
   }
@@ -395,7 +397,7 @@
     setText('tile-matches',fmt(sides/2));setText('tile-sides','参加側 '+fmt(sides));setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
     setText('period-label',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));
     setText('info-period',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));setText('info-observed',jpTime(active.doc.observed));setText('info-expires',jpTime(active.doc.expires));setText('info-version',scope.patch);setText('info-region',scope.region);setText('info-min',fmt(active.doc.minimum_count)+'件');
-    setText('validity','公開集計・観測 '+jpTime(active.doc.observed)+' / 期限 '+jpTime(active.doc.expires));setText('data-status','公開集計 / 表示可能');setText('region-status','地域別データ未提供・接続保留');
+    refreshFreshness();setText('region-status','地域別データ未提供・接続保留');
     fillStrip();renderSummary();renderRank();renderRanking();renderMatchup();renderScatter();}
   function closeDialog(id){const d=$(id);if(d.open){if(d.close)d.close();else d.removeAttribute('open');}}
   let detailPage=0;
@@ -405,7 +407,8 @@
     for(const id of ['rank-list','usage-list','matchup-list'])statusEmpty(id,msg);if(!mobile)setText('rank-axis-note','');for(const id of ['rank-caption','usage-subtitle','matchup-subtitle'])setText(id,msg);
     for(const id of ['rank-toggle','rank-toggle-bottom'])$(id).hidden=true;showAll=false;
     buildConditions();setText('period-label','有効な公開集計なし');for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);clearCharacter();}
-  function enforceExpiry(){if(!active.doc)return false;if(Date.now()>=Date.parse(active.doc.expires)){clearData('データ更新待ち（期限切れ）');return false;}return true;}
+  function refreshFreshness(){if(!active.doc)return;const d=active.doc,stale=Date.now()>=Date.parse(d.expires);const label=$('info-expires').previousElementSibling;if(label&&label.tagName==='DT')label.textContent=allowStalePublicAggregate?'更新遅延基準':'有効期限';const msg=(stale?'更新遅延・最終正常集計':'公開集計')+' / 観測 '+jpTime(d.observed)+' / '+(allowStalePublicAggregate?'更新遅延基準 ':'期限 ')+jpTime(d.expires);const status=stale?'更新遅延 / 最終正常集計':'公開集計 / 表示可能';if($('validity').textContent!==msg)setText('validity',msg);if($('data-status').textContent!==status)setText('data-status',status);}
+  function enforceExpiry(){if(!active.doc)return false;if(!allowStalePublicAggregate&&Date.now()>=Date.parse(active.doc.expires)){clearData('データ更新待ち（期限切れ）');return false;}refreshFreshness();return true;}
   function show(id){const d=$(id);if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','');}}
 
   function tableHead(labels){const tr=elt('tr');for(const label of labels)tr.append(elt('th','',label));$('detail-head').replaceChildren(tr);}
@@ -445,7 +448,7 @@
     $('detail-scroll').scrollTop=0;
   }
   function renderMatrix(){const rows=sorted('matchup'),table=$('matrix-table');table.replaceChildren();const rowIds=[...new Set(rows.map(r=>r.id[0]))],colIds=[...new Set([...joined().map(r=>r.id),...rows.flatMap(r=>r.id)])];const order=ordered(joined(),'usage').map(r=>r.id);const compare=(a,b)=>(order.indexOf(a)<0?999:order.indexOf(a))-(order.indexOf(b)<0?999:order.indexOf(b))||a.localeCompare(b);rowIds.sort(compare);colIds.sort(compare);const index=new Map(rows.map(r=>[JSON.stringify(r.id),r]));const thead=elt('thead'),head=elt('tr');head.append(elt('th','','自キャラ / 相手'));for(const id of colIds){const th=elt('th');th.append(identity(id));head.append(th);}thead.append(head);const tbody=elt('tbody');for(const id of rowIds){const tr=elt('tr',id===chosen?'sel':''),th=elt('th');th.append(identity(id));tr.append(th);for(const opp of colIds){const r=index.get(JSON.stringify([id,opp])),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');if(r)td.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else td.textContent='—';tr.append(td);}tbody.append(tr);}table.append(thead,tbody);}
-  async function load(){clearData('公開集計を確認中');try{const r=await fetch('./wavu/stats-snapshot.json',{mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('取得不可');const cap=2*1024*1024;if(Number(r.headers.get('content-length')||0)>cap)throw Error('容量上限');const reader=r.body.getReader();let bytes=0,parts=[];while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>cap){await reader.cancel();throw Error('容量上限');}parts.push(value);}const data=new Uint8Array(bytes);let pos=0;for(const v of parts){data.set(v,pos);pos+=v.length;}const d=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)));if(Date.now()>=Date.parse(d.expires))throw Error('期限切れ');active.doc=d;populateScope();render();active.expiresTimer=setTimeout(enforceExpiry,Math.min(Date.parse(d.expires)-Date.now()+50,2147483647));}catch(_){clearData('データ未提供・期限切れ');}}
+  async function load(){clearData('公開集計を確認中');try{const r=await fetch('./wavu/stats-snapshot.json',{mode:'same-origin',credentials:'omit',cache:'no-store',redirect:'error'});if(!r.ok)throw Error('取得不可');const cap=2*1024*1024;if(Number(r.headers.get('content-length')||0)>cap)throw Error('容量上限');const reader=r.body.getReader();let bytes=0,parts=[];while(true){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>cap){await reader.cancel();throw Error('容量上限');}parts.push(value);}const data=new Uint8Array(bytes);let pos=0;for(const v of parts){data.set(v,pos);pos+=v.length;}const d=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data)));if(!allowStalePublicAggregate&&Date.now()>=Date.parse(d.expires))throw Error('期限切れ');active.doc=d;populateScope();render();const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}catch(_){clearData(allowStalePublicAggregate?'公開集計の取得・検証に失敗':'データ未提供・期限切れ');}}
   $('main-sort').addEventListener('change',()=>{if(enforceExpiry()){sort=$('main-sort').value;renderRanking();}});
   $('rank-sort').addEventListener('change',()=>{if(enforceExpiry()){rankSort=$('rank-sort').value;rankDesc=false;$('rank-dir').value='normal';renderRank();}});
   $('rank-dir').addEventListener('change',()=>{if(enforceExpiry()){rankDesc=$('rank-dir').value==='reverse';renderRank();}});
