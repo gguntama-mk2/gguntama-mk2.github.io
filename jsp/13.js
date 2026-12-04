@@ -163,7 +163,7 @@ let openedBeforeAns=null;function buildMoves(){C=CHARACTERS.find(x=>x.id===curre
 const doneCount=m=>m.targets.reduce((n,id)=>n+(state[key(C.id,m.i,id)]?1:0),0);function renderTop(){$("cn").textContent=C.name;const th=$("cth");if(C.img){th.src=C.img;th.hidden=false;}else th.hidden=true;$("ce").textContent=C.en;const pct=prog.total?Math.round(prog.done/prog.total*100):0;$("barFill").style.width=pct+"%";$("barNum").textContent=prog.total?`${pct}%（${prog.done}/${prog.total}）`:"技未登録";}
 function isDone(m){return m.targets.length>0&&doneCount(m)===m.targets.length;}
 let NM={nq:null,textOn:true};function visible(m,noText){if(noText!==true&&query&&NM.textOn&& !(NM.nq?m.q:m.qa).includes(query))return false;if(reviewOnly&& !rvHas(C.id,m.i))return false;if(!nfPass(m.nums))return false;if(filter==="todo")return!isDone(m);if(filter==="done")return isDone(m);return true;}
-let renderToken=0;function renderList(keepClosed){hidePop();const list=$("list");NM=numMode($("q").value);jumpSet(C.id,M.map(m=>m.raw));jumpAvail(i=>visible(M[i]));numJumpRefresh($("q").value,nfSorted(M.filter(m=>visible(m,true)),m=>m.nums,m=>m.o).map(m=>({idx:m.o,nums:m.nums,hay:m.q,vis:visible(m)})));updateFbar();const token= ++renderToken;list.innerHTML="";if(!M.length){list.innerHTML='<div class="empty">このキャラの技はまだ登録されていません。</div>';shApply();return;}
+let renderToken=0,answerReuseToken=0;const answerCardMoves=new WeakMap();function renderList(keepClosed){answerReuseToken=0;hidePop();const list=$("list");NM=numMode($("q").value);jumpSet(C.id,M.map(m=>m.raw));jumpAvail(i=>visible(M[i]));numJumpRefresh($("q").value,nfSorted(M.filter(m=>visible(m,true)),m=>m.nums,m=>m.o).map(m=>({idx:m.o,nums:m.nums,hay:m.q,vis:visible(m)})));updateFbar();const token= ++renderToken;list.innerHTML="";if(!M.length){list.innerHTML='<div class="empty">このキャラの技はまだ登録されていません。</div>';shApply();return;}
 const items=nfSorted(M.filter(visible),m=>m.nums,m=>m.o);if(!items.length){list.innerHTML='<div class="empty">'+(reviewOnly&& !rvCount(C)?"このキャラにはブックマークした技がありません。技カード右上の旗マークで追加できます。":(query||filter!=="all"||reviewOnly||nfFilterOn()?"条件に合う技がありません。":""))+"</div>";shApply();return;}
 if(showAns&& !keepClosed)items.forEach(m=>opened.add(m.i));let p=0;(function chunk(){if(token!==renderToken)return;const frag=document.createDocumentFragment();let end=p,nOpen=0;while(end<items.length&&end-p<60&&nOpen<12){if(opened.has(items[end].i))nOpen++;end++;}
 const added=[];for(;p<end;p++){const el=cardEl(items[p]);added.push(el);frag.appendChild(el);}
@@ -174,7 +174,7 @@ const mi=n.querySelector(".minfo");if(mi)mi.style.removeProperty("--is");});cons
 pi.forEach(o=>{o.n.title=infoShownText(o.mi);});cmds.forEach(o=>{if(o.v<0.5){o.two=true;o.v=0.5;o.c.classList.add("w2");}o.c.style.setProperty("--cs",o.v);});let pc=cmds;for(let k=0;k<6&&pc.length;k++){pc=pc.filter(o=>o.two?o.c.scrollHeight>o.c.clientHeight+1:o.c.scrollWidth>o.c.clientWidth+1);pc.forEach(o=>{o.v=Math.max(0.3,Math.floor(o.v*92)/100);o.c.style.setProperty("--cs",o.v);});}
 let pending=over;for(const s of[0.92,0.85,0.78,0.72,0.66]){if(!pending.length)break;pending.forEach(n=>n.style.setProperty("--ts",s));pending=pending.filter(n=>n.firstChild.scrollHeight>n.firstChild.clientHeight+1);}
 pending.forEach(n=>{n.title=n.firstChild.textContent;});}
-window.addEventListener("resize",scheduleFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scheduleFit);function cardEl(m){const card=document.createElement("article");card.className="card";card.dataset.i=m.i;{const kd=moveKind(m.raw);if(kd)card.classList.add("kd-"+kd);}
+window.addEventListener("resize",scheduleFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(scheduleFit);function cardEl(m){const card=document.createElement("article");answerCardMoves.set(card,m);card.className="card";card.dataset.i=m.i;{const kd=moveKind(m.raw);if(kd)card.classList.add("kd-"+kd);}
 const head=document.createElement("button");head.type="button";head.className="head";head.innerHTML='<span class="nm"></span><span class="mbadge" hidden>メモ</span><span class="tick" aria-hidden="true">✓</span><span class="mini"><i></i></span><span class="cnt"></span><span class="arrow" aria-hidden="true">▼</span>';head.querySelector(".mbadge").hidden= !memos[memoKey(C.id,m.i)];const nm=head.querySelector(".nm");const txt=document.createElement("div");txt.className="txt";const nt=document.createElement("span");nt.className="nt";nt.textContent=m.name;txt.appendChild(nt);if(m.y){const ys=document.createElement("span");ys.className="yomi";ys.textContent=m.y;txt.appendChild(ys);}
 nm.appendChild(txt);const mi=infoEl(m.raw);if(mi)nm.appendChild(mi);const ct=document.createElement("span");ct.className="cmdtxt";renderSheetCmd(ct,m.a.ci||m.a.command||"",m.name,m.a);ct.classList.toggle("off",!showCmd);ct.setAttribute("aria-hidden",String(!showCmd));ct.hidden= !m.a.command;nm.appendChild(ct);if(window.PTIcons&& !ct.hidden)PTIcons.attach(nm,ct,C.id,m.raw,moveInfo(m.raw).tags.map(t=>t.id));const body=document.createElement("div");body.className="body";card.append(head,body);card.classList.toggle("rv",rvHas(C.id,m.i));card.appendChild(rvBtnEl(C.id,m.i,m.name,on=>onFlag(card,m,on)));head.onclick=()=>toggleOpen(card,m);refreshCard(card,m);if(opened.has(m.i)){card.classList.add("open");fillBody(body,m);}
 head.setAttribute("aria-expanded",opened.has(m.i));window.__ptMvChar=C.id;if(window.PTMoveMedia)PTMoveMedia.spCard(card,C.id);return card;}
@@ -228,9 +228,53 @@ function selectChar0(id){current=id;save();opened.clear();if(openedBeforeAns)ope
 function applyCmdBtn(){const b=$("cmdTgl");b.setAttribute("aria-pressed",String(showCmd));b.textContent="コマンドを表示："+(showCmd?"ON":"OFF");}
 $("cmdTgl").onclick=()=>{showCmd= !showCmd;try{localStorage.setItem(CMD_KEY,showCmd?"1":"0");}catch(_){}
 applyCmdBtn();document.querySelectorAll(".cmdtxt").forEach(e=>{e.classList.toggle("off",!showCmd);e.setAttribute("aria-hidden",String(!showCmd));});};applyCmdBtn();function applyAnsBtn(){const t="答えを全表示："+(showAns?"ON":"OFF");const b=$("ansTgl");b.setAttribute("aria-pressed",String(showAns));b.textContent=t;$("ansMenu").setAttribute("aria-pressed",String(showAns));$("ansMenuT").textContent=t;document.querySelectorAll("#hint [data-h]").forEach(e=>{e.hidden=e.dataset.h!==(showAns?"on":"off");});}
+// AUTO_FIX03: reuse native card headers only for the already-mounted M sheet.
+// AUTO_FIX04: keep existing detail controls, memo and handlers when the structure matches.
+function refreshAnswerBody(body,m){
+ const cells=Array.from(body.querySelectorAll('.cell[data-col]'));
+ const ids=GROUPS.flatMap(g=>g[1]),by=new Map(cells.map(c=>[c.dataset.col,c]));
+ const ta=body.querySelector('.memo textarea'),btn=body.querySelector('.rowact button');
+ if(cells.length!==ids.length||by.size!==ids.length||ids.some(id=>!by.has(id))||!ta||!btn||ta.value!==(memos[memoKey(C.id,m.i)]||""))return false;
+ for(const id of ids){
+  const cell=by.get(id),na=m.off.includes(id),ans=showAns&&!na?(m.a[id]||""):null;
+  cell.classList.toggle('showans',ans!==null);
+  cell.setAttribute('aria-label',m.name+' '+COLMAP[id].label+(na?'（対象外）':'')+(ans!==null?'：'+(ans||'未登録').replace(/\n/g,'、'):''));
+  cell.setAttribute('aria-checked',String(!na&&!!state[key(C.id,m.i,id)]));
+  const old=cell.querySelector('.ans');if(old)old.remove();
+  if(ans!==null){const as=document.createElement('span');as.className='ans'+(ans?'':' none');setAns(as,ans||'未登録',id);cell.insertBefore(as,cell.querySelector('.chnote'));}
+ }
+ btn.textContent=m.targets.length&&m.targets.every(id=>state[key(C.id,m.i,id)])?'この技をすべて外す':'この技をすべてチェック';
+ return true;
+}
+function tryReuseAnswerCards(){
+ if(!/(?:^|\/)m\.html$/.test(location.pathname)||answerReuseToken||query||filter!=="all"||reviewOnly||nfFilterOn())return false;
+ const view=$("viewSheet"),list=$("list");
+ if(!view||!view.classList.contains("ui01-ready")||!$("t02List")||!list)return false;
+ const items=nfSorted(M.filter(visible),m=>m.nums,m=>m.o),cards=Array.from(list.children);
+ if(!items.length||cards.length!==items.length)return false;
+ const rows=cards.map((card,i)=>({card,m:items[i],head:card.querySelector(".head"),body:card.querySelector(".body")}));
+ if(rows.some(({card,m,head,body})=>answerCardMoves.get(card)!==m||!head||!body||card.classList.contains("rvfade")))return false;
+ hidePop();endPress(true);updateFbar();
+ if(showAns)items.forEach(m=>opened.add(m.i));
+ const token=++renderToken;answerReuseToken=token;let p=0;
+ (function chunk(){
+  if(token!==renderToken||answerReuseToken!==token)return;
+  let nOpen=0,processed=0;
+  while(p<rows.length&&processed<60&&nOpen<12){
+   const {card,m,head,body}=rows[p++];processed++;
+   if(card.parentNode!==list){renderList();return;}
+   const open=opened.has(m.i);if(open)nOpen++;
+   card.classList.toggle("open",open);head.setAttribute("aria-expanded",String(open));
+   if(open){if(!refreshAnswerBody(body,m)){body.replaceChildren();fillBody(body,m);}}else if(body.firstChild)body.replaceChildren();
+   refreshCard(card,m);
+  }
+  if(p<rows.length)requestAnimationFrame(chunk);
+  else{answerReuseToken=0;shApply();list.dispatchEvent(new Event("pt:sheet-answers-rendered"));}
+ })();return true;
+}
 function toggleAns(){showAns= !showAns;try{localStorage.setItem(ANS_KEY,showAns?"1":"0");}catch(_){}
 if(showAns)openedBeforeAns=new Set(opened);else{opened.clear();(openedBeforeAns||[]).forEach(i=>opened.add(i));openedBeforeAns=null;}
-applyAnsBtn();renderList();toast(showAns?"すべての答えを表示しました":"答えを隠しました");}
+applyAnsBtn();if(!tryReuseAnswerCards())renderList();toast(showAns?"すべての答えを表示しました":"答えを隠しました");}
 $("ansTgl").onclick=toggleAns;$("ansMenu").onclick=()=>{closeSheets();toggleAns();};applyAnsBtn();infoChips($("infoChips"),scheduleFit);if($("menuBtn"))$("menuBtn").onclick=()=>showSheet($("menuSheet"));$("howBtn").onclick=()=>{const b=$("howBox");b.hidden= !b.hidden;};$("expandAll").onclick=()=>{closeSheets();M.filter(visible).forEach(m=>opened.add(m.i));renderList(true);toast("表示中の技を開きました");};$("collapseAll").onclick=()=>{opened.clear();closeSheets();renderList(true);};$("expAllB").onclick=()=>$("expandAll").onclick();$("colAllB").onclick=()=>{$("collapseAll").onclick();toast("技を閉じました");};let cfAct=null;$("resetBtn").onclick=()=>{closeSheets();cfAct=null;$("cfYes").textContent="リセットする";$("cfMsg").textContent=C.name+" のチェックをすべて外します。よろしいですか？";showSheet($("cfSheet"));};$("cfNo").onclick=()=>{cfAct=null;closeSheets();};$("cfYes").onclick=()=>{const act=cfAct;cfAct=null;if(act){act();return;}
 Object.keys(state).forEach(k=>{if(k.indexOf(C.id+":")===0)delete state[k];});save();closeSheets();buildMoves();renderTop();renderList();toast("リセットしました");};$("rvClear").onclick=()=>{closeSheets();cfAct=()=>{rvClearChar(C.id);rvSave();closeSheets();renderList(true);toast("ブックマークを外しました");};$("cfYes").textContent="外す";$("cfMsg").textContent=C.name+" のブックマークをすべて外します。よろしいですか？（チェックは変わりません）";showSheet($("cfSheet"));};$("rvTgl").onclick=()=>{reviewOnly= !reviewOnly;renderList();};let nfTimer=0;nfApi=nfPanel($("nfBox"),()=>{updateFbar();clearTimeout(nfTimer);nfTimer=setTimeout(()=>renderList(),150);},()=>M.map(m=>m.nums));$("nfTgl").onclick=()=>showSheet($("nfSheet"));$("openIO").onclick=()=>{$("ioMsg").textContent="";$("ioText").value="";showSheet($("ioSheet"));};function ioExportCode(){const s={},m={};Object.keys(state).forEach(k=>{const p=k.split(":");if(p.length!==3)return;(s[p[0]]=s[p[0]]||[]).push(p[1]+":"+p[2]);});Object.keys(memos).forEach(k=>{const p=k.split(":");if(p.length!==3||p[2]!=="memo"|| !memos[k])return;(m[p[0]]=m[p[0]]||{})[p[1]]=memos[k];});return"TKCS2:"+JSON.stringify({s,m,r:rvExport()});}
 function ioImportCode(raw){raw=String(raw).trim();let s={},m={},r=null;if(raw.startsWith("TKCS2:")){const o=JSON.parse(raw.slice(6));s=o.s||{};m=o.m||{};if(o.r&&typeof o.r==="object"&& !Array.isArray(o.r))r=o.r;}

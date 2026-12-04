@@ -15,7 +15,7 @@ function ready(){if(pre)return pre;
  while(!onSheet())await waitSheet();
  if(!window.PT_LAZY_PRELOAD&&!(window.CB&&CB.ids))return false;
  const load=(window.CB&&CB.ids)?Promise.resolve():window.PT_LAZY_PRELOAD('combo');
- return load.then(()=>new Promise(ok=>{let n=0;const iv=setInterval(()=>{n++;let live=0;try{live=CB.live().rev;}catch(e){}if(live>0||n>60){clearInterval(iv);ok(!!(window.CB&&CB.ids));}},100);}),()=>false);});return pre;}
+ return load.then(()=>new Promise(ok=>{let n=0;const iv=setInterval(()=>{n++;let live=0;try{live=CB.live().rev;}catch(e){}if(live>0||n>60){clearInterval(iv);ok(!!(window.CB&&CB.ids));}},100);}),()=>false);}).then(ok=>{if(!ok)pre=null;return ok;},()=>{pre=null;return false;});return pre;}
 function close(ret){if(!bubble)return;bubble.remove();const o=owner;bubble=null;owner=null;if(o){o.setAttribute('aria-expanded','false');if(ret)o.focus();}}
 function go(){if(typeof window.setPage==='function'){window.setPage('combo');try{window.scrollTo(0,0);}catch(e){}}}
 function note(t){const n=document.getElementById('t02JumpNote')||document.getElementById('t02JumpNotePc');if(n){n.hidden=false;n.textContent=t;}}
