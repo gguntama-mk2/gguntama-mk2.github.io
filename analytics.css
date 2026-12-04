@@ -560,3 +560,7 @@ html #card-info a{display:inline-flex;align-items:center;min-height:44px;padding
 @media(min-width:801px){html :is(#card-matchup,#card-scatter) header .rn-tools .rn-control{flex:0 0 150px;width:150px}html :is(#card-matchup,#card-scatter) header .rn-tools .rn-control select{width:100%}html :is(#card-matchup,#card-scatter) header .rn-tools button{flex:0 0 auto;width:auto}}
 @media(min-width:801px){html :is(#card-matchup,#card-scatter) header .rn-tools{align-items:center}html :is(#card-matchup,#card-scatter) header .rn-tools :is(button,select){height:36px;min-height:36px;box-sizing:border-box}}
 html #card-matchup #matrix-open{margin:0!important;height:36px!important;min-height:36px!important;padding:5px 12px!important;width:auto!important;align-self:center}
+
+/* Features01: matchup strength shading (colour + the existing arrows and numbers) */
+html .rn-card .matchup-row.mx-up{background:linear-gradient(90deg,rgba(164,208,191,calc(var(--d,0)*.28)),transparent 75%)}
+html .rn-card .matchup-row.mx-down{background:linear-gradient(90deg,rgba(226,168,184,calc(var(--d,0)*.28)),transparent 75%)}
