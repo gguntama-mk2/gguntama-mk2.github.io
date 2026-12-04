@@ -717,3 +717,19 @@ html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table .rate{white-
 
 /* Manage08: restore the mobile matrix entry hidden by the legacy narrow-screen rule. */
 @media(max-width:740px){html[data-pt-variant=m][data-pt-standalone=analytics] #card-matchup #matrix-open:not([hidden]){display:block}}
+
+/* PC only: compact directional matchup diagram. No effect on PROJECT T Mobile. */
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram[hidden],html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-matchup-list[hidden],html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-matchup-filter[hidden]{display:none!important}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-scroll{max-height:min(70vh,720px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px;min-width:0;max-width:100%;scrollbar-width:thin}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table :is(th,td){box-sizing:border-box;width:86px;min-width:86px;max-width:86px;padding:5px 4px;line-height:1.25;border-inline-end:1px solid var(--line);text-align:center;vertical-align:middle;white-space:normal}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table th:first-child{width:118px;min-width:118px;max-width:118px;left:0;position:sticky;z-index:2;background:var(--panel)}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table thead th{position:sticky;top:0;z-index:3;background:var(--panel);font-size:12px}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table thead th:first-child{z-index:4}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table .character-identity{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;max-width:100%;width:100%}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table .character-label{font-size:11px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table .eye-icon{width:48px;height:12px;object-fit:contain;flex:none}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table td{height:44px;font-size:12px}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table td small{font-size:10px;white-space:nowrap}
+html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table tr.sel th:first-child{background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
