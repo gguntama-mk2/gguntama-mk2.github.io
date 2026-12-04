@@ -9,13 +9,111 @@ document.addEventListener('click',e=>{const b=e.target.closest('.pagenav [data-g
 for(const provider of ['google','discord']){
  const url=new URL('/auth/'+provider+'/start',api);url.searchParams.set('mode','login');url.searchParams.set('return_to',location.origin+location.pathname+'?from='+page);$(provider).href=url.href;
 }
-const charOptions=[['all','すべて'],...C.ids().map(i=>[String(i),C.name(i)])];
+const mCharLabels=/(?:^|\/)m-stats\.html$/.test(location.pathname)&&page==='sp'&&new URLSearchParams(location.search).get('ptmobile')==='1';
+const charOptions=[['all','すべて'],...C.ids().map(i=>[String(i),mCharLabels?C.jp(i):C.name(i)])];
 const specs=[['期間',[['all','全期間'],['1','直近1日'],['7','直近7日'],['30','直近30日']]],['モード',[['all','すべて'],['ranked','ランク'],['quick','クイック'],['group_match','グループ'],['unknown','不明']]],['自キャラ',charOptions],['相手キャラ',charOptions],['集計軸',[['opponent','相手キャラ'],['self','自キャラ'],['pair','組み合わせ']]],['直近件数',[['10','10件'],['20','20件'],['30','30件']]]];
 const controls=specs.map(([name,opts])=>{const l=document.createElement('label'),s=document.createElement('select');l.className='field';l.textContent=name;for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}l.append(s);$('filters').append(l);s.addEventListener('change',render);return s});controls[5].value='20';
+// AUTO_FIX02: M版の既存selectは絞り込みと保存の唯一の正本として維持する。
+function mountMCharPicker(controls,C){
+ const loc=new URL(location.href);
+ if(!/(?:^|\/)m-stats\.html$/.test(loc.pathname)||loc.searchParams.get('from')!=='sp'||loc.searchParams.get('ptmobile')!=='1')return ()=>{};
+ const entries=[[controls[2],'自キャラ'],[controls[3],'相手キャラ']];
+ if(entries.some(([s])=>!s||!s.parentElement||s.parentElement.tagName!=='LABEL'))return ()=>{};
+ const dialog=document.createElement('dialog');
+ if(typeof dialog.showModal!=='function'||typeof dialog.close!=='function')return ()=>{};
+ dialog.id='ptMCharPicker';dialog.className='panel';dialog.setAttribute('aria-labelledby','ptMCharTitle');
+ const style=document.createElement('style');style.id='ptMCharPickerStyle';style.textContent=`
+/* AF_RELEASE17: scoped adaptation of jsp/25.js VS .charopt/.chartxt/.chargrid. */
+#ptMCharPicker{box-sizing:border-box;width:min(420px,calc(100% - 24px));height:min(640px,calc(100vh - 32px));height:min(640px,calc(100dvh - 32px));max-width:calc(100% - 24px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:10px;margin:auto;overflow:hidden;color:var(--text);background:var(--panel);border:2px solid var(--pop-edge,var(--line));border-radius:22px;box-shadow:0 8px 0 var(--pop-shadow,rgba(0,0,0,.5)),0 28px 60px rgba(0,0,0,.5)}
+#ptMCharPicker[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+#ptMCharPicker:not([open]){display:none}
+#ptMCharPicker::backdrop{background:rgba(0,0,0,.65)}
+#ptMCharPicker .ptmchar-head{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px 6px;border-bottom:1px solid var(--line)}
+#ptMCharPicker .ptmchar-head strong{flex:1;min-width:0;font-size:1rem}
+#ptMCharPicker .ptmchar-close{box-sizing:border-box;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel2,var(--panel));color:var(--text);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+#ptMCharPicker .ptmchar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:48px;align-content:start;gap:6px;min-width:0;min-height:0;padding:3px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-color:var(--pt-premium-vs-scrollbar,auto)}
+#ptMCharPicker .ptmchar-option,.ptmchar-launch{position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;max-height:48px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:#12131b;color:#fff;overflow:hidden;cursor:pointer;text-align:right;white-space:nowrap;-webkit-touch-callout:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#ptMCharPicker .ptmchar-option::before,.ptmchar-launch::before{content:"";position:absolute;inset:0;z-index:0;background:var(--eye,none) center/cover no-repeat;pointer-events:none}
+#ptMCharPicker .ptmchar-option::after,.ptmchar-launch::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:linear-gradient(90deg,rgba(10,11,16,.18) 0%,rgba(10,11,16,.38) 42%,rgba(10,11,16,.88) 76%,rgba(10,11,16,.97) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025),inset 0 -12px 18px rgba(0,0,0,.30);pointer-events:none}
+#ptMCharPicker .ptmchar-option .ptmchar-name,.ptmchar-launch .ptmchar-name{position:relative;z-index:2;display:block;min-width:0;max-width:100%;white-space:nowrap;color:#fff;font-family:"Dela Gothic One","Dela Gothic One Kanji",var(--font-ui,sans-serif);font-weight:800;font-synthesis:none;font-size:clamp(11px,3.1vw,13px);line-height:1.2;letter-spacing:0;-webkit-text-stroke:.35px rgba(0,0,0,.88);paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.95),0 0 5px #000,0 1px 7px #000;overflow:hidden;text-overflow:ellipsis}
+#ptMCharPicker .ptmchar-option[data-ptmchar-all],.ptmchar-launch[data-ptmchar-all]{justify-content:center;background:var(--panel2,var(--panel));color:var(--text)}
+#ptMCharPicker .ptmchar-option[data-ptmchar-all]::after,.ptmchar-launch[data-ptmchar-all]::after{display:none}
+#ptMCharPicker .ptmchar-option[data-ptmchar-all] .ptmchar-name,.ptmchar-launch[data-ptmchar-all] .ptmchar-name{color:var(--text);text-shadow:none;-webkit-text-stroke:0}
+#ptMCharPicker .ptmchar-option[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),0 0 0 2px var(--accent-soft)}
+#ptMCharPicker .ptmchar-option:focus-visible,#ptMCharPicker .ptmchar-close:focus-visible,.ptmchar-launch:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.ptmchar-native[hidden],.ptmchar-launch[hidden]{display:none!important}
+@media(hover:hover) and (pointer:fine){#ptMCharPicker .ptmchar-option:hover,.ptmchar-launch:hover,#ptMCharPicker .ptmchar-close:hover{border-color:var(--accent)}}
+@media(max-width:299px){#ptMCharPicker .ptmchar-grid{grid-template-columns:1fr}}
+`;
+ document.head.append(style);
+ const head=document.createElement('div');head.className='ptmchar-head';
+ const close=document.createElement('button');close.type='button';close.className='ptmchar-close';close.textContent='✕';close.setAttribute('aria-label','閉じる');
+ const title=document.createElement('strong');title.id='ptMCharTitle';head.append(close,title);
+ const grid=document.createElement('div');grid.className='ptmchar-grid';dialog.append(head,grid);document.body.append(dialog);
+ let current=null;const mounted=[];
+ function paintChar(button,value){
+  // Existing PTChars numeric ID and .pe<ID> eye variables are authoritative.
+  // Apply the VS background-image chip pattern without cloning the VS module.
+  if(button.dataset.ptmcharEye){button.classList.remove(button.dataset.ptmcharEye);delete button.dataset.ptmcharEye;}
+  const span=document.createElement('span');span.className='ptmchar-name';
+  const id=Number(value),known=value!=='all'&&Number.isSafeInteger(id)&&C.has(id);
+  button.toggleAttribute('data-ptmchar-all',value==='all');
+  if(known){const cls='pe'+id;button.classList.add(cls);button.dataset.ptmcharEye=cls;}
+  span.textContent=value==='all'?'すべて':known?C.jp(id):'不明';
+  button.title=span.textContent;button.replaceChildren(span);
+ }
+ function sync(){
+  for(const item of mounted){
+   paintChar(item.button,item.select.value);
+   item.button.setAttribute('aria-label',item.name+'：'+(item.select.value==='all'?'すべて':C.jp(Number(item.select.value))));
+  }
+ }
+ close.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{
+  if(dialog.open||!current)return;
+  const item=current;current=null;item.button.setAttribute('aria-expanded','false');
+  if(!item.button.hidden&&item.button.isConnected)item.button.focus();
+ });
+ function open(item){
+  if(dialog.open)return;
+  if(current)current.button.setAttribute('aria-expanded','false');
+  current=item;title.textContent=item.name;grid.replaceChildren();
+  let selected=null;
+  for(const option of item.select.options){
+   if(option.disabled)continue;
+   const b=document.createElement('button');b.type='button';b.className='ptmchar-option';paintChar(b,option.value);
+   const checked=option.value===item.select.value;b.setAttribute('aria-pressed',String(checked));if(checked)selected=b;
+   b.addEventListener('click',()=>{
+    const changed=item.select.value!==option.value;item.select.value=option.value;sync();dialog.close();
+    if(changed)item.select.dispatchEvent(new Event('change',{bubbles:true}));
+   });grid.append(b);
+  }
+  try{dialog.showModal();item.button.setAttribute('aria-expanded','true');grid.scrollTop=0;(selected||close).focus({preventScroll:true});if(selected)selected.scrollIntoView({block:'nearest',inline:'nearest'});}
+  catch(_){current=null;item.button.hidden=true;item.select.hidden=false;item.select.focus();}
+ }
+ for(const [select,name] of entries){
+  const old=select.parentElement,wrap=document.createElement('div'),caption=document.createElement('span'),button=document.createElement('button');
+  wrap.className=old.className;caption.textContent=name;
+  button.type='button';button.className='ptmchar-launch';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');
+  select.setAttribute('aria-label',name);select.classList.add('ptmchar-native');
+  const item={select,name,button};button.addEventListener('click',()=>open(item));select.addEventListener('change',sync);
+  wrap.append(caption,select,button);old.replaceWith(wrap);mounted.push(item);select.hidden=true;
+ }
+ sync();return sync;
+}
+const syncMCharPicker=(()=>{
+ try{return mountMCharPicker(controls,C);}
+ catch(_){
+  for(const i of [2,3]){const s=controls[i];if(s&&s.classList.contains('ptmchar-native')){s.hidden=false;s.classList.remove('ptmchar-native');}}
+  document.querySelectorAll('.ptmchar-launch').forEach(b=>b.remove());
+  document.getElementById('ptMCharPicker')?.remove();document.getElementById('ptMCharPickerStyle')?.remove();return ()=>{};
+ }
+})();
+
 const versionLabel=document.createElement('label'),versionInput=document.createElement('input');versionLabel.className='field';versionLabel.textContent='ゲーム版番号（任意）';versionInput.type='text';versionInput.inputMode='numeric';versionInput.maxLength=12;versionLabel.append(versionInput);$('filters').append(versionLabel);versionInput.addEventListener('change',render);
 {const f=document.createElement('div');f.className='field btnfield';f.innerHTML='<button id="refresh" type="button" class="btn primary">再取得</button>';$('filters').append(f)}
 let generation=0,active=null;
-function clear(){for(const id of ['total','recent','groups','own','weak','trend','matrix'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;lastS=null;}
+function clear(){lastS=null;ext=null;visibleOwn=[];for(const id of ['total','recent','groups','own','weak','trend','matrix','trendOwn'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;}
 function validMetrics(m){return m&&['wins','losses','draws','unknown','total','denominator'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0)&&m.total===m.wins+m.losses+m.draws+m.unknown&&m.denominator===m.wins+m.losses&&(m.denominator===0?m.win_rate===null:typeof m.win_rate==='number'&&Math.abs(m.win_rate-m.wins/m.denominator)<1e-10);}
 function validate(j){const s=j?.data;if(!['VISIBLE_HISTORY_ONLY','NO_VISIBLE_MATCHES_IN_FILTER'].includes(j?.status)||j.coverage!=='existing_vs_visible_history_not_complete_game_history'||!Number.isSafeInteger(j.visible_history_count)||!validMetrics(s?.total)||s.total.total>j.visible_history_count||!validMetrics(s.recent_metrics)||!Array.isArray(s.groups)||!Array.isArray(s.recent)||s.recent.length!==s.recent_metrics.total||s.recent.length>30||!s.groups.every(g=>validMetrics(g)&&Array.isArray(g.key)&&g.key.length>=1&&g.key.length<=2&&g.key.every(v=>v===null||Number.isSafeInteger(v)))||!s.recent.every(r=>['W','L','D','?'].includes(r.result)&&typeof r.at==='string'&&Number.isFinite(Date.parse(r.at)))||!['wins','losses','draws','unknown','total'].every(k=>s.groups.reduce((n,g)=>n+g[k],0)===s.total[k])||!['W','L','D','?'].every((v,i)=>s.recent.filter(r=>r.result===v).length===s.recent_metrics[['wins','losses','draws','unknown'][i]])||!j.wavu||typeof j.wavu.registered!=='boolean'||typeof j.wavu.enabled!=='boolean'||typeof j.wavu.service_enabled!=='boolean'||!Number.isSafeInteger(j.wavu.matched_visible_rows)||j.wavu.matched_visible_rows<0||j.wavu.matched_visible_rows>j.visible_history_count)throw Error('INVALID_RESPONSE');return s;}
 const rate=m=>m.win_rate===null?'—':(m.win_rate*100).toFixed(1)+'%';
@@ -194,7 +292,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // UI_Standard07：通知（PTUINotice）。読み込み中・結果・エラーを同じ枠(#status)に出す。古い通信結果は token で無視する
 const stNote=(()=>{const paint=(ch,v)=>{const el=$('status');el.className='stat pt-ui-notice';el.dataset.kind=v.kind;el.textContent=v.message;el.setAttribute('aria-busy',v.kind==='loading'?'true':'false')};
  const X=window.PTUIExtra&&window.PTUIExtra.notice;return X?X.createNoticeState(paint,(f,ms)=>setTimeout(f,ms),t=>clearTimeout(t)):{begin(ch,m){paint(ch,{kind:'loading',message:m});return 0},set(ch,t,k,m){paint(ch,{kind:k,message:m});return true},clear(ch){paint(ch,{kind:'idle',message:''})}}})();
-async function render(){const g=++generation;if(active)active.abort();active=new AbortController();clear();const tk=stNote.begin('stats','取得中');const S=(k,m)=>stNote.set('stats',tk,k,m);if(location.origin!=='https://www.project-t-god.com'){ S('info','隔離候補：本番サイト以外では通信しません');return;}const version=versionInput.value.trim();if(version&&!/^[0-9]{1,12}$/.test(version)){ S('error','ゲーム版番号は半角数字で入力してください');return;}const [p,m,a,b,axis,n]=controls.map(x=>x.value);const q=new URLSearchParams({axis,recent:n});if(version)q.set('version',version);if(p!=='all')q.set('start',new Date(Date.now()-Number(p)*86400000).toISOString());for(const [k,x] of [['mode',m],['own',a],['opponent',b]])if(x!=='all')q.set(k,x);
+async function render(){syncMCharPicker();const g=++generation;if(active)active.abort();active=new AbortController();clear();const tk=stNote.begin('stats','取得中');const S=(k,m)=>stNote.set('stats',tk,k,m);if(location.origin!=='https://www.project-t-god.com'){ S('info','隔離候補：本番サイト以外では通信しません');return;}const version=versionInput.value.trim();if(version&&!/^[0-9]{1,12}$/.test(version)){ S('error','ゲーム版番号は半角数字で入力してください');return;}const [p,m,a,b,axis,n]=controls.map(x=>x.value);const q=new URLSearchParams({axis,recent:n});if(version)q.set('version',version);if(p!=='all')q.set('start',new Date(Date.now()-Number(p)*86400000).toISOString());for(const [k,x] of [['mode',m],['own',a],['opponent',b]])if(x!=='all')q.set(k,x);
  try{const r=await fetch(api+'/api/v1/me/match-stats?'+q.toString(),{method:'GET',credentials:'include',cache:'no-store',redirect:'error',signal:active.signal});if(g!==generation)return;if(r.status===401){noSave=true;if(US)US.clearAll();S('auth','ログインしてください');$('login').hidden=false;return}if(r.status===423){S('info','戦績機能は準備中です');return}if(!r.ok)throw Error('HTTP');const j=await r.json();const s=validate(j);if(g!==generation)return;const status=j.wavu;let message=s.total.total?'集計完了':'条件に合う表示対象の試合はありません';message+=` / VS表示対象 ${j.visible_history_count}件 / 公開対戦データ照合済 ${status.matched_visible_rows}件`;if(!status.registered)message+=' / TEKKEN ID未登録';else if(!status.enabled||!status.service_enabled)message+=' / 公開対戦データ連携停止中';if(status.last_sync_at&&Number.isFinite(Date.parse(status.last_sync_at)))message+=' / 最終同期 '+new Date(status.last_sync_at).toLocaleString('ja-JP');S(s.total.total?'info':'empty',message);paint(s);paintExt(j.data);try{afterPaint()}catch(_){}}catch(e){if(g!==generation)return;clear();S('error','戦績を取得できません。再取得してください。')}}
 $('refresh').addEventListener('click',render);window.addEventListener('pagehide',()=>{saveNow();generation++;if(active)active.abort();clear();stNote.clear('stats');});window.addEventListener('pageshow',e=>{if(e.persisted)render()});restore();render();
 
