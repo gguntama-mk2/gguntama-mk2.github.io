@@ -568,3 +568,6 @@ html .rn-card .matchup-row.mx-down{background:linear-gradient(90deg,rgba(226,168
 /* HeaderAlign01: PC logo box = same size/offset as pc.html and match-stats.html title icon (1.5em of 22px, text starts at 2.1em) */
 html[data-pt-variant=pc] .a-brand{gap:13.2px}
 html[data-pt-variant=pc] .a-brand img{width:33px;height:33px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+
+/* HeaderAlign02: nav art was 2px smaller than on other pages because of a 1px transparent border; remove it so the frame fills the button */
+@media not (forced-colors:active){html .a-nav a,html .a-nav a[aria-current=page]{border-width:0!important}}
