@@ -564,3 +564,7 @@ html #card-matchup #matrix-open{margin:0!important;height:36px!important;min-hei
 /* Features01: matchup strength shading (colour + the existing arrows and numbers) */
 html .rn-card .matchup-row.mx-up{background:linear-gradient(90deg,rgba(164,208,191,calc(var(--d,0)*.28)),transparent 75%)}
 html .rn-card .matchup-row.mx-down{background:linear-gradient(90deg,rgba(226,168,184,calc(var(--d,0)*.28)),transparent 75%)}
+
+/* HeaderAlign01: PC logo box = same size/offset as pc.html and match-stats.html title icon (1.5em of 22px, text starts at 2.1em) */
+html[data-pt-variant=pc] .a-brand{gap:13.2px}
+html[data-pt-variant=pc] .a-brand img{width:33px;height:33px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
