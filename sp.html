@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="assets/t02-sheet-ui02.css"><style id="ptVsGo">.vsgo{display:flex;justify-content:flex-end;margin:0 0 8px}a.vsgo-btn{box-sizing:border-box;min-width:120px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.75rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 var(--pop-shadow,rgba(0,0,0,.5));transition:transform .22s var(--pop-ease,ease),box-shadow .22s var(--pop-ease,ease)}a.vsgo-btn:hover{border-color:var(--accent);color:var(--text);background:var(--accent-soft);transform:translateY(-2px);box-shadow:0 5px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(prefers-reduced-motion:reduce){a.vsgo-btn{transition:none!important;transform:none!important}}</style>
 <link rel="stylesheet" href="pt-ui-common.css"><link rel="stylesheet" href="pt-ui-extra.css">
 </head>
-<body>
+<body><h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">PROJECT T 技チェックシート（スマホ版）</h1>
 <button type="button" class="mn-tab" id="mnTab" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="mnPanel" aria-expanded="false"><span class="mn-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mn-tx" aria-hidden="true">MENU</span></button>
 <div class="mn" id="mn" aria-hidden="true">
   <div class="mn-back" data-mn-close></div>
@@ -179,7 +179,7 @@
   <div class="grab"></div>
   <header><h3>キャラクター選択</h3><button type="button" data-close aria-label="閉じる">✕</button></header>
   <div class="scroll">
-    <input class="search" id="cq" type="search" placeholder="キャラ名で検索" autocomplete="off">
+    <input class="search" id="cq" aria-label="キャラ名で検索" type="search" placeholder="キャラ名で検索" autocomplete="off">
     <div class="chargrid" id="chargrid"></div>
   </div>
 </section>
@@ -236,7 +236,7 @@
   <header><h3>進捗の書き出し・読み込み</h3><button type="button" data-close aria-label="閉じる">✕</button></header>
   <div class="scroll">
     <p class="how">チェックとメモはブラウザごとに保存されます。別の端末やブラウザに移すには、「書き出す」でコードをコピーし、移行先の「読み込む」に貼り付けてください。コードに含まれるキャラクターのチェックとメモは上書きされます。</p>
-    <textarea class="io" id="ioText" spellcheck="false" placeholder="ここに書き出したコードが表示されます。読み込むときはここに貼り付けます。"></textarea>
+    <textarea class="io" id="ioText" aria-label="書き出し・読み込み用コード" spellcheck="false" placeholder="ここに書き出したコードが表示されます。読み込むときはここに貼り付けます。"></textarea>
     <div class="row2">
       <button type="button" class="btn" id="ioExport">書き出す（コピー）</button>
       <button type="button" class="btn" id="ioImport">読み込む</button>
