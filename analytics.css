@@ -571,3 +571,6 @@ html[data-pt-variant=pc] .a-brand img{width:33px;height:33px;border-radius:3px;b
 
 /* HeaderAlign02: nav art was 2px smaller than on other pages because of a 1px transparent border; remove it so the frame fills the button */
 @media not (forced-colors:active){html .a-nav a,html .a-nav a[aria-current=page]{border-width:0!important}}
+
+/* HeaderAlign03: PC reference nav (pc.html / match-stats) keeps a 2px transparent border (art 188.9x36); mobile reference has none */
+@media not (forced-colors:active){html[data-pt-variant=pc] .a-nav a,html[data-pt-variant=pc] .a-nav a[aria-current=page]{border-width:2px!important}}
