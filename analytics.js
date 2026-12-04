@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n).toLocaleString('ja-JP');
   const pct = (n) => (100 * n).toFixed(2) + '%';
-  const jpTime = (s) => new Date(s).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) + ' JST';
+  const jpTime = (s) => s==null?'未収録':new Date(s).toLocaleString('ja-JP', {timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) + ' JST';
   const rankColors = ['#813b45','#4e506e','#344d69','#a27d3d','#32634c','#816447','#5a626b'];
   const keys = ['rank','usage','win','matchup'];
   const titles = {rank:'段位分布',usage:'キャラ使用率',win:'キャラ勝率',matchup:'キャラ相性'};
@@ -79,8 +79,8 @@
   const mobile=document.documentElement.dataset.ptVariant==='m';
   const narrow=window.matchMedia('(max-width:740px)');
   let sort='usage',dsort='usage',matchMode='all',chosen='',detailType='usage',showAll=false,rankSort='order',rankDesc=false;
-  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャージュニア',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'勇次郎',ZAFINA:'ザフィーナ'};
-  const charName=id=>jp[id]||id;
+  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャージュニア',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'範馬勇次郎',ZAFINA:'ザフィーナ'};
+  const charName=id=>Object.prototype.hasOwnProperty.call(jp,id)?jp[id]:id;
   const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charName(id).includes(q)||(id==='YUJIRO HANMA'&&'範馬勇次郎'.includes(q))||(id==='ROGER JR.'&&'ロジャーJr.'.toLowerCase().includes(q.toLowerCase()));
   function roster(){return [...new Set([...Object.keys(window.PT_STAT_EYES||{}),...sorted('usage').map(r=>r.id),...sorted('win').map(r=>r.id)])].sort((a,b)=>a.localeCompare(b,'en'));}
   const joinCache=new WeakMap();
@@ -121,18 +121,18 @@
           const bar=elt('progress');bar.max=max;bar.value=r.share;
           bar.setAttribute('aria-label',id+' 割合 '+pct(r.share)+'／軸上限 '+pct(max));track.append(bar);
         }else{track.append(elt('span','rk-na','未掲載'));}
-        li.append(track,imgFor(id,'rank'),elt('small','rk-cnt',r?fmt(r.count)+'人':'未掲載'));
-        li.title=id+'：'+(r?fmt(r.count)+'人／'+pct(r.share):'個別集計未掲載');
+        li.append(track,imgFor(id,'rank'),elt('small','rk-cnt',r?fmt(r.count)+punit():'未掲載'));
+        li.title=id+'：'+(r?fmt(r.count)+punit()+'／'+pct(r.share):'個別集計未掲載');
         list.append(li);
       }
-      setText('rank-axis-note','棒の上限 '+pct(max)+' ／ 左から右へ横スクロールできます。未掲載の段位は0人を意味しません。');
+      setText('rank-axis-note','棒の上限 '+pct(max)+' ／ 左から右へ横スクロールできます。未掲載の段位は0を意味しません。');
     }else{
       const max=Math.max(.05,...rows.map(r=>r.share));
-      for(const id of ids){const r=byId.get(id),li=elt('li','rn-rk'+(r?'':' rk-unobserved'));li.append(imgFor(id,'rank'),elt('strong','rk-pct',r?pct(r.share):'—'),elt('small','rk-cnt',r?fmt(r.count)+'人':'未掲載'));if(r)li.append(meter(r.share,false,max));else li.append(elt('span','rk-na-mobile','個別集計未掲載'));list.append(li);}
+      for(const id of ids){const r=byId.get(id),li=elt('li','rn-rk'+(r?'':' rk-unobserved'));li.append(imgFor(id,'rank'),elt('strong','rk-pct',r?pct(r.share):'—'),elt('small','rk-cnt',r?fmt(r.count)+punit():'未掲載'));if(r)li.append(meter(r.share,false,max));else li.append(elt('span','rk-na-mobile','個別集計未掲載'));list.append(li);}
     }
     const listed=rows.reduce((a,r)=>a+r.count,0),other=m.sample_count-listed;
-    setText('rank-caption',rows.length+'段位・掲載 '+fmt(listed)+'人 / 観測 '+fmt(m.sample_count)+'人（期間内の最終段位）');
-    un.hidden=other<=0;if(other>0)un.textContent='未掲載・未分類 '+fmt(other)+'人（'+pct(other/m.sample_count)+'）：人数が少ない段位などで、既知の段位には振り分けていません。';
+    setText('rank-caption',rows.length+'段位・掲載 '+fmt(listed)+punit()+' / 観測 '+fmt(m.sample_count)+punit()+'（'+pshortRank()+'）');
+    un.hidden=other<=0;if(other>0)un.textContent='未掲載・未分類 '+fmt(other)+punit()+'（'+pct(other/m.sample_count)+'）：人数が少ない段位などで、既知の段位には振り分けていません。';
   }
   // ---- character selector (built once per data load; selection only toggles state)
   // Analytics_Character01 — reads only the validated active scope.
@@ -170,7 +170,7 @@
     const count=elt('p','ac-note');count.id='ac-count';count.setAttribute('role','status');
     const rows=elt('ol','ac-rows');rows.id='ac-rows';comparison.append(tools,count,rows,elt('p','ac-note','自キャラ側の勝率。母数は勝敗確定参加側。未掲載は0%ではありません。ミラーは両側を数えます。'));
     const extra=elt('div');extra.id='ac-extra';
-    const info=acSection('集計情報・出典');const details=elt('dl','ac-info');details.id='ac-info';info.append(details);
+    const info=acSection('集計情報');const details=elt('dl','ac-info');details.id='ac-info';const credits=elt('details','ac-note');credits.append(elt('summary','','出典'));const credit=elt('p');credit.id='ac-source';credits.append(credit);info.append(details,credits);
     scroll.append(hero,summary,comparison,extra,info);d.append(header,nav,scroll);document.body.append(d);
     search.addEventListener('input',()=>{if(characterFrame)cancelAnimationFrame(characterFrame);characterFrame=requestAnimationFrame(()=>{characterFrame=0;if(d.open&&enforceExpiry())acRenderPairs();});});
     for(const control of [order,filter])control.addEventListener('change',()=>{if(d.open&&enforceExpiry())acRenderPairs();});
@@ -208,10 +208,11 @@
     if(!enforceExpiry()||!roster().includes(id))return;
     characterId=id;$('ac-select').value=id;
     const r=joined().find(x=>x.id===id)||{},u=r.u,w=r.w,na='未収録';
-    $('ac-hero').replaceChildren(identity(id),elt('small','ac-note',id));
+    $('ac-hero').replaceChildren(identity(id));
     $('ac-metrics').replaceChildren(acMetric('使用率',u?pct(u.share):na),acMetric('使用順位',u?u.rank+'位':na),acMetric('使用回数',u?fmt(u.count)+'回':na),acMetric('勝率',w?rateNode(w.win_rate):na),acMetric('勝率順位',w?w.rank+'位':na),acMetric('勝率の母数',w?fmt(w.denominator)+'側':na));
-    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',jpTime(d.observed)],[allowStalePublicAggregate?'更新遅延基準':'有効期限',jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'参加側'],['最小母数',fmt(d.minimum_count)+'側'],['出典',d.source],['出典URL',d.source_url],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
+    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',d.periodMeta?'元観測日時未収録':jpTime(d.observed)],[d.periodMeta?'表示期限':allowStalePublicAggregate?'更新遅延基準':'有効期限',d.periodMeta?'なし':jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'参加側'],['最小母数',fmt(d.minimum_count)+'側'],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
     $('ac-info').replaceChildren(...info.map(([k,v])=>{const div=elt('div');div.append(elt('dt','',k),elt('dd','',v));return div;}));
+    setText('ac-source',[d.source,d.source_url].filter(Boolean).join(' / '));
     acRenderPairs();acRenderExtended();$('ac-scroll').scrollTop=0;
   }
   function acStep(step){if(!enforceExpiry())return;const ids=roster(),i=ids.indexOf(characterId);if(ids.length)acChoose(ids[(i+step+ids.length)%ids.length]);}
@@ -265,7 +266,7 @@
     const result=[];const current=Date.parse(scope.scope.period_end),day=86400000,min=doc.minimum_count;
     try{
       const ok=v=>{if(!v)throw Error('invalid history');};
-      ok(doc.requests===124&&min===30&&scope.scope.region==='地域情報なし（全件）'&&scope.scope.rank_scope==='全段位（期間内試合）'&&Array.isArray(doc.history)&&doc.history.length<=14&&new Date(current).toISOString().slice(11,19)==='13:20:00');
+      ok(!doc.periodMeta&&doc.requests===124&&min===30&&scope.scope.region==='地域情報なし（全件）'&&scope.scope.rank_scope==='全段位（期間内試合）'&&Array.isArray(doc.history)&&doc.history.length<=14&&new Date(current).toISOString().slice(11,19)==='13:20:00');
       let previous=0;
       for(const item of doc.history){
         const time=Date.parse(item.period_end),obs=Date.parse(item.observed);ok(validISO(item.period_end)&&validISO(item.observed)&&time>previous&&current-time>=day&&current-time<=14*day&&(current-time)%day===0&&obs>=time&&obs<=time+7200000&&Number.isInteger(item.match_count)&&item.match_count>0&&item.match_count<=1000000&&Array.isArray(item.patches)&&item.patches.length>0&&item.patches.length<=8);previous=time;
@@ -373,8 +374,17 @@
   function scatterElement(tag,attrs={},value){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=String(value);return n;}
   function selectScatter(){const sel=$('scatter-select'),detail=$('scatter-detail'),svg=$('scatter-svg');detail.replaceChildren();const r=scatterRows().find(x=>x.id===sel.value);for(const point of svg.querySelectorAll('.scatter-point'))point.classList.toggle('selected',point.dataset.character===sel.value);svg.querySelector('.scatter-selected-label')?.remove();if(!r)return;detail.append(identity(r.id),metricText(r,'usage'),metricText(r,'win'));const selected=svg.querySelector('.scatter-point.selected');if(selected){selected.parentNode.append(selected);const x=Number(selected.getAttribute('cx')),y=Number(selected.getAttribute('cy')),far=x>scatterW-110;svg.append(scatterElement('text',{x:far?x-8:x+8,y:y<28?y+15:y-8,'text-anchor':far?'end':'start',class:'scatter-selected-label'},charName(r.id)));}}
   function syncScatter(){const sel=$('scatter-select');if(sel.disabled)return;sel.value=scatterRows().some(r=>r.id===chosen)?chosen:'';selectScatter();}
-  function clearScatter(message){$('scatter-svg').replaceChildren();$('scatter-detail').replaceChildren();const sel=$('scatter-select');sel.replaceChildren(elt('option','','—'));sel.disabled=true;setText('scatter-caption',message);setText('scatter-count','—');}
-  function renderScatter(){const rows=scatterRows(),svg=$('scatter-svg'),sel=$('scatter-select');clearScatter('表示できる比較データがありません');if(!rows.length)return;
+  function clearScatter(message){$('scatter-svg').replaceChildren();$('scatter-detail').replaceChildren();const sel=$('scatter-select');sel.replaceChildren(elt('option','','—'));sel.disabled=true;sel.hidden=true;setText('scatter-caption',message);setText('scatter-count','—');}
+  let scatterNear=typeof IntersectionObserver!=='function',scatterPending=false;
+  if(!scatterNear){
+    new IntersectionObserver(entries=>{
+      scatterNear=entries.some(entry=>entry.isIntersecting);
+      if(scatterNear&&scatterPending&&active.scope)renderScatter();
+    },{rootMargin:'160px'}).observe($('card-scatter'));
+  }
+  function renderScatter(){
+    if(!scatterNear){scatterPending=true;clearScatter('グラフは表示位置に近づくと描画します');return;}
+    scatterPending=false;const rows=scatterRows(),svg=$('scatter-svg'),sel=$('scatter-select');clearScatter('表示できる比較データがありません');if(!rows.length)return;
     const W=narrow.matches?360:760,H=narrow.matches?270:300;scatterW=W;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     const m=available('usage'),p=active.scope.scope;const xMax=Math.max(1,Math.ceil(Math.max(...rows.map(r=>100*r.u.share))));const left=43,right=W-15,top=13,bottom=H-38;const values=rows.map(r=>100*r.w.win_rate);const lo=scatterScale==='full'?0:Math.max(0,Math.floor((Math.min(45,...values)-1)/5)*5),hi=scatterScale==='full'?100:Math.min(100,Math.ceil((Math.max(55,...values)+1)/5)*5);const X=v=>left+(right-left)*v/xMax,Y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo);const step=scatterScale==='full'?25:((hi-lo)>40?10:5);const ticks=[];for(let v=lo;v<=hi;v+=step)ticks.push(v);if(!ticks.includes(50))ticks.push(50);if(!ticks.includes(hi))ticks.push(hi);ticks.sort((a,b)=>a-b);
     for(const v of ticks){svg.append(scatterElement('line',{x1:left,y1:Y(v),x2:right,y2:Y(v),class:v===50?'scatter-baseline':'scatter-grid'}),scatterElement('text',{x:left-5,y:Y(v)+3,'text-anchor':'end'},v+'%'));}
@@ -382,11 +392,11 @@
     const cy=(top+bottom)/2;svg.append(scatterElement('line',{x1:left,y1:top,x2:left,y2:bottom,class:'scatter-axis'}),scatterElement('line',{x1:left,y1:bottom,x2:right,y2:bottom,class:'scatter-axis'}),scatterElement('text',{x:(left+right)/2,y:H-8,'text-anchor':'middle'},'使用率'),scatterElement('text',{x:12,y:cy,transform:`rotate(-90 12 ${cy})`,'text-anchor':'middle'},'勝率'));
     sel.replaceChildren();const none=elt('option','','（選択なし）');none.value='';sel.append(none);
     for(const r of rows){const option=elt('option','',charName(r.id));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':charName(r.id)+' 使用率 '+pct(r.u.share)+' 勝率 '+pct(r.w.win_rate)});point.append(scatterElement('title',{},charName(r.id)+' 使用率 '+pct(r.u.share)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+' (母数 '+fmt(r.w.denominator)+'側)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
-    sel.disabled=false;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+p.rank_scope+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加側 / 勝率軸 '+lo+'–'+hi+'%');syncScatter();
+    sel.disabled=rows.length<2;sel.hidden=sel.disabled;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+p.rank_scope+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加側 / 勝率軸 '+lo+'–'+hi+'%');syncScatter();
   }
   // ---- data-driven conditions: 0 options = 未提供, 1 = info only, 2+ = pulldown of existing values only.
   const condDefs=[['patch','バージョン','filter-patch'],['region','地域','filter-region'],['rank_scope','段位','filter-rank']];
-  function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));active.scope=exact||cand[0]||active.scope;buildConditions();render();}
+  function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));active.scope=exact||cand[0]||active.scope;buildConditions();render();if(tstate.data)trendRender();}
   function buildConditions(){const box=$('conditions');box.replaceChildren();
     for(const [k,label,id] of condDefs){const vs=active.doc?[...new Set(active.doc.scopes.map(x=>x.scope[k]))]:[];
       if(vs.length>=2){const l=elt('label','cond');l.append(elt('span','',label));const s=elt('select');s.id=id;for(const v of vs){const o=elt('option','',v);o.value=v;s.append(o);}s.value=active.scope.scope[k];s.addEventListener('change',onCond);l.append(s);box.append(l);}
@@ -398,18 +408,18 @@
     setText('tile-matches',fmt(sides/2));setText('tile-sides','参加側 '+fmt(sides));setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
     setText('period-label',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));
     setText('info-period',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));setText('info-observed',jpTime(active.doc.observed));setText('info-expires',jpTime(active.doc.expires));setText('info-version',scope.patch);setText('info-region',scope.region);setText('info-min',fmt(active.doc.minimum_count)+'件');
-    refreshFreshness();setText('region-status','地域別データ未提供・接続保留');
+    refreshFreshness();
     fillStrip();renderSummary();renderRank();renderRanking();renderMatchup();renderScatter();}
   function closeDialog(id){const d=$(id);if(d.open){if(d.close)d.close();else d.removeAttribute('open');}}
   let detailPage=0;
-  function clearData(msg){$('detail-pager').hidden=true;setText('detail-page','—');detailPage=0;clearScatter(msg);active.doc=null;active.scope=null;chosen='';if(active.expiresTimer)clearTimeout(active.expiresTimer);setText('validity',msg);setText('data-status',msg);setText('region-status','地域別データ未提供');
+  function clearData(msg){$('detail-pager').hidden=true;setText('detail-page','—');detailPage=0;clearScatter(msg);active.doc=null;active.scope=null;chosen='';if(active.expiresTimer)clearTimeout(active.expiresTimer);setText('validity',msg);setText('data-status',msg);
     for(const id of ['tile-matches','tile-sides','tile-players','tile-characters','tile-characters-sub','tile-ranks','detail-count','select-count','info-period','info-observed','info-expires','info-version','info-region','info-min','matchup-target'])setText(id,'—');
     for(const id of ['rank-unlisted','char-summary','char-strip','matchup-low','detail-body','detail-head','matrix-table'])$(id).replaceChildren();$('char-summary').hidden=true;
     for(const id of ['rank-list','usage-list','matchup-list'])statusEmpty(id,msg);if(!mobile)setText('rank-axis-note','');for(const id of ['rank-caption','usage-subtitle','matchup-subtitle'])setText(id,msg);
     for(const id of ['rank-toggle','rank-toggle-bottom'])$(id).hidden=true;showAll=false;
     buildConditions();setText('period-label','有効な公開集計なし');for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);clearCharacter();}
-  function refreshFreshness(){if(!active.doc)return;const d=active.doc,stale=Date.now()>=Date.parse(d.expires);const label=$('info-expires').previousElementSibling;if(label&&label.tagName==='DT')label.textContent=allowStalePublicAggregate?'更新遅延基準':'有効期限';const msg=(stale?'更新遅延・最終正常集計':'公開集計')+' / 観測 '+jpTime(d.observed)+' / '+(allowStalePublicAggregate?'更新遅延基準 ':'期限 ')+jpTime(d.expires);const status=stale?'更新遅延 / 最終正常集計':'公開集計 / 表示可能';if($('validity').textContent!==msg)setText('validity',msg);if($('data-status').textContent!==status)setText('data-status',status);}
-  function enforceExpiry(){if(!active.doc)return false;if(!allowStalePublicAggregate&&Date.now()>=Date.parse(active.doc.expires)){clearData('データ更新待ち（期限切れ）');return false;}refreshFreshness();return true;}
+  function refreshFreshness(){if(!active.doc)return;if(active.doc.periodMeta){periodFreshness();return;}periodLabels();const d=active.doc,now=Date.now(),day=dailyEndDay(d),due=dueDay(now),stale=now>=Date.parse(d.expires)||!!day&&day<due;const scheduleNote=day?' / 対象日 '+day+' / 更新確認基準 '+due+'（端末時計・JST 00:30）':' / 短時間集計・24時間日次未確認';const label=$('info-expires').previousElementSibling;if(label&&label.tagName==='DT')label.textContent=allowStalePublicAggregate?'更新遅延基準':'有効期限';const msg=(stale?'更新遅延・最終正常集計':'公開集計')+' / 観測 '+jpTime(d.observed)+' / '+(allowStalePublicAggregate?'更新遅延基準 ':'期限 ')+jpTime(d.expires)+scheduleNote;const status=stale?'更新遅延 / 最終正常集計':day?'公開集計 / 表示可能':'短時間集計 / 24時間日次未確認';if($('validity').textContent!==msg)setText('validity',msg);if($('data-status').textContent!==status)setText('data-status',status);}
+  function enforceExpiry(){if(!active.doc)return false;if(!active.doc.periodMeta&&!allowStalePublicAggregate&&Date.now()>=Date.parse(active.doc.expires)){clearData('データ更新待ち（期限切れ）');return false;}refreshFreshness();return true;}
   function show(id){const d=$(id);if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','');}}
 
   function tableHead(labels){const tr=elt('tr');for(const label of labels)tr.append(elt('th','',label));$('detail-head').replaceChildren(tr);}
@@ -430,7 +440,7 @@
       rows=roster().filter(id=>findName(id,q)&&(!j.get(id)?.u||!j.get(id)?.w||!a.has(id)));
       for(const id of rows){const tr=elt('tr');const td=elt('td');td.append(identity(id));tr.append(td,elt('td','',j.get(id)?.u&&j.get(id)?.w?'掲載あり':'— / データなし'),elt('td','',a.has(id)?'掲載あり':'— / データなし'));fragment.append(tr);}
     }else{
-      const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率','母数']:['段位','割合','人数']);
+      const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率','母数']:['段位','割合',punit()==='人日'?'人日':'人数']);
       rows=sorted(detailType).filter(r=>Array.isArray(r.id)?(chosen&&(q===chosen||q===charName(chosen))?r.id[0]===chosen:r.id.some(id=>findName(id,q))):findName(r.id,q));
       range=isMatch?pageBounds(rows.length,detailPage):null;if(range)detailPage=range.current;
       for(const r of range?rows.slice(range.start,range.end):rows){
@@ -495,7 +505,150 @@
   const clockFmt=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   function clockParts(now){const g=Object.fromEntries(clockFmt.formatToParts(now).map(p=>[p.type,p.value]));const offset=-now.getTimezoneOffset(),abs=Math.abs(offset);const zone=clockFmt.resolvedOptions().timeZone==='Asia/Tokyo'?'JST':'UTC'+(offset<0?'-':'+')+Math.floor(abs/60)+(abs%60?':'+String(abs%60).padStart(2,'0'):'');return {date:mobile?`${g.month}/${g.day}（${g.weekday}）`:`${g.year}年${g.month}月${g.day}日 ${g.weekday}曜日`,time:`${g.hour}:${g.minute}:${g.second}`,zone};}
   function clock(){const c=clockParts(new Date()),[h,m,s]=c.time.split(':');setText('a-clock-date',c.date);setText('a-clock-h',h);setText('a-clock-m',m);setText('a-clock-s',(mobile?':':'')+s);if(!mobile)setText('a-clock-zone',c.zone);$('tclk').title='端末時計（外部時刻同期なし）';}
-  let clockTimer;function clockLoop(){clearTimeout(clockTimer);if(document.hidden)return;clock();clockTimer=setTimeout(clockLoop,1000-Date.now()%1000+8);}
+  let clockTimer,freshMinute=-1;function clockLoop(){clearTimeout(clockTimer);if(document.hidden)return;clock();const minute=Math.floor(Date.now()/60000);if(active.doc&&minute!==freshMinute){freshMinute=minute;enforceExpiry();}clockTimer=setTimeout(clockLoop,1000-Date.now()%1000+8);}
   clockLoop();document.addEventListener('visibilitychange',clockLoop);window.addEventListener('pageshow',clockLoop);window.addEventListener('pagehide',()=>clearTimeout(clockTimer));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforceExpiry();});window.addEventListener('pageshow',()=>enforceExpiry());load();
+  // Period03: read-only period archive UI. Default daily path remains unchanged.
+  const PERIOD_DAYS=Object.freeze({day:1,week:7,month:30,year:365});
+  const PERIOD_LABEL=Object.freeze({day:'日',week:'週',month:'月',year:'年'});
+  const PERIOD_CAP=2*1024*1024, INDEX_CAP=512*1024, PERIOD_ROOT='./wavu/periods/';
+  const pstate={latest:null,index:null,controller:null,seq:0,shown:'day',anchor:'',generation:'',busy:false};
+  const pcheck=(ok)=>{if(!ok)throw Error('PERIOD_FORMAT');};
+  const pkeys=(v,ks)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===ks.slice().sort().join(',');
+  const pint=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
+  const phash=h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h);
+  const pdate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+  const pshift=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
+  const ptime=d=>d+'T13:20:00Z';
+  // Unknown labels are the exact bounded numeric fallbacks already allowed by the fixed publisher.
+  // No guessed identity, no ID alias merge, no invented image. Unknown names outside the contract fail closed.
+  const periodCharId=(id,known)=>typeof id==='string'&&validName(id)&&(known.has(id)||Object.prototype.hasOwnProperty.call(jp,id)||(/^未確認キャラID (0|[1-9][0-9]{0,9})$/.test(id)&&Number(id.slice('未確認キャラID '.length))<4294967296));
+  const periodRankId=(id,known)=>typeof id==='string'&&validName(id)&&(known.has(id)||/^段位ID (?:[0-9]|[1-9][0-9])$/.test(id));
+  const punit=()=>active.doc?.periodMeta?.kind!=='day'&&active.doc?.periodMeta?'人日':'人';
+  const pshortRank=()=>punit()==='人日'?'日別最終段位の延べ観測':'期間内の最終段位';
+  function periodIndex(v){
+    pcheck(pkeys(v,['schema','latest','entries'])&&v.schema==='project-t-period-index/1'&&pdate(v.latest)&&v.entries&&typeof v.entries==='object'&&!Array.isArray(v.entries));
+    const dates=Object.keys(v.entries);pcheck(dates.length>=1&&dates.length<=3660&&dates.every(d=>pdate(d)&&phash(v.entries[d]))&&dates.sort().at(-1)===v.latest);return v;
+  }
+  function periodManifest(v,anchor){
+    pcheck(pkeys(v,['schema','as_of','files'])&&v.schema==='project-t-period-generation/1'&&v.as_of===anchor&&pkeys(v.files,Object.keys(PERIOD_DAYS).map(k=>k+'.json')));
+    for(const x of Object.values(v.files))pcheck(pkeys(x,['sha256','bytes'])&&phash(x.sha256)&&pint(x.bytes,1,PERIOD_CAP));return v;
+  }
+  function periodAdapt(v,kind,anchor,chars,ranks){
+    const days=PERIOD_DAYS[kind];pcheck(days&&pdate(anchor)&&pkeys(v,['schema','period','requested_days','first_day_jst','last_day_jst','day_boundary_jst','available_days','missing_days','coverage_complete','match_count','note','scopes']));
+    const first=pshift(anchor,1-days),calendar=Array.from({length:days},(_,i)=>pshift(first,i));
+    pcheck(v.schema==='project-t-period-preview/1'&&v.period===kind&&v.requested_days===days&&v.first_day_jst===first&&v.last_day_jst===anchor&&v.day_boundary_jst==='22:20'&&pint(v.available_days,0,days)&&Array.isArray(v.missing_days)&&v.missing_days.length===days-v.available_days&&v.coverage_complete===(days===v.available_days)&&pint(v.match_count,0,days*1000000)&&typeof v.note==='string'&&v.note.length<=500&&Array.isArray(v.scopes)&&v.scopes.length<=8);
+    const missing=new Set(v.missing_days),present=new Set(calendar.filter(d=>!missing.has(d)));pcheck(missing.size===v.missing_days.length&&[...missing].every(d=>calendar.includes(d))&&present.size===v.available_days);
+    const allDays=new Set(),patches=new Set();let sideTotal=0;const scopes=[];
+    for(const e of v.scopes){
+      pcheck(pkeys(e,['patch','days','metrics'])&&/^game_version [1-9][0-9]{0,5}$/.test(e.patch)&&!patches.has(e.patch)&&Array.isArray(e.days)&&e.days.length>0&&new Set(e.days).size===e.days.length&&e.days.every(d=>present.has(d))&&pkeys(e.metrics,['rank','usage','win','matchup']));
+      patches.add(e.patch);e.days.forEach(d=>allDays.add(d));const m=e.metrics,n=m.usage.sample_count;
+      pcheck(pint(n,2,e.days.length*2000000)&&n%2===0&&m.win.sample_count===n&&m.matchup.sample_count===n&&pint(m.rank.sample_count,1,n));sideTotal+=n;
+      const metrics={},seen={};for(const k of ['rank','usage','win','matchup']){
+        const x=m[k],dist=k==='rank'||k==='usage',pair=k==='matchup',countKey=dist?'count':'denominator';
+        pcheck(pkeys(x,['sample_count','published_row_count_total','rows','unit'])&&pint(x.sample_count,1,n)&&x.unit===(k==='rank'?'daily_player_observations':'match_sides')&&Array.isArray(x.rows)&&x.rows.length>=1&&x.rows.length<=(pair?4096:100));
+        const rows=[],map=new Map();let sum=0;
+        for(const r of x.rows){
+          pcheck(pkeys(r,dist?['id','days_with_published_row','patch_days','count','share_lower_bound']:['id','days_with_published_row','patch_days','denominator','wins','losses','win_rate']));
+          pcheck(pair?Array.isArray(r.id)&&r.id.length===2&&r.id.every(id=>periodCharId(id,chars)):(k==='rank'?periodRankId(r.id,ranks):periodCharId(r.id,chars)));
+          const sig=JSON.stringify(r.id),c=r[countKey];pcheck(!map.has(sig)&&r.patch_days===e.days.length&&pint(r.days_with_published_row,1,e.days.length)&&pint(c,30,x.sample_count));sum+=c;
+          let row;if(dist){pcheck(Number.isFinite(r.share_lower_bound)&&Math.abs(r.share_lower_bound-c/x.sample_count)<=1e-8);row={id:r.id,count:c,share:r.share_lower_bound};}
+          else{pcheck(pint(r.wins,0,c)&&pint(r.losses,0,c)&&r.wins+r.losses===c&&Number.isFinite(r.win_rate)&&Math.abs(r.win_rate-r.wins/c)<=1e-8);row={id:r.id,denominator:c,win_rate:r.win_rate};}
+          map.set(sig,row);rows.push(row);
+        }
+        pcheck(sum===x.published_row_count_total&&sum<=x.sample_count);seen[k]=map;metrics[k]={status:'AVAILABLE_AGGREGATE',sample_count:x.sample_count,rows};
+      }
+      pcheck(seen.usage.size===seen.win.size);for(const [id,r] of seen.win)pcheck(seen.usage.get(id)?.count===r.denominator);
+      for(const r of seen.matchup.values()){const [a,b]=r.id,other=seen.matchup.get(JSON.stringify([b,a]));pcheck(other&&other.denominator===r.denominator&&Math.abs(other.win_rate+r.win_rate-1)<=1e-8&&r.denominator<=seen.usage.get(JSON.stringify(a))?.count&&r.denominator<=seen.usage.get(JSON.stringify(b))?.count);}
+      scopes.push({scope:{patch:e.patch,region:'地域情報なし（全件）',rank_scope:'全段位（期間内試合）',period_start:ptime(pshift(first,-1)),period_end:ptime(anchor)},metrics,periodDays:e.days.slice().sort()});
+    }
+    pcheck(allDays.size===present.size&&sideTotal===v.match_count*2&&(v.available_days===0)===(scopes.length===0));
+    return {minimum_count:30,match_count:v.match_count,source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',observed:null,expires:null,history:[],scope_note:`収録 ${v.available_days}/${days}日。日別掲載行のみ合算。使用率・段位割合は掲載分の下限値。勝率は掲載分の勝敗母数で加重。欠損・未掲載は0ではありません。`,periodMeta:{kind,anchor,first,days,available:v.available_days,missing:[...missing].sort()},scopes};
+  }
+  async function periodRead(path,limit,signal,expected){
+    const res=await fetch(PERIOD_ROOT+path,{mode:'same-origin',credentials:'omit',cache:expected?'default':'no-store',redirect:'error',signal});pcheck(res.ok&&Number(res.headers.get('content-length')||0)<=limit&&res.body);
+    const reader=res.body.getReader();let n=0,parts=[];try{while(true){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit)throw Error('PERIOD_CAP');parts.push(value);}}catch(e){try{await reader.cancel();}catch(_){}throw e;}
+    const bytes=new Uint8Array(n);let pos=0;for(const part of parts){bytes.set(part,pos);pos+=part.length;}
+    if(expected){pcheck(!expected.bytes||expected.bytes===n);pcheck(globalThis.crypto?.subtle);const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');pcheck(h===expected.sha256);}
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  }
+  function periodLabels(){const label=$('tile-players').previousElementSibling,sub=$('tile-players').nextElementSibling;if(label)label.textContent=punit()==='人日'?'延べ日別観測人数':'観測プレイヤー数';if(sub)sub.textContent=punit()==='人日'?'期間ユニーク人数ではない':'最終段位ベース';}
+  // Freshness is not coverage. Use the local clock only; no network polling or fabricated failures.
+  function dueDay(now){return new Date(now+30600000-86400000).toISOString().slice(0,10);}
+  function freshnessState(now,anchor,indexLatest,dailyDay,available,days){
+    const due=dueDay(now),reference=[due,dailyDay||''].sort().at(-1);
+    const historical=!!indexLatest&&anchor<indexLatest;
+    const latestBehind=!!indexLatest&&indexLatest<reference;
+    const missing=days-available;
+    return {due,reference,historical,latestBehind,missing,selectedBehind:anchor<reference,
+      dailyAhead:!!dailyDay&&!!indexLatest&&dailyDay>indexLatest,indexAhead:!!dailyDay&&!!indexLatest&&indexLatest>dailyDay};
+  }
+  function dailyEndDay(d){return d?.requests===124&&d.scopes?.length?new Date(Date.parse(d.scopes[0].scope.period_end)+32400000).toISOString().slice(0,10):null;}
+  function periodFreshness(){const m=active.doc.periodMeta,f=freshnessState(Date.now(),m.anchor,pstate.index?.latest,dailyEndDay(pstate.latest),m.available,m.days);
+    const coverage=f.missing?'一部収録':'収録完了';const selected=f.historical?'過去日を表示中':f.selectedBehind?'更新遅延の可能性':'保存済み集計';
+    const gap=f.latestBehind?' / 保存日一覧が基準より古い':f.indexAhead?' / 日次と期間の更新日が不一致':'';
+    const note=` / 表示対象 ${m.anchor} / 更新確認基準 ${f.due}（端末時計・JST 00:30）${pstate.index?' / 取得済み保存日一覧の末尾 '+pstate.index.latest:' / 保存日一覧未確認'}${dailyEndDay(pstate.latest)?' / 取得済み日次 '+dailyEndDay(pstate.latest):' / 24時間日次未確認'}${gap}`;
+    setText('info-observed','期間別集計・元観測日時未収録');setText('info-expires','表示期限なし（更新状態は別判定）');const label=$('info-expires').previousElementSibling;if(label)label.textContent='表示期限';setText('data-status',`期間別集計 / ${coverage} / ${selected}${gap}`);setText('validity',`${PERIOD_LABEL[m.kind]} / 収録 ${m.available}/${m.days}日・選択バージョン ${active.scope.periodDays.length}日${note}。${active.doc.scope_note}`);periodLabels();}
+  function periodStatus(msg){setText('period-message',msg);}
+  function periodControls(){for(const b of $('period-tabs').querySelectorAll('button')){b.disabled=pstate.busy;b.setAttribute('aria-pressed',String(b.dataset.period===pstate.shown));}const date=$('period-date');date.disabled=pstate.busy||!pstate.index||date.options.length<2;$('period-latest').disabled=pstate.busy;$('period-refresh').disabled=pstate.busy;}
+  function periodDates(index){const s=$('period-date');s.replaceChildren();for(const d of Object.keys(index.entries).sort().reverse()){const o=elt('option','',d);o.value=d;s.append(o);}s.value=index.entries[pstate.anchor]?pstate.anchor:index.latest;s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';}
+  function periodCommit(doc,kind,anchor,gen){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
+  async function periodSelect(kind,anchor=null,reload=false){
+    if(pstate.busy)return;const seq=++pstate.seq,controller=new AbortController();pstate.controller=controller;pstate.busy=true;periodControls();periodStatus('期間別集計を確認中…（現在の表示を維持）');const timer=setTimeout(()=>controller.abort(),15000);
+    try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const gen=idx.entries[anchor];
+      if(pstate.generation===gen&&pstate.shown===kind){periodStatus('選択期間を表示中');return;}
+      const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen}),anchor),name=kind+'.json';
+      const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
+      const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0);
+      periodCommit(doc,kind,anchor,gen);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
+    }catch(_){if(seq===pstate.seq){periodStatus('期間別データ未提供・取得または検証失敗。'+(active.doc?'表示中の確認済み集計を維持しています。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)$('period-date').value=pstate.index.entries[pstate.anchor]?pstate.anchor:pstate.index.latest;}}
+    finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;periodControls();}}
+  }
+  function periodLatest(){if(pstate.busy)return;if(!pstate.latest){periodStatus('最新日次集計が未取得です。ページを再読み込みしてください。');return;}periodCommit(pstate.latest,'day','', '');$('period-missing-box').hidden=true;if(pstate.index)$('period-date').value=pstate.index.latest;periodStatus('取得済みの日次集計を表示中。');periodControls();}
+  function periodInit(){const panel=elt('section','chart-card rn-card');panel.setAttribute('aria-label','期間別集計');const header=elt('header');header.append(elt('h2','','集計期間切替'));const content=elt('div','card-content'),tabs=elt('nav','scope-tabs');tabs.id='period-tabs';tabs.setAttribute('aria-label','期間切替');for(const k of Object.keys(PERIOD_DAYS)){const b=elt('button','',PERIOD_LABEL[k]);b.type='button';b.dataset.period=k;b.addEventListener('click',()=>periodSelect(k,$('period-date').value||null));tabs.append(b);}
+    const conditions=elt('div','rn-conds'),l=elt('label','cond');l.append(elt('span','','集計終了日（22:20 JST）'));const date=elt('select');date.id='period-date';date.append(elt('option','','保存日を取得後に選択'));date.firstChild.value='';date.hidden=true;const fixedDate=elt('strong','','保存日一覧は未取得');fixedDate.id='period-date-fixed';date.addEventListener('change',()=>periodSelect(pstate.shown,date.value));l.append(date,fixedDate);conditions.append(l);for(const [id,label,fn] of [['period-latest','取得済み日次に戻る',periodLatest],['period-refresh','保存日一覧・期間集計を取得',()=>periodSelect(pstate.shown,null,true)]]){const b=elt('button','',label);b.id=id;b.type='button';b.addEventListener('click',fn);conditions.append(b);}
+    const msg=elt('p','rn-note','最新日次集計を確認中');msg.id='period-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);content.append(tabs,conditions,msg,details);panel.append(header,content);$('global-panel').prepend(panel);pstate.busy=true;periodControls();}
+  function periodDailyReady(){pstate.latest=active.doc;pstate.busy=false;periodControls();periodStatus(active.doc?'取得済みの日次集計を表示中。期間切替で保存済み集計を読み込みます。':'最新日次集計未提供。保存済み期間は選択時に確認します。');}
+
+  // Period04 optional sidecar, never fetched during initial daily load.
+  const tstate={seq:0,controller:null,data:null};
+  // Period05 compact public JSON -> existing strict Period03 adapter. No requests here.
+  function periodExpand05(v){
+    if(v?.schema!=='project-t-period-compact/1')return v;
+    pcheck(pkeys(v,['schema','period','requested_days','first_day_jst','last_day_jst','day_boundary_jst','available_days','missing_days','coverage_complete','match_count','note','scopes'])&&Array.isArray(v.scopes)&&v.scopes.length<=8);
+    const scopes=v.scopes.map(e=>{
+      pcheck(pkeys(e,['patch','days','metrics'])&&Array.isArray(e.days)&&e.days.length>=1&&e.days.length<=365&&pkeys(e.metrics,['rank','usage','win','matchup']));
+      const metrics={};for(const k of ['rank','usage','win','matchup']){
+        const m=e.metrics[k],dist=k==='rank'||k==='usage';pcheck(pkeys(m,['sample_count','rows'])&&pint(m.sample_count,1,730000000)&&Array.isArray(m.rows)&&m.rows.length>=1&&m.rows.length<=(k==='matchup'?4096:100));
+        let sum=0;const rows=m.rows.map(x=>{pcheck(Array.isArray(x)&&x.length===(dist?3:4)&&pint(x[1],1,e.days.length)&&pint(x[2],30,m.sample_count));sum+=x[2];const r={id:x[0],days_with_published_row:x[1],patch_days:e.days.length};if(dist)return {...r,count:x[2],share_lower_bound:x[2]/m.sample_count};pcheck(pint(x[3],0,x[2]));return {...r,denominator:x[2],wins:x[3],losses:x[2]-x[3],win_rate:x[3]/x[2]};});
+        pcheck(sum<=m.sample_count);metrics[k]={sample_count:m.sample_count,published_row_count_total:sum,rows,unit:k==='rank'?'daily_player_observations':'match_sides'};
+      }return {patch:e.patch,days:e.days,metrics};
+    });return {...v,schema:'project-t-period-preview/1',scopes};
+  }
+  function trendPointer05(v,gen,anchor){pcheck(pkeys(v,['schema','base_generation','as_of','manifest_sha256'])&&v.schema==='project-t-period-trend-index/1'&&v.base_generation===gen&&v.as_of===anchor&&phash(v.manifest_sha256));return v.manifest_sha256;}
+
+  function trendManifest(m,gen,anchor){pcheck(pkeys(m,['schema','base_generation','as_of','files'])&&m.schema==='project-t-period-trend-manifest/1'&&m.base_generation===gen&&m.as_of===anchor&&pkeys(m.files,Object.keys(PERIOD_DAYS).map(k=>k+'.json')));for(const v of Object.values(m.files))pcheck(pkeys(v,['sha256','bytes'])&&phash(v.sha256)&&pint(v.bytes,1,PERIOD_CAP));return m;}
+  function trendValidate(v,gen,kind,anchor,doc,chars){
+    const n=PERIOD_DAYS[kind];pcheck(pkeys(v,['schema','base_generation','period','as_of','current','previous','points'])&&v.schema==='project-t-period-trend/1'&&v.base_generation===gen&&v.period===kind&&v.as_of===anchor&&n&&pdate(anchor));
+    function check(x,first,last){const span=(Date.parse(last)-Date.parse(first))/86400000+1;pcheck(pkeys(x,['first','last','days','patches'])&&x.first===first&&x.last===last&&pint(x.days,0,span)&&x.patches&&typeof x.patches==='object'&&!Array.isArray(x.patches)&&Object.keys(x.patches).length<=8);let side=0,dayMax=0;for(const [p,g] of Object.entries(x.patches)){pcheck(/^game_version [1-9][0-9]{0,5}$/.test(p)&&pkeys(g,['days','sides','rows'])&&pint(g.days,1,x.days)&&pint(g.sides,2,g.days*2000000)&&g.sides%2===0&&Array.isArray(g.rows)&&g.rows.length<=100);let seen=new Set(),count=0;for(const r of g.rows){pcheck(Array.isArray(r)&&r.length===4&&periodCharId(r[0],chars)&&!seen.has(r[0])&&pint(r[1],30,g.sides)&&pint(r[2],0,r[1])&&pint(r[3],1,g.days));seen.add(r[0]);count+=r[1];}pcheck(count<=g.sides);side+=g.sides;dayMax=Math.max(dayMax,g.days);}pcheck(side<=x.days*2000000&&(x.days===0)===(side===0)&&dayMax<=x.days);return x;}
+    const first=pshift(anchor,1-n),cur=check(v.current,first,anchor);check(v.previous,pshift(first,-n),pshift(first,-1));pcheck(cur.days===doc.periodMeta.available&&Object.keys(cur.patches).length===doc.scopes.length);let sides=0;
+    for(const s of doc.scopes){const g=cur.patches[s.scope.patch],m=s.metrics;pcheck(g&&g.days===s.periodDays.length&&g.sides===m.usage.sample_count&&g.rows.length===m.usage.rows.length);const u=new Map(m.usage.rows.map(r=>[r.id,r])),w=new Map(m.win.rows.map(r=>[r.id,r]));for(const [id,c,win] of g.rows)pcheck(u.get(id)?.count===c&&w.get(id)?.denominator===c&&Math.abs(w.get(id).win_rate-win/c)<1e-8);sides+=g.sides;}pcheck(sides===doc.match_count*2);
+    const step=kind==='year'?7:1,expected=[];let end=anchor;while(end>=first){const size=Math.min(step,(Date.parse(end)-Date.parse(first))/86400000+1);expected.push([pshift(end,1-size),end]);end=pshift(end,-size);}expected.reverse();pcheck(Array.isArray(v.points)&&v.points.length===expected.length);
+    let days=0;const sums=new Map();v.points.forEach((x,i)=>{check(x,...expected[i]);days+=x.days;for(const [p,g] of Object.entries(x.patches)){if(!sums.has(p))sums.set(p,{days:0,sides:0,rows:new Map()});const a=sums.get(p);a.days+=g.days;a.sides+=g.sides;for(const [id,c,w,d] of g.rows){const z=a.rows.get(id)||[0,0,0];z[0]+=c;z[1]+=w;z[2]+=d;a.rows.set(id,z);}}});pcheck(days===cur.days&&sums.size===Object.keys(cur.patches).length);for(const [p,g] of Object.entries(cur.patches)){const a=sums.get(p);pcheck(a&&a.days===g.days&&a.sides===g.sides&&a.rows.size===g.rows.length);for(const [id,c,w,d] of g.rows)pcheck(JSON.stringify(a.rows.get(id))===JSON.stringify([c,w,d]));}return v;
+  }
+  function trendValues(g,id){if(!g)return null;const row=g.rows.find(r=>r[0]===id);if(!row)return null;const [,c,w,d]=row;return {usage:c/g.sides,win:w/c,ur:1+g.rows.filter(r=>r[1]>c).length,wr:1+g.rows.filter(r=>r[2]*c>w*r[1]).length,days:d,count:c};}
+  function trendCompare(v,patch,id){const n=PERIOD_DAYS[v.period],a=v.current.patches[patch],b=v.previous.patches[patch],x=trendValues(a,id),y=trendValues(b,id);const complete=v.current.days===n&&v.previous.days===n&&a?.days===n&&b?.days===n;return {complete:!!complete,matchDelta:complete?(a.sides-b.sides)/2:null,values:complete&&x?.days===n&&y?.days===n?{usage:x.usage-y.usage,win:x.win-y.win,ur:y.ur-x.ur,wr:y.wr-x.wr}:null};}
+  function trendReset(){tstate.seq++;tstate.controller?.abort();tstate.data=null;const box=$('period-trend-body');if(box)box.replaceChildren();const status=$('period-trend-status');if(status)status.textContent='推移を表示する場合のみ読み込みます。';const button=$('period-trend-load');if(button)button.disabled=false;}
+  function trendIds(v,known){const ids=new Set(known);for(const x of [v.current,v.previous,...v.points])for(const g of Object.values(x.patches))for(const row of g.rows)ids.add(row[0]);return [...ids].sort((a,b)=>a.localeCompare(b,'en'));}
+  function trendChoices(v){const sel=$('period-trend-char'),old=sel.value;sel.replaceChildren();for(const id of trendIds(v,Object.keys(window.PT_STAT_EYES||{}))){const opt=elt('option','',charName(id));opt.value=id;sel.append(opt);}if([...sel.options].some(o=>o.value===old))sel.value=old;}
+  function trendRender(){const v=tstate.data;if(!v)return;const patch=active.scope.scope.patch,id=$('period-trend-char').value,box=$('period-trend-body');box.replaceChildren();const c=trendCompare(v,patch,id),n=PERIOD_DAYS[v.period];const delta=x=>x===null?'—':(x>=0?'+':'')+fmt(x);const pp=x=>x===null?'—':(x>=0?'+':'')+(x*100).toFixed(2)+' pt';
+    box.append(elt('p','rn-note',`同一バージョン ${patch} / 前期間 ${v.previous.first} ～ ${v.previous.last} / 収録 ${v.previous.days}/${n}日（該当バージョン ${v.previous.patches[patch]?.days||0}日）`));const comparison=elt('div','rn-conds');for(const [k,val] of [['対戦数 前期間比',delta(c.matchDelta)],['使用率差',pp(c.values?.usage??null)],['勝率差',pp(c.values?.win??null)],['使用順位変動',delta(c.values?.ur??null)],['勝率順位変動',delta(c.values?.wr??null)]]){const item=elt('div','cond info');item.append(elt('small','',k),elt('strong','',val));comparison.append(item);}box.append(comparison);if(!c.values)box.append(elt('p','rn-note','比較可能な同一バージョン・全日収録・対象キャラの掲載行が不足しています。欠損は0にしません。'));
+    const points=v.points.map(p=>{const g=p.patches[patch],x=trendValues(g,id);return {label:p.last,range:p.first===p.last?p.last:p.first+' ～ '+p.last,days:g?.days??0,matches:g?g.sides/2:null,usage:x?.usage??null,win:x?.win??null,ur:x?.ur??null,wr:x?.wr??null};});
+    // No interpolated lines across nulls; only observed points. SVG uses existing chart classes.
+    for(const [key,label,format] of [['matches','対戦数推移',fmt],['usage','使用率推移',pct],['win','勝率推移',pct],['ur','使用順位推移',fmt],['wr','勝率順位推移',fmt]]){const vals=points.map(p=>p[key]).filter(x=>x!==null),section=elt('section','chart-card rn-card');section.append(elt('h3','',label));if(!vals.length){section.append(elt('p','rn-note','未収録'));box.append(section);continue;}const svg=scatterElement('svg',{viewBox:'0 0 640 150',role:'img','aria-label':label+'（欠損は線を接続しない）',width:'100%'});const max=Math.max(...vals),min=Math.min(...vals),rank=key==='ur'||key==='wr',x=i=>45+(points.length===1?275:550*i/(points.length-1)),y=z=>min===max?70:rank?20+100*(z-min)/(max-min):120-100*(z-min)/(max-min);let last=null;points.forEach((p,i)=>{const z=p[key];if(z===null){last=null;return;}const cur=[x(i),y(z)];if(last)svg.append(scatterElement('line',{x1:last[0],y1:last[1],x2:cur[0],y2:cur[1],stroke:'currentColor','stroke-width':2}));const dot=scatterElement('circle',{cx:cur[0],cy:cur[1],r:4,fill:'currentColor'});dot.append(scatterElement('title',{},p.range+' '+format(z)+' / 収録 '+p.days+'日'));svg.append(dot);last=cur;});svg.append(scatterElement('text',{x:45,y:143,fill:'currentColor','font-size':10},points[0].label),scatterElement('text',{x:595,y:143,fill:'currentColor','font-size':10,'text-anchor':'end'},points.at(-1).label));section.append(svg,elt('p','rn-note','観測値範囲 '+format(min)+' ～ '+format(max)+(rank?'（小さい順位が上）':'')));box.append(section);}
+    const list=elt('div','ac-trend-table');for(const p of points){const line=elt('div','ac-trend-row');line.append(elt('strong','',p.range),elt('small','','収録 '+p.days+'日'),...[[ '対戦数',p.matches===null?'—':fmt(p.matches)],['使用率',p.usage===null?'—':pct(p.usage)],['勝率',p.win===null?'—':pct(p.win)],['使用順位',p.ur===null?'—':p.ur+'位'],['勝率順位',p.wr===null?'—':p.wr+'位']].map(([k,val])=>acMetric(k,val)));list.append(line);}box.append(elt('p','rn-note','使用率は掲載行の合算値（下限）、勝率は掲載勝敗母数による加重値。順位は各区間の掲載キャラ内。同率は同順位。年は7日区間、日・週・月は日別。日内の時間別データは未収録。'),list);
+  }
+  async function trendLoad(){if(pstate.busy||!active.doc?.periodMeta||!phash(pstate.generation)){setText('period-trend-status','保存済みの日・週・月・年を選択してから表示してください。');return;}trendReset();const seq=tstate.seq,gen=pstate.generation,kind=pstate.shown,anchor=pstate.anchor,doc=active.doc,controller=new AbortController();tstate.controller=controller;$('period-trend-load').disabled=true;setText('period-trend-status','推移データ確認中');const timer=setTimeout(()=>controller.abort(),15000);try{const root='trends/'+gen+'/',pointer=trendPointer05(await periodRead(root+'index.json',16384,controller.signal),gen,anchor),base=root+pointer+'/',m=trendManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:pointer}),gen,anchor),file=kind+'.json';const v=trendValidate(await periodRead(base+file,PERIOD_CAP,controller.signal,m.files[file]),gen,kind,anchor,doc,new Set(Object.keys(window.PT_STAT_EYES||{})));if(seq!==tstate.seq||controller.signal.aborted||doc!==active.doc)return;trendChoices(v);tstate.data=v;setText('period-trend-status','取得済み実集計のみ表示');trendRender();}catch(_){if(seq===tstate.seq)setText('period-trend-status','推移データ未提供・取得または検証失敗。基本統計は維持します。');}finally{clearTimeout(timer);if(seq===tstate.seq)$('period-trend-load').disabled=false;}}
+  function trendInit(){const host=elt('section','chart-card rn-card');host.setAttribute('aria-label','期間推移・前期間比較');const header=elt('header');header.append(elt('h2','','推移・前期間比較'));const content=elt('div','card-content'),controls=elt('div','rn-conds'),label=elt('label','cond');label.append(elt('span','','キャラクター'));const sel=elt('select');sel.id='period-trend-char';for(const id of Object.keys(window.PT_STAT_EYES||{})){const opt=elt('option','',charName(id));opt.value=id;sel.append(opt);}sel.value=Object.keys(window.PT_STAT_EYES||{}).includes('BRYAN')?'BRYAN':sel.value;sel.addEventListener('change',trendRender);label.append(sel);const button=elt('button','','推移・前期間比較を表示');button.id='period-trend-load';button.type='button';button.addEventListener('click',trendLoad);controls.append(label,button);const status=elt('p','rn-note','推移を表示する場合のみ読み込みます。');status.id='period-trend-status';status.setAttribute('role','status');const body=elt('div');body.id='period-trend-body';content.append(controls,status,body);host.append(header,content);$('card-info').before(host);}
+
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforceExpiry();});window.addEventListener('pageshow',()=>enforceExpiry());periodInit();trendInit();load().then(periodDailyReady);
 })();

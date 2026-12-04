@@ -603,3 +603,20 @@ html[data-pt-variant=pc] .a-brand img{width:33px;height:33px;border-radius:3px;b
   @media (hover:hover) {html:is([data-pt-variant="pc"],[data-pt-variant="m"]):is([data-theme="gold"],:not([data-theme])) body #ac-character-dialog .ac-nav :is(button.ac-btn[aria-label="前のキャラクター"],button.ac-btn[aria-label="次のキャラクター"]):not(:disabled,[aria-disabled="true"],[hidden]):hover {filter:brightness(1.12);}}
   html:is([data-pt-variant="pc"],[data-pt-variant="m"]):is([data-theme="gold"],:not([data-theme])) body #ac-character-dialog .ac-nav :is(button.ac-btn[aria-label="前のキャラクター"],button.ac-btn[aria-label="次のキャラクター"]):not(:disabled,[aria-disabled="true"],[hidden]):active {filter:brightness(.88);}
 }
+
+
+/* LEGION uses the same card and form controls as GLOBAL. */
+html .rn #region-box{display:flex;flex-direction:column;gap:8px}
+html .rn #region-box[hidden],html .rn #region-box [hidden],html .rn #scatter-select[hidden]{display:none}
+html .rn #region-box .rn-tools{flex-wrap:wrap}
+html .rn #region-box .lg-close-tools{justify-content:flex-end;margin:0 0 6px}
+html .rn #region-box .lg-close-tools button{min-width:44px;height:44px}
+html .rn #region-box .rn-rk button{min-height:36px;color:inherit}
+html .rn #region-box .rn-rk button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:740px){
+ html .rn #region-box{gap:6px}
+ html[data-pt-variant=m] #region-box .rn-rk button{min-height:44px}
+}
+
+/* Keep the two matchup groups in the same vertical reading order. */
+html .rn #card-matchup .rn-two{grid-template-columns:minmax(0,1fr)}
