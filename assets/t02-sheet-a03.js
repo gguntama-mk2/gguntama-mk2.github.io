@@ -255,7 +255,7 @@ function renderMoves(){
  const vis=items.slice(0,shownN),made=[];
  for(const m of vis){const r=cardFor(m);list.append(r.card);made.push([m,r.nm]);}
  if(items.length>vis.length){const more=btn('さらに表示（残り '+(items.length-vis.length)+' 技）',()=>{shownN+=PAGE;renderMoves();},'more');more.id='t02More';list.append(more);}
- fitAll();linkCards(made);ui01RestoreFocus(list,previous);}
+ fitAll();if(window.PTMoveMedia&&curChar)list.querySelectorAll('.move-card[data-i]').forEach(card=>window.PTMoveMedia.spCard(card,curChar));linkCards(made);ui01RestoreFocus(list,previous);}
 function cmdRows(n){const rg=document.createRange(),tops=new Set();for(const ch of n.childNodes){rg.selectNode(ch);for(const r of rg.getClientRects())if(r.width>0&&r.height>0)tops.add(Math.round(r.top/10));}return tops.size;}
 function cmdOver(n,box){const rg=document.createRange();let mx=0;for(const ch of n.childNodes){rg.selectNode(ch);for(const r of rg.getClientRects())mx=Math.max(mx,r.right);}return mx>box.right+1;}
 function fitCmd(card){const n=card.querySelector('.cmdtxt');if(!n||n.hidden)return;n.style.removeProperty('--t02cs');const box=card.querySelector('.nm').getBoundingClientRect();if(!box.width)return;
