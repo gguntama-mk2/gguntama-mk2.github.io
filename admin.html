@@ -578,6 +578,11 @@
   #secIcons .pt-mi-editor,#secCombo .pt-cv-editor,.pt-cm-crop,.pt-cloud-section:not([open]),.pt-cloud-metric,.pt-cloud-compare-item,.pt-pb-status > div:not([data-state]),#secNet .pn-row:not([data-invalid="true"]),#secNet .pn-history-compare,#secNet .pn-transfer {
     background-image:var(--pt-adm-metal);border-color:#92959b;
   }
+
+  /* UI_FinalImplement03: ordinary community order rows only; keep drag/hidden/selection. */
+  #app .pt-cm-orow:not(.is-hidden,.dragging,.drop-before,.drop-after,[hidden],[style],[aria-selected="true"],[aria-disabled="true"],:hover,:active,:focus-within) {
+    background-image:var(--pt-adm-metal);border-color:#92959b;
+  }
   .banner {background-image:linear-gradient(160deg,#303236,#141619 70%,#1b1d21);box-shadow:inset 0 1px 0 #ffffff25;}
   .banner.warn {border-color:var(--warn);}
   .banner.err {border-color:var(--ng);}
@@ -607,7 +612,7 @@
   <div class="who" id="who"></div>
 </header>
 <main id="app"><div class="center card">確認しています…</div></main>
-<link rel="stylesheet" href="net-current.css?v=current-net04">
+<link rel="stylesheet" href="net-current.css?v=fi05">
 <script src="net-ptcore.js?v=net-slotdelete01" defer></script>
 <script src="net-http-store.js?v=current-net03" defer></script>
 <script src="net-admin-punish.js?v=net-slotdelete01" defer></script>

@@ -19,6 +19,18 @@
   :is(button,input,select):focus-visible{outline:2px solid #d4d6da;outline-offset:2px}
   @media(pointer:coarse){button{min-height:44px}}
 }
+
+/* UI_FinalImplement01: reuse adopted admin surface finishes; no geometry or operation changes. */
+@media not (forced-colors:active) {
+  #u:not(:disabled,[aria-disabled="true"],[aria-invalid="true"],:invalid) {background-image:linear-gradient(165deg,#303237 0%,#191b1e 28%,#0d0f12 72%,#151719 100%);box-shadow:inset 0 1px 1px #ffffff70,inset 0 0 0 1px #08090b,inset 0 -1px 1px #ffffff22;caret-color:#f2f2f3;}
+  :is(#go,#fetch,#more,#all,#import):not(:disabled,[aria-disabled="true"],[hidden]) {
+    --pt-adm-top:#343a43;--pt-adm-bottom:#0a1018;
+    background:linear-gradient(135deg,transparent 84%,#ffffff66 84.5%,#ffffff22 87%,transparent 87.5%),linear-gradient(180deg,#ffffff40 0%,#ffffff12 9%,#ffffff05 46%,#00000024 49%,transparent 53%,#00000035 92%,#ffffff1c 100%),linear-gradient(155deg,var(--pt-adm-top,#343a43),var(--pt-adm-bottom,#0a1018) 78%);color:#fff;
+    box-shadow:inset 0 0 0 1px #06080b,inset 0 2px 0 #ffffffa0,inset 0 -2px 0 #c1c5cc,inset 0 -4px 4px #0008;
+  }
+  @media (hover:hover) {:is(#go,#fetch,#more,#all,#import):not(:disabled,[aria-disabled="true"],[hidden]):hover {filter:brightness(1.12);}}
+  :is(#go,#fetch,#more,#all,#import):not(:disabled,[aria-disabled="true"],[hidden]):active {filter:brightness(.88);}
+}
 </style></head>
 <body><h1>START.GG 確認（管理者）</h1>
 <p>管理者だけが使えます。START.GGへの通信は「START.GGから取得する」を押したときだけです。取り込みは、この端末の大会管理の下書きに入れるだけで、公開はしません。</p>

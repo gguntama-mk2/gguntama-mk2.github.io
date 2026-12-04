@@ -778,3 +778,27 @@ html body .ptc-modal .ptc-dialog {
     font-variant-numeric:tabular-nums;
   }
 }
+
+/* UI_FinalImplement03: VS detail paint only; use existing neutral skin. */
+@media not (forced-colors:active) {
+  html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #secOwn .opp:not(.none,[hidden]) {
+    background:var(--pt-neutral-inset-bg);
+    border-color:#92959b;
+  }
+  html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #secOwn .xbox :is(button.btn[data-pair],button.btn[data-more],button.btn[data-oppdir]):not(:disabled,[aria-disabled="true"],[hidden],[aria-pressed="true"],[aria-selected="true"],:hover,:active,:focus-visible) {
+    background:var(--pt-mid-metal);
+    border-color:#a7aab0;
+  }
+}
+
+/* UI_FinalImplement05: VS refresh button uses the same silver finish as the other VS action buttons (was flat gold on PC / flat silver on M). */
+@media not (forced-colors:active) {
+  html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #refresh:not(:disabled,[aria-disabled="true"],[hidden]) {
+    background:var(--pt-mid-metal);
+    border-color:#a7aab0;
+    color:#f5f5f5;
+    text-shadow:0 1px 2px #000;
+  }
+  @media (hover:hover) {html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #refresh:not(:disabled,[aria-disabled="true"],[hidden]):hover {filter:brightness(1.12);}}
+  html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #refresh:not(:disabled,[aria-disabled="true"],[hidden]):active {filter:brightness(.88);}
+}

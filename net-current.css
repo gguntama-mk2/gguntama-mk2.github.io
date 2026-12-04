@@ -174,7 +174,8 @@ html body #app :is(.pt-mobile-table,.pt-mi-list,.pt-cv-list) tbody tr:not([data-
     background-image:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
     border-bottom-color:#92959b;
   }
-  html body #app [class="card"]:not([style]) {
+  html body #app [class="card"]:not([style]),
+  html body #app > [class="center card"]:not([style]) {
     background-image:linear-gradient(145deg,#303236 0%,#1d2024 22%,#141619 22.5%,#0d0f12 62%,#1b1d21 62.5%,#101215 100%);
     border-color:#92959b;
   }
