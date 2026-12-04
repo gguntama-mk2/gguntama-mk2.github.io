@@ -6,7 +6,7 @@
 (function(){'use strict';
 var CSS=".cblink-hit{outline:1px solid #ffd21fa8;outline-offset:1px;border-radius:8px;box-shadow:0 0 6px 0 #ffd21f5e,inset 0 0 4px #ffd21f26;animation:cblinkglow 2.4s ease-in-out infinite}\n@keyframes cblinkglow{50%{box-shadow:0 0 9px 1px #ffd21f83,inset 0 0 6px #ffd21f38}}\n@media (prefers-reduced-motion:reduce){.cblink-hit{animation:none}}\n.cblink-hit .nt[data-combo-links]{cursor:pointer;text-decoration:underline dotted #ffd21f;text-underline-offset:3px}\n.cblink-hit .nt[data-combo-links]:focus-visible{outline:3px solid #fff;outline-offset:2px}\n.cblink-bub{position:absolute;z-index:9999;width:max-content;max-width:min(420px,calc(100vw - 16px));background:#16181d;border:1.5px solid #ffd21f;border-radius:12px;padding:10px 12px;box-shadow:0 6px 22px #000c;color:#fff}\n.cblink-bub::before{content:\"\";position:absolute;left:22px;top:-8px;width:12px;height:12px;background:#16181d;border-left:1.5px solid #ffd21f;border-top:1.5px solid #ffd21f;transform:rotate(45deg)}\n.cblink-bub-t{margin:0 0 8px;font-size:12px;color:#ffd21f}\n.cblink-bub-l{display:flex;flex-wrap:wrap;gap:6px}\n.cblink-bub-n{min-width:44px;min-height:36px;padding:0 12px;border:1px solid #ffd21f;border-radius:8px;background:#2a2410;color:#fff;font-size:14px;font-weight:700;cursor:pointer}\n.cblink-bub-n:hover{background:#4a3f12}.cblink-bub-n:focus-visible{outline:3px solid #fff;outline-offset:2px}\n";
 var st=document.createElement('style');st.id='cblink-css';st.textContent=CSS;document.head.appendChild(st);
-var bubble=null,owner=null,pre=null;
+var bubble=null,owner=null,pre=null,notice=null;
 /* コンボ集モジュールは埋め込みの古いデータを持ち、開いた直後にライブデータへ切り替わる。切替後（CB.live().rev>0）に判定する。最大6秒で埋め込みデータにフォールバック。 */
 /* Prime the combo list only while the PC move sheet is displayed. */
 function onSheet(){
@@ -36,6 +36,11 @@ function ready(){
 }
 function linker(char){if(!window.CB||!CB.linker)return null;try{return CB.linker(char,true);}catch(e){return null;}}
 function find(char,cmd,lk){try{return (lk||linker(char))(cmd).sort(function(a,b){return a.no-b.no;});}catch(e){return[];}}
+function clearNote(){if(notice){notice.remove();notice=null;}}
+function note(trigger,t){clearNote();if(!trigger||!trigger.isConnected||!trigger.parentElement)return;
+ const n=document.createElement('span');n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.setAttribute('data-pt-combo-notice','');
+ n.style.cssText='display:block;flex-basis:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.4;margin:4px 0;';
+ trigger.insertAdjacentElement('afterend',n);notice=n;n.textContent=t;}
 function close(ret){if(!bubble)return;bubble.remove();var o=owner;bubble=null;owner=null;if(o){o.setAttribute('aria-expanded','false');if(ret)o.focus();}}
 function go(){if(typeof window.setPage==='function'){window.setPage('combo');try{window.scrollTo(0,0);}catch(e){}}}
 function jump(it){close(false);go();var t=0,iv=setInterval(function(){t++;var ok=false;try{ok=window.CB&&CB.jumpTo(String(it.id));}catch(e){}if(ok||t>30)clearInterval(iv);},60);}
@@ -52,14 +57,19 @@ function open(trigger,items){close(false);
  bubble=b;owner=trigger;trigger.setAttribute('aria-expanded','true');
  var first=b.querySelector('button');if(first)first.focus({preventScroll:true});}
 function decorate(zone,trigger,char,name,cmd,lk){
+ if(!zone.isConnected||!trigger.isConnected)return false;
  var items=find(char,cmd,lk);if(!items.length)return false;
  {
   zone.classList.add('cblink-hit');zone.dataset.comboLinks=items.map(function(x){return x.no;}).join(',');
   trigger.tabIndex=0;trigger.setAttribute('role','button');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
   trigger.setAttribute('aria-label',name+'：この技が始動のコンボ（'+items.length+'件）を表示');trigger.dataset.comboLinks=zone.dataset.comboLinks;
   var toggle=function(e){if(e.target.closest&&e.target.closest('.rvbtn'))return;e.stopPropagation();
+   if(!zone.isConnected||!trigger.isConnected)return;
    if(bubble&&owner===trigger){close(false);return;}
-   var fresh=find(char,cmd);open(trigger,fresh.length?fresh:items);};
+   var l2=linker(char),fresh=null;
+   try{fresh=l2?l2(cmd).sort(function(a,b){return a.no-b.no;}):null;}catch(e){fresh=null;}
+   if(!fresh||!fresh.length){close(false);note(trigger,fresh?'現在、この技が始動のコンボはありません。':'現在のコンボ情報を確認できません。');return;}
+   clearNote();open(trigger,fresh);};
   zone.addEventListener('click',toggle);
   trigger.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target===trigger){e.preventDefault();toggle(e);}});
   return true;}}
@@ -100,7 +110,7 @@ const sheet=document.getElementById('viewSheet');
 if(!sheet)return;
 new MutationObserver(schedule).observe(sheet,{childList:true,subtree:true});
 new MutationObserver(function(){
- if(!onSheet()){close(false);return;}
+ if(!onSheet()){close(false);clearNote();return;}
  schedule();
 }).observe(document.documentElement,{attributes:true,attributeFilter:['data-page']});
 schedule();

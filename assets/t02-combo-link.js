@@ -4,7 +4,7 @@
  * "No." is computed from the list at the moment the bubble opens (it depends on the list order / sort), never stored.
  * Scope: every move (all active combos). Test patches: CB.ids/CB.linker/CB.jumpTo export, PT_LAZY_PRELOAD. */
 (function(){'use strict';
-let bubble=null,owner=null,pre=null;
+let bubble=null,owner=null,pre=null,notice=null;
 /* The combo module ships an embedded (older) data revision and adopts the live data (combos-live.json) a moment after it loads.
  * Numbers/matches are only trusted after that adoption (CB.live().rev>0); after 6 s the embedded data is used as a fallback. */
 /* 技チェックシートを表示するまで、連携用のコンボ先読みを始めない。 */
@@ -18,7 +18,11 @@ function ready(){if(pre)return pre;
  return load.then(()=>new Promise(ok=>{let n=0;const iv=setInterval(()=>{n++;let live=0;try{live=CB.live().rev;}catch(e){}if(live>0||n>60){clearInterval(iv);ok(!!(window.CB&&CB.ids));}},100);}),()=>false);}).then(ok=>{if(!ok)pre=null;return ok;},()=>{pre=null;return false;});return pre;}
 function close(ret){if(!bubble)return;bubble.remove();const o=owner;bubble=null;owner=null;if(o){o.setAttribute('aria-expanded','false');if(ret)o.focus();}}
 function go(){if(typeof window.setPage==='function'){window.setPage('combo');try{window.scrollTo(0,0);}catch(e){}}}
-function note(t){const n=document.getElementById('t02JumpNote')||document.getElementById('t02JumpNotePc');if(n){n.hidden=false;n.textContent=t;}}
+function clearNote(){if(notice){notice.remove();notice=null;}}
+function note(trigger,t){clearNote();if(!trigger||!trigger.isConnected||!trigger.parentElement)return;
+ const n=document.createElement('span');n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.setAttribute('data-pt-combo-notice','');
+ n.style.cssText='display:block;flex-basis:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.4;margin:4px 0;';
+ trigger.insertAdjacentElement('afterend',n);notice=n;n.textContent=t;}
 function jump(char,cmd,it){close(false);const d={mode:'jump',char,cmd,id:String(it.id),no:it.no,video:it.video};window.PT_T02_LAST_JUMP=d;document.dispatchEvent(new CustomEvent('t02:combo-jump',{detail:d}));
  go();let t=0;const iv=setInterval(()=>{t++;let ok=false;try{ok=window.CB&&CB.jumpTo(String(it.id));}catch(e){}if(ok||t>30)clearInterval(iv);},60);}
 function mkb(cls,txt,label,fn){const x=document.createElement('button');x.type='button';x.className=cls;x.textContent=txt;if(label)x.setAttribute('aria-label',label);x.addEventListener('click',e=>{e.stopPropagation();fn();});return x;}
@@ -38,16 +42,22 @@ function open(trigger,char,cmd,items,floating){close(false);
 function linkerFor(char){try{return window.CB&&CB.linker?CB.linker(char,true):null;}catch(e){return null;}}
 /* decorate(zone,trigger,char,name,cmd,floating,lk): glow + click-to-open when the move has matching combos. lk = optional prebuilt linker (for long lists). */
 async function decorate(zone,trigger,char,name,cmd,floating,lk){
+ if(!zone.isConnected||!trigger.isConnected)return false;
  if(!lk){if(!(await ready()))return false;lk=linkerFor(char);}
- if(!lk)return false;const items=lk(cmd).sort((a,b)=>a.no-b.no);if(!items.length)return false;
+ if(!lk||!zone.isConnected||!trigger.isConnected)return false;const items=lk(cmd).sort((a,b)=>a.no-b.no);if(!items.length)return false;
  zone.classList.add('t02-combo-hit');zone.dataset.comboLinks=items.map(x=>x.no).join(',');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label',name+'：この技が始動のコンボ（'+items.length+'件）を表示');
  const toggle=e=>{if(e.target.closest&&e.target.closest('.rvbtn, .mc-act'))return;e.stopPropagation();
+  if(!zone.isConnected||!trigger.isConnected)return;
   if(bubble&&owner===trigger){close(false);return;}
-  const l2=linkerFor(char),fresh=l2?l2(cmd).sort((a,b)=>a.no-b.no):[];open(trigger,char,cmd,fresh.length?fresh:items,floating);};
+  const l2=linkerFor(char);let fresh;
+  try{fresh=l2?l2(cmd).sort((a,b)=>a.no-b.no):null;}catch(e){fresh=null;}
+  if(!fresh||!fresh.length){close(false);note(trigger,fresh?'現在、この技が始動のコンボはありません。':'現在のコンボ情報を確認できません。');return;}
+  clearNote();open(trigger,char,cmd,fresh,floating);};
  zone.addEventListener('click',toggle);trigger.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===trigger&&trigger.tagName!=='BUTTON'){e.preventDefault();toggle(e);}});
  return items;}
 document.addEventListener('click',e=>{const zone=owner&&(owner.closest('.t02-combo-hit')||owner);if(bubble&&!bubble.contains(e.target)&&!(zone&&zone.contains(e.target)))close(false);},true);
+new MutationObserver(()=>{if(!onSheet())clearNote();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-page']});
 window.addEventListener('resize',()=>close(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bubble){e.stopPropagation();close(true);}},true);
 window.PT_T02_COMBO={ready,linkerFor,decorate,open,close,jump,isOpen:()=>!!bubble,ownerOf:()=>owner};
