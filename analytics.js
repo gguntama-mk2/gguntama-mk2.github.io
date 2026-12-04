@@ -615,11 +615,12 @@
     if(!pstate.index&&dailyEndDay(pstate.latest))$('period-date-fixed').textContent=dailyEndDay(pstate.latest);
     periodStatus('日：取得済みの最新日次集計を表示中。');periodControls();
   }
+  function periodTabAction(kind){const date=$('period-date').value||null;const historical=!!(date&&pstate.index?.entries[date]&&date!==dailyEndDay(pstate.latest));if(kind==='day'&&pstate.latest&&!historical)return periodLatest();return periodSelect(kind,date);}
   function periodInit(){
     const panel=elt('section','chart-card rn-card');panel.id='period-card';panel.setAttribute('aria-label','期間別集計');
     const header=elt('header');header.append(elt('h2','','集計期間'));
     const tabs=elt('nav','scope-tabs');tabs.id='period-tabs';tabs.setAttribute('aria-label','期間切替');
-    for(const k of Object.keys(PERIOD_DAYS)){const b=elt('button','',PERIOD_LABEL[k]);b.type='button';b.dataset.period=k;b.setAttribute('aria-label',PERIOD_LABEL[k]+'別集計');b.addEventListener('click',()=>k==='day'&&pstate.latest?periodLatest():periodSelect(k,$('period-date').value||null));tabs.append(b);}
+    for(const k of Object.keys(PERIOD_DAYS)){const b=elt('button','',PERIOD_LABEL[k]);b.type='button';b.dataset.period=k;b.setAttribute('aria-label',PERIOD_LABEL[k]+'別集計');b.addEventListener('click',()=>periodTabAction(k));tabs.append(b);}
     const selection=elt('small','','選択：日 / 表示中：なし');selection.id='period-selection';header.append(tabs,selection);
     const content=elt('div','card-content'),conditions=elt('div','period-actions'),l=elt('label','cond');l.append(elt('span','','集計終了日'));
     const date=elt('select');date.id='period-date';date.setAttribute('aria-label','保存日');date.append(elt('option','','保存日を取得後に選択'));date.firstChild.value='';date.hidden=true;
