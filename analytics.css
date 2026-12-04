@@ -308,10 +308,10 @@ html .rn-card header .sort-strip button{flex:none}
 .rn-chip .eye-icon{width:100%;max-width:84px;height:auto;aspect-ratio:62/26}
 .rn-chip .character-label{font-size:10px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .rn-chip .rn-miss{font-size:9px;color:#b9bfc5}
-.rn-summary{display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(6,minmax(0,1fr));gap:6px 10px;align-items:center;margin-top:8px;padding:6px 10px;border:1px solid #e1c46f77;border-radius:10px;background:#1d1c18}
-.rn-summary .eye-icon{width:62px;height:26px}
-.rn-cell{display:flex;flex-direction:column;gap:1px;min-width:0}
-.rn-cell small{font-size:11px;color:#b9bfc5}.rn-cell strong{font-size:15px;font-variant-numeric:tabular-nums}
+
+
+
+
 .rn-head,.rn-row{display:grid;grid-template-columns:44px minmax(170px,1.1fr) minmax(150px,1.3fr) 76px minmax(150px,1.3fr) 64px 84px;gap:8px;align-items:center}
 .rn-head{padding:2px 6px;font-size:11px;color:#b9bfc5;border-bottom:1px solid #4b5158}
 .rn-list,.rn-ranks{list-style:none;margin:0;padding:0}
@@ -349,7 +349,7 @@ html .rn-card .scatter-svg{display:block;width:100%;max-width:1100px;max-height:
 .rn-info dt{min-width:5.5em;color:#b9bfc5}.rn-info dd{margin:0;overflow-wrap:anywhere}
 .rn-note{margin:4px 0;font-size:12px;color:#c7cdd3}
 .matrix-scroll tr.sel th,.matrix-scroll tr.sel td{background:#e1c46f2b}
-@media(max-width:1100px){.rn-ranks{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-conds{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-conds .period-box{grid-column:1/-1}.rn-summary{grid-template-columns:repeat(4,minmax(0,1fr))}.rn-summary>:first-child{grid-column:1/-1}}
+@media(max-width:1100px){.rn-ranks{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-conds{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-conds .period-box{grid-column:1/-1}}
 @media(max-width:740px){
  html .page.rn{gap:6px;padding:6px 8px 88px}html .rn #global-panel{gap:6px}
  .rn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rn-kpi{min-height:64px}.rn-kpi strong{font-size:20px}
@@ -357,7 +357,7 @@ html .rn-card .scatter-svg{display:block;width:100%;max-width:1100px;max-height:
  html .rn-card header .sort-strip{width:100%}html .rn-card header .sort-strip button{flex:1}
  .rn-tools{width:100%;margin-left:0}.rn-search{flex:1 1 100%}.rn-search input{width:100%;min-height:44px}
  .rn-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
- .rn-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ 
  .rn-head{display:none}
  .rn-row{grid-template-columns:24px minmax(0,1fr) 78px 86px;gap:0 6px;min-height:50px;padding:3px 2px}
  .rn-row .rn-n{grid-area:1/1/3/2;text-align:left}.rn-row .char-link{grid-area:1/2/3/3;min-height:44px}
@@ -368,7 +368,7 @@ html .rn-card .scatter-svg{display:block;width:100%;max-width:1100px;max-height:
  .rn-two{grid-template-columns:minmax(0,1fr)}html .rn-card .match-switch{display:flex;width:100%}html .rn-card .match-switch button{flex:1}
  .rn-info{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:399px){.rn-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.rn-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:399px){.rn-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 html[data-pt-variant=m] .page.rn{padding:6px 8px 88px}
 html[data-pt-variant=m] .rn-card .match-switch{display:flex}
 @media(min-width:741px){.rn-tools{flex-wrap:nowrap}html .rn-card header button{white-space:nowrap}}
@@ -410,7 +410,7 @@ html .rn-row .char-link{display:flex;align-items:center;min-width:0;width:100%}
 html .rn-row .character-identity{flex-wrap:nowrap;width:100%;min-width:0}
 html .rn-row .eye-icon{width:64px;height:16px}
 html .rn-row .character-label{font-size:13px}
-html .rn-summary .eye-icon,html .rn-card .matchup-row .eye-icon,html .scatter-detail .eye-icon{width:64px;height:16px}
+html .rn-card .matchup-row .eye-icon,html .scatter-detail .eye-icon{width:64px;height:16px}
 html .detail-table .eye-icon,html .detail-pair .eye-icon,html .matrix-scroll .eye-icon{width:56px;height:14px;object-fit:cover}
 @media(max-width:740px){
  html .rn-chip .eye-icon{max-width:80px;height:18px}
@@ -620,3 +620,28 @@ html .rn #region-box .rn-rk button[aria-pressed=true]{outline:2px solid var(--ac
 
 /* Keep the two matchup groups in the same vertical reading order. */
 html .rn #card-matchup .rn-two{grid-template-columns:minmax(0,1fr)}
+
+/* Analytics UI Debug01 — compact period selector, scoped to this card only. */
+html .rn #period-card>header{display:flex;align-items:center;justify-content:flex-start;min-height:0;gap:6px 12px;padding:5px 10px}
+html .rn #period-card #period-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:clamp(216px,28vw,300px);max-width:100%;margin:0;flex:none}
+html .rn #period-card #period-tabs button{min-width:0;min-height:32px;height:32px;margin:0;padding:2px 9px;border-radius:7px;font-size:13px;line-height:1.2;cursor:pointer}
+html .rn #period-card #period-tabs button[aria-pressed=true]{outline:1px solid var(--accent,#d9ba65);outline-offset:-2px;box-shadow:inset 0 -2px 0 var(--accent,#d9ba65)}
+html .rn #period-card button:focus-visible{outline:2px solid var(--accent,#d9ba65);outline-offset:2px}
+html .rn #period-card #period-selection{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+html .rn #period-card .card-content{padding:4px 10px 7px}
+html .rn #period-card .period-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+html .rn #period-card .period-actions .cond{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;padding:3px 7px;border:1px solid var(--a-common-edge,#41474e);border-radius:7px;font-size:12px}
+html .rn #period-card .period-actions .cond>span{font-size:11px}
+html .rn #period-card .period-actions .cond strong{font-size:12px;overflow-wrap:anywhere}
+html .rn #period-card .period-actions button{min-height:30px;height:auto;margin:0;padding:4px 10px;border:1px solid var(--a-common-edge,#666c74);border-radius:7px;color:inherit;background:var(--pt-neutral-inset-bg,#202428);font-size:12px;cursor:pointer}
+html .rn #period-card .period-actions button:disabled{opacity:.55;cursor:not-allowed}
+html .rn #period-card #period-message{margin:4px 0 0;line-height:1.45;min-height:0;overflow-wrap:anywhere}
+html .rn #region-box .lg-close-tools{justify-content:flex-start}
+@media(max-width:740px){
+ html .rn #period-card>header{gap:5px 8px;padding:6px 8px}
+ html .rn #period-card #period-tabs{width:100%;order:1;flex:1 0 100%}
+ html .rn #period-card #period-tabs button{min-height:44px;height:44px;padding:4px}
+ html .rn #period-card #period-selection{margin-left:auto}
+ html .rn #period-card .card-content{padding:5px 8px 7px}
+ html .rn #period-card .period-actions button{min-height:40px}
+}

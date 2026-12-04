@@ -20,10 +20,10 @@ const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charN
 function identity(id){const n=imgFor(id,'char');n.title=charName(id);return n;}
 
 let picked='',pickedRank='',charsBuilt=false,ranksBuilt=false;
-function scope(){const country=$('scope').value==='country';$('country').disabled=!country;if(!country)$('country').value='';$('scope-label').textContent=country?($('country').value==='JP'?'日本（希望条件）':'国別（未指定）'):'地域別（未指定）';$('period-label').textContent=$('period').selectedOptions[0].textContent;}
+function scope(){const country=$('scope').value==='country';$('country').closest('label').hidden=!country;$('country').disabled=!country;if(!country)$('country').value='';$('scope-label').textContent=country?($('country').value==='JP'?'日本（希望条件）':'国別（未指定）'):'地域別（未指定）';$('period-label').textContent=$('period').selectedOptions[0].textContent;}
 function mark(){for(const b of $('char-strip').children)b.setAttribute('aria-pressed',String(b.dataset.lgChar===picked));$('char-label').textContent=(picked?charName(picked):'全キャラクター')+'（希望条件）';}
 function filter(){const q=$('char-search').value.trim();let n=0;for(const b of $('char-strip').children){b.hidden=!findName(b.dataset.lgChar,q);if(!b.hidden)n++;}$('char-empty').hidden=n!==0;}
-function buildChars(){if(charsBuilt)return;charsBuilt=true;const ids=Object.keys(window.PT_STAT_EYES||{}).sort((a,b)=>a.localeCompare(b,'en'));const f=document.createDocumentFragment();for(const id of ids){const b=elt('button','rn-chip');b.type='button';b.dataset.lgChar=id;b.append(identity(id));b.addEventListener('click',()=>{picked=id;mark();});f.append(b);}$('char-strip').append(f);mark();filter();}
+function buildChars(){if(charsBuilt)return;charsBuilt=true;const ids=Object.keys(window.PT_STAT_EYES||{}).sort((a,b)=>a.localeCompare(b,'en'));const f=document.createDocumentFragment();for(const id of ids){const b=elt('button','rn-chip');b.type='button';b.dataset.lgChar=id;b.append(identity(id));b.addEventListener('click',()=>{picked=picked===id?'':id;mark();});f.append(b);}$('char-strip').append(f);mark();filter();}
 function toggleChars(){const open=$('char-box').hidden;$('char-box').hidden=!open;$('char-open').setAttribute('aria-expanded',String(open));$('char-open').textContent=open?'閉じる':'キャラクターを選択';$('char-search').disabled=!open;if(open)buildChars();}
 function markRanks(){
   for(const b of $('ranks').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.rank===pickedRank));
