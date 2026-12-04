@@ -414,12 +414,12 @@ html .rn-summary .eye-icon,html .rn-card .matchup-row .eye-icon,html .scatter-de
 html .detail-table .eye-icon,html .detail-pair .eye-icon,html .matrix-scroll .eye-icon{width:56px;height:14px;object-fit:cover}
 @media(max-width:740px){
  html .rn-chip .eye-icon{max-width:80px;height:18px}
- html .rn-chip .character-label{font-size:10px}
- html .rn-chip .character-label.char-long{font-size:9px}
+ html .rn-chip .character-label{font-size:11px}
+ html .rn-chip .character-label.char-long{font-size:10px;letter-spacing:-.02em}
  html .rn-row .character-identity{flex-direction:column;align-items:flex-start;gap:2px}
  html .rn-row .eye-icon{width:64px;height:16px}
  html .rn-row .character-label{font-size:11px}
- html .rn-row .character-label.char-long{font-size:9px}
+ html .rn-row .character-label.char-long{font-size:10px}
  html .rn-card .matchup-row .eye-icon{width:48px;height:12px}
 }
 
@@ -552,3 +552,11 @@ html body dialog.ac-dialog:not([open]){display:none!important;}
 @media(max-width:740px){.ac-dialog .ac-rank-row,.ac-dialog .ac-trend-row{grid-template-columns:repeat(2,minmax(0,1fr));}.ac-dialog .ac-rank-row>.rank-identity{grid-column:1/-1;}.ac-dialog #ac-rank-query{grid-column:1/-1;}}
 
 .ac-dialog .ac-trend-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.ac-dialog .ac-trend-chart{min-width:0;background:#15171a;border:1px solid #34383d;border-radius:8px;padding:8px;}.ac-dialog .ac-trend-chart h5{margin:0 0 4px;font-size:.88rem;}.ac-dialog .ac-trend-svg{display:block;width:100%;height:auto;}.ac-dialog .ac-chart-grid{stroke:#4f5359;stroke-width:1;}.ac-dialog .ac-chart-label{fill:#d2d5da;font-size:9px;}.ac-dialog .ac-chart-line{stroke:#c8cbd0;stroke-width:2;}.ac-dialog .ac-chart-point{fill:#e5e7ea;stroke:#14171a;stroke-width:1;}@media(max-width:740px){.ac-dialog .ac-trend-graphs{grid-template-columns:1fr;}}
+
+/* Polish01: matchup/scatter header, wide conditions row, tap size of the info link */
+@media(min-width:801px){html #card-matchup header .rn-tools,html #card-scatter header .rn-tools{flex-wrap:nowrap}html .rn-card header .rn-tools :is(button,select){flex:none}html #card-matchup header small,html #card-scatter header small{flex:1 1 0;min-width:0}}
+@media(min-width:901px) and (max-width:1100px){.rn-conds{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(210px,1.5fr)}.rn-conds .period-box{grid-column:auto}}
+html #card-info a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+@media(min-width:801px){html :is(#card-matchup,#card-scatter) header .rn-tools .rn-control{flex:0 0 150px;width:150px}html :is(#card-matchup,#card-scatter) header .rn-tools .rn-control select{width:100%}html :is(#card-matchup,#card-scatter) header .rn-tools button{flex:0 0 auto;width:auto}}
+@media(min-width:801px){html :is(#card-matchup,#card-scatter) header .rn-tools{align-items:center}html :is(#card-matchup,#card-scatter) header .rn-tools :is(button,select){height:36px;min-height:36px;box-sizing:border-box}}
+html #card-matchup #matrix-open{margin:0!important;height:36px!important;min-height:36px!important;padding:5px 12px!important;width:auto!important;align-self:center}
