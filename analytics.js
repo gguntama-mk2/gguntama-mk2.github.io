@@ -541,7 +541,7 @@
   let detailFrame=0;function scheduleDetail(){if(detailFrame)cancelAnimationFrame(detailFrame);detailFrame=requestAnimationFrame(()=>{detailFrame=0;if($('detail-dialog').open&&enforceExpiry())renderDetails();});}
   $('detail-filter').addEventListener('input',scheduleDetail);
   for(const [id,step] of [['detail-prev',-1],['detail-next',1]])$(id).addEventListener('click',()=>{if(detailFrame){cancelAnimationFrame(detailFrame);detailFrame=0;}if(enforceExpiry()){detailPage+=step;renderDetails(false);}});
-  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){matrixSyncOrder();renderMatrix($('matrix-table'),true);show('matrix-dialog');const scroll=$('matrix-table').parentElement;scroll.scrollTop=0;scroll.scrollLeft=0;}});
+  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){$('matrix-help').open=false;matrixSyncOrder();renderMatrix($('matrix-table'),true);show('matrix-dialog');const scroll=$('matrix-table').parentElement;scroll.scrollTop=0;scroll.scrollLeft=0;}});
   for(const [id,close] of [['detail-dialog','detail-close'],['matrix-dialog','matrix-close']]){$(close).addEventListener('click',()=>closeDialog(id));$(id).addEventListener('click',e=>{if(e.target===$(id))closeDialog(id);});}
   // Design03: original common-menu page order, native modal focus containment.
   // Do not initialize site-wide authentication, storage, theme, or external time services.

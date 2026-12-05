@@ -763,3 +763,16 @@ html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.
   html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #usage-list>.rn-row{grid-template-columns:18px minmax(0,1fr) 74px 86px;column-gap:4px}
   html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.rn-rk{grid-template-columns:minmax(0,1fr) 64px 70px;column-gap:4px}
 }
+
+/* MatrixHelp01: collapsed single-line help, scoped to full matrix dialog. */
+#matrix-dialog .pt-matrix-help{flex:none;min-width:0;margin:0;padding:0;border:0}
+#matrix-dialog .pt-matrix-help>summary{display:flex;align-items:center;gap:8px;min-width:0;box-sizing:border-box;min-height:36px;padding:6px 12px;cursor:pointer;list-style:none;font-size:12px;line-height:1.4;color:var(--sub,#bac0c5)}
+#matrix-dialog .pt-matrix-help>summary::-webkit-details-marker{display:none}
+#matrix-dialog .pt-matrix-help>summary::marker{content:''}
+#matrix-dialog .pt-matrix-help-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#matrix-dialog .pt-matrix-help-action{flex:none;color:var(--text,#f0f1f3);text-decoration:underline;white-space:nowrap}
+#matrix-dialog .pt-matrix-help:not([open]) .pt-help-close,#matrix-dialog .pt-matrix-help[open] .pt-help-open{display:none}
+#matrix-dialog .pt-matrix-help>summary:focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:-2px}
+#matrix-dialog .pt-matrix-help-body{max-height:24vh;max-height:24dvh;overflow:auto;overscroll-behavior:contain;padding:0 12px 6px}
+#matrix-dialog .pt-matrix-help-body :is(.matrix-caption,.pt-matrix-sort-note){padding:0;margin:4px 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:480px){#matrix-dialog .pt-matrix-help>summary{min-height:30px;padding-block:3px}#matrix-dialog .pt-matrix-help-body{max-height:18vh;max-height:18dvh}}
