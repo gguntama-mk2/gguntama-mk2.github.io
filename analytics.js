@@ -468,15 +468,25 @@
     const rows=ids.map(id=>({id,record:index.get(JSON.stringify([reference,id]))}));
     return rows.sort((a,b)=>{const x=a.record?.win_rate,y=b.record?.win_rate,ax=Number.isFinite(x),by=Number.isFinite(y);if(ax!==by)return ax?-1:1;if(ax&&x!==y)return mode==='affinity-asc'?x-y:y-x;return matrixAZ(a.id,b.id);});
   }
+  function matrixWinLoss(r){
+    if(!r||!Number.isSafeInteger(r.denominator)||r.denominator<=0||!Number.isFinite(r.win_rate)||r.win_rate<0||r.win_rate>1)return null;
+    const n=r.denominator,rate=r.win_rate;
+    if(r.wins!==undefined||r.losses!==undefined){
+      return Number.isSafeInteger(r.wins)&&Number.isSafeInteger(r.losses)&&r.wins>=0&&r.losses>=0&&r.wins+r.losses===n&&Math.abs(r.wins/n-rate)<=1e-8?[r.wins,r.losses]:null;
+    }
+    const raw=n*rate,wins=Math.round(raw),tolerance=Math.max(1e-9,4*Number.EPSILON*n);
+    return tolerance<.25&&Math.abs(raw-wins)<=tolerance&&wins>=0&&wins<=n?[wins,n-wins]:null;
+  }
   function renderMatrixFocus(table,ids,reference,mode,index){
-    const thead=elt('thead'),head=elt('tr'),base=elt('th','','基準キャラ'),opp=elt('th','','相手キャラ / 勝率');
+    const thead=elt('thead'),head=elt('tr'),base=elt('th','','基準キャラ'),opp=elt('th');const labels=elt('div','pt-focus-opponent');for(const label of ['相手キャラ','勝敗','勝率'])labels.append(elt('span','',label));opp.append(labels);opp.setAttribute('aria-label','相手キャラ / 勝敗 / 勝率');
     base.scope='col';opp.scope='col';head.append(base,opp);thead.append(head);
     const tbody=elt('tbody');
     for(const {id,record:r} of matrixFocusRows(ids,reference,mode,index)){
       const tr=elt('tr',id===chosen?'sel':''),th=elt('th'),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');
       tr.dataset.character=id;th.scope='row';th.append(identity(reference));
-      const item=elt('div','pt-focus-opponent'),result=elt('div','pt-focus-result');
-      item.append(identity(id));if(r)result.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else result.append(elt('span','neutral','—'));
+      const item=elt('div','pt-focus-opponent'),result=elt('div','pt-focus-result'),wl=elt('div','pt-focus-wl'),counts=matrixWinLoss(r);
+      if(counts)wl.append(elt('span','positive',fmt(counts[0])+'勝'),elt('span','negative',fmt(counts[1])+'敗'));else wl.append(elt('span','neutral',r?'未確認':'—'));
+      item.append(identity(id),wl);if(r)result.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else result.append(elt('span','neutral','—'));
       item.append(result);td.append(item);tr.append(th,td);tbody.append(tr);
     }
     table.append(thead,tbody);
@@ -610,7 +620,7 @@
           pcheck(pair?Array.isArray(r.id)&&r.id.length===2&&r.id.every(id=>periodCharId(id,chars)):(k==='rank'?periodRankId(r.id,ranks):periodCharId(r.id,chars)));
           const sig=JSON.stringify(r.id),c=r[countKey];pcheck(!map.has(sig)&&r.patch_days===e.days.length&&pint(r.days_with_published_row,1,e.days.length)&&pint(c,30,x.sample_count));sum+=c;
           let row;if(dist){pcheck(Number.isFinite(r.share_lower_bound)&&Math.abs(r.share_lower_bound-c/x.sample_count)<=1e-8);row={id:r.id,count:c,share:r.share_lower_bound};}
-          else{pcheck(pint(r.wins,0,c)&&pint(r.losses,0,c)&&r.wins+r.losses===c&&Number.isFinite(r.win_rate)&&Math.abs(r.win_rate-r.wins/c)<=1e-8);row={id:r.id,denominator:c,win_rate:r.win_rate};}
+          else{pcheck(pint(r.wins,0,c)&&pint(r.losses,0,c)&&r.wins+r.losses===c&&Number.isFinite(r.win_rate)&&Math.abs(r.win_rate-r.wins/c)<=1e-8);row={id:r.id,denominator:c,win_rate:r.win_rate,...(pair?{wins:r.wins,losses:r.losses}:{})};}
           map.set(sig,row);rows.push(row);
         }
         pcheck(sum===x.published_row_count_total&&sum<=x.sample_count);seen[k]=map;metrics[k]={status:'AVAILABLE_AGGREGATE',sample_count:x.sample_count,rows};

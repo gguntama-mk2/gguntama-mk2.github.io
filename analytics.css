@@ -776,3 +776,10 @@ html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.
 #matrix-dialog .pt-matrix-help-body{max-height:24vh;max-height:24dvh;overflow:auto;overscroll-behavior:contain;padding:0 12px 6px}
 #matrix-dialog .pt-matrix-help-body :is(.matrix-caption,.pt-matrix-sort-note){padding:0;margin:4px 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 @media(orientation:landscape) and (max-height:480px){#matrix-dialog .pt-matrix-help>summary{min-height:30px;padding-block:3px}#matrix-dialog .pt-matrix-help-body{max-height:18vh;max-height:18dvh}}
+
+/* MatrixWinLoss01: focused matchup comparison only, base column remains 30%. */
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-opponent{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr);gap:3px}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-wl{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-wl span{max-width:100%}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus thead .pt-focus-opponent{font-size:12px;line-height:1.2;text-align:center}
+@media(max-width:360px){html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table.pt-matrix-focus :is(.pt-focus-wl,.character-label,.pt-focus-result strong){font-size:11px}html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table.pt-matrix-focus .pt-focus-result small{font-size:10px}}
