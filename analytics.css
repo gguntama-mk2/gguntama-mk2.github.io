@@ -808,3 +808,9 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 #global-panel #global-rank-preview select{width:100%;min-width:0;min-height:44px;box-sizing:border-box;color:var(--text);background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:8px;padding:5px 8px;font:inherit}
 #global-panel #global-rank-preview select:focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
 #global-panel #global-rank-preview .rn-note{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+
+/* MatchupSelect01: only GLOBAL matchup header controls. */
+html #card-matchup header .rn-tools #matchup-char-control{min-width:0}
+html #card-matchup #matchup-char-select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+@media(min-width:801px){html[data-pt-variant=pc] #card-matchup header .rn-tools{flex-wrap:wrap}html[data-pt-variant=pc] #card-matchup header .rn-tools #matchup-char-control{flex:0 1 150px;width:150px}}
+html[data-pt-variant=m] #card-matchup header .rn-tools #matchup-char-control{grid-column:1/-1;width:100%}
