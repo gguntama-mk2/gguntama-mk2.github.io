@@ -98,7 +98,7 @@
     const list=$('rank-list'),un=$('rank-unlisted');list.replaceChildren();un.replaceChildren();const m=available('rank');
     if(!m){statusEmpty('rank-list','段位データ未提供');setText('rank-caption','段位データ未提供');if(!mobile)setText('rank-axis-note','');un.hidden=true;return;}
     const rows=[...sorted('rank')];
-    rows.sort((a,b)=>rankSort==='order'?rankPos(a.id)-rankPos(b.id)||a.id.localeCompare(b.id,'ja'):rankSort==='count'?b.count-a.count||rankPos(a.id)-rankPos(b.id):b.share-a.share||rankPos(a.id)-rankPos(b.id));
+    rows.sort((a,b)=>rankSort==='order'?rankPos(a.id)-rankPos(b.id)||a.id.localeCompare(b.id,'ja'):b.share-a.share||rankPos(a.id)-rankPos(b.id));
     if(rankDesc)rows.reverse();
       const byId=new Map(rows.map(r=>[r.id,r]));
       const known=rankOrder.length>0;
