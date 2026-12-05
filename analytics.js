@@ -331,9 +331,8 @@
   function fillStrip(){
     const box=$('char-strip');box.replaceChildren();const have=new Set(joined().map(r=>r.id)),ids=roster();
     for(const id of ids){const b=elt('button','rn-chip');b.type='button';b.dataset.character=id;b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-pressed',String(id===chosen));b.append(identity(id));if(!have.has(id))b.append(elt('small','rn-miss','未収録'));box.append(b);}
-    setText('select-count','全'+ids.length+'キャラ・A〜Z');filterStrip();
+    setText('select-count','全'+ids.length+'キャラ・A〜Z');
   }
-  function filterStrip(){const q=$('char-search').value.trim();const f=$('char-filter').value,have=new Set(joined().map(r=>r.id));for(const b of $('char-strip').children)b.hidden=!findName(b.dataset.character,q)||(f==='available'&&!have.has(b.dataset.character))||(f==='missing'&&have.has(b.dataset.character));}
   function markStrip(){for(const b of $('char-strip').children)b.setAttribute('aria-pressed',String(b.dataset.character===chosen));}
   function setChosen(id){chosen=id;try{history.replaceState(null,'',id?'#'+encodeURIComponent(id):location.pathname+location.search);}catch(_){}markStrip();renderRanking();renderMatchup();syncScatter();}
   // The left column follows the selected order; searches and truncated lists retain full-list positions.
@@ -505,11 +504,8 @@
   $('rank-sort').addEventListener('change',()=>{if(enforceExpiry()){rankSort=$('rank-sort').value;rankDesc=false;$('rank-dir').value='normal';renderRank();}});
   $('rank-dir').addEventListener('change',()=>{if(enforceExpiry()){rankDesc=$('rank-dir').value==='reverse';renderRank();}});
   for(const id of ['rank-toggle','rank-toggle-bottom'])$(id).addEventListener('click',()=>{if(enforceExpiry()){showAll=!showAll;renderRanking();if(!showAll&&id==='rank-toggle-bottom')$('rank-toggle').focus();}});
-  $('char-filter').addEventListener('change',()=>{if(enforceExpiry())filterStrip();});
   $('char-strip').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k||!e.target.classList.contains('rn-chip'))return;const v=[...$('char-strip').children].filter(b=>!b.hidden),i=v.indexOf(e.target),n=v[i+k];if(n){e.preventDefault();n.focus();}});
   $('char-strip').addEventListener('click',e=>{const b=e.target.closest('.rn-chip');if(b&&enforceExpiry()){setChosen(b.dataset.character);openCharacter(b.dataset.character,b);}});
-  $('char-all').addEventListener('click',()=>{if(enforceExpiry()){$('char-search').value='';$('char-filter').value='all';filterStrip();setChosen('');}});
-  $('char-search').addEventListener('input',()=>{if(enforceExpiry())filterStrip();});
   $('scatter-select').addEventListener('change',()=>{if(enforceExpiry())setChosen($('scatter-select').value);});
   $('scatter-mode').addEventListener('change',()=>{if(enforceExpiry()){scatterScale=$('scatter-mode').value;renderScatter();}});
   $('scatter-filter').addEventListener('change',()=>{if(enforceExpiry())renderScatter();});
