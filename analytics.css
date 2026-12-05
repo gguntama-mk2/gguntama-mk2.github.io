@@ -752,3 +752,14 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result{min-width:0;text-align:center;font-variant-numeric:tabular-nums}
 html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result strong{white-space:normal;font-size:13px}
 html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result small{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+
+/* MNumericBalance01: GLOBAL ranking and rank distribution only. */
+html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #usage-list>.rn-row{grid-template-columns:24px minmax(0,1fr) 88px 100px;column-gap:6px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #usage-list>.rn-row .c-wsub{min-width:0;flex-wrap:wrap;gap:2px 6px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #usage-list>.rn-row :is(.c-cnt,.c-den,.c-wrk){min-width:0;white-space:normal;overflow-wrap:anywhere}
+html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.rn-rk{grid-template-columns:minmax(0,1fr) 68px 76px;column-gap:6px}
+html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.rn-rk .rk-cnt{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){
+  html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #usage-list>.rn-row{grid-template-columns:18px minmax(0,1fr) 74px 86px;column-gap:4px}
+  html[data-pt-variant=m][data-pt-standalone=analytics] #global-panel #rank-list>.rn-rk{grid-template-columns:minmax(0,1fr) 64px 70px;column-gap:4px}
+}
