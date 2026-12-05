@@ -456,14 +456,32 @@
     $('detail-sort').parentElement.hidden=!['usage','win'].includes(detailType);$('detail-sort').value=dsort;$('detail-tabs').value=detailType==='win'?'usage':detailType;
     $('detail-scroll').scrollTop=0;
   }
-  function renderMatrix(table=$('matrix-table'),fullRoster=false){const rows=sorted('matchup');table.replaceChildren();const extra=fullRoster?roster():[];const rowIds=[...new Set([...extra,...rows.map(r=>r.id[0])])],colIds=[...new Set([...extra,...joined().map(r=>r.id),...rows.flatMap(r=>r.id)])];const order=ordered(joined(),'usage').map(r=>r.id);const compare=(a,b)=>(order.indexOf(a)<0?999:order.indexOf(a))-(order.indexOf(b)<0?999:order.indexOf(b))||a.localeCompare(b);rowIds.sort(compare);colIds.sort(compare);const index=new Map(rows.map(r=>[JSON.stringify(r.id),r]));const thead=elt('thead'),head=elt('tr');const corner=elt('th','','自キャラ / 相手');corner.scope='col';head.append(corner);for(const id of colIds){const th=elt('th');th.scope='col';th.append(identity(id));head.append(th);}thead.append(head);const tbody=elt('tbody');for(const id of rowIds){const tr=elt('tr',id===chosen?'sel':''),th=elt('th');if(fullRoster)tr.dataset.character=id;th.scope='row';th.append(identity(id));tr.append(th);for(const opp of colIds){const r=index.get(JSON.stringify([id,opp])),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');if(r)td.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else td.textContent='—';tr.append(td);}tbody.append(tr);}table.append(thead,tbody);}
+  // RankMatchup02: independent row/column order; English canonical IDs, missing metrics last.
+  const matrixOrder={row:'az',col:'az'};
+  const matrixModes=new Set(['az','za','win-desc','win-asc','usage-desc','usage-asc','count-desc','count-asc']);
+  const matrixAZ=(a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})||a.localeCompare(b,'en');
+  function matrixComparator(mode,metrics){
+    if(mode==='az'||mode==='za')return (a,b)=>(mode==='za'?-1:1)*matrixAZ(a,b);
+    const [key,dir]=mode.split('-');
+    const value=id=>{const r=metrics.get(id);return key==='win'?r?.w?.win_rate:key==='usage'?r?.u?.share:r?.w?.denominator;};
+    return (a,b)=>{const x=value(a),y=value(b),ax=Number.isFinite(x),by=Number.isFinite(y);if(ax!==by)return ax?-1:1;if(ax&&x!==y)return dir==='asc'?x-y:y-x;return matrixAZ(a,b);};
+  }
+  function matrixSyncOrder(){for(const el of document.querySelectorAll('[data-matrix-axis]'))el.value=matrixOrder[el.dataset.matrixAxis];}
+  function matrixUpdateOrder(){
+    matrixSyncOrder();
+    if($('matrix-dialog').open){const table=$('matrix-table'),scroll=table.parentElement;renderMatrix(table,true);scroll.scrollTop=0;scroll.scrollLeft=0;}
+    if(!mobile){pcDiagramScope=null;syncPcDiagram();}
+  }
+  for(const el of document.querySelectorAll('[data-matrix-axis]'))el.addEventListener('change',()=>{const axis=el.dataset.matrixAxis;if((axis==='row'||axis==='col')&&matrixModes.has(el.value)&&enforceExpiry()){matrixOrder[axis]=el.value;matrixUpdateOrder();}else matrixSyncOrder();});
+  for(const el of document.querySelectorAll('[data-matrix-reset]'))el.addEventListener('click',()=>{if(enforceExpiry()){matrixOrder.row='az';matrixOrder.col='az';matrixUpdateOrder();}});
+  function renderMatrix(table=$('matrix-table'),fullRoster=false){const rows=sorted('matchup');table.replaceChildren();const extra=fullRoster?roster():[];const rowIds=[...new Set([...extra,...rows.map(r=>r.id[0])])],colIds=[...new Set([...extra,...joined().map(r=>r.id),...rows.flatMap(r=>r.id)])];const metrics=new Map(joined().map(r=>[r.id,r]));rowIds.sort(matrixComparator(matrixOrder.row,metrics));colIds.sort(matrixComparator(matrixOrder.col,metrics));const index=new Map(rows.map(r=>[JSON.stringify(r.id),r]));const thead=elt('thead'),head=elt('tr');const corner=elt('th','','自キャラ / 相手');corner.scope='col';head.append(corner);for(const id of colIds){const th=elt('th');th.scope='col';th.append(identity(id));head.append(th);}thead.append(head);const tbody=elt('tbody');for(const id of rowIds){const tr=elt('tr',id===chosen?'sel':''),th=elt('th');if(fullRoster)tr.dataset.character=id;th.scope='row';th.append(identity(id));tr.append(th);for(const opp of colIds){const r=index.get(JSON.stringify([id,opp])),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');if(r)td.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else td.textContent='—';tr.append(td);}tbody.append(tr);}table.append(thead,tbody);}
   // PC only: SF6-style full directional diagram, reusing the existing validated matchup rows.
   let pcDiagramScope=null,pcDiagramNear=typeof IntersectionObserver!=='function';
   function clearPcDiagram(message){if(mobile)return;const table=$('pc-diagram-table');if(!table)return;table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',message);}
   function syncPcDiagram(){if(mobile)return;const table=$('pc-diagram-table'),host=$('pc-diagram');if(!table||!host)return;
     if(pcDiagramScope!==active.scope){table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',active.scope?'表示位置に近づくと対戦ダイヤグラムを描画します':'集計待ち');}
     if(!active.scope||host.hidden||!pcDiagramNear)return;
-    if(pcDiagramScope!==active.scope){if(!available('matchup')){setText('pc-diagram-status','掲載できる相性データがありません');return;}renderMatrix(table,true);pcDiagramScope=active.scope;setText('pc-diagram-status','縦＝自キャラ／横＝相手。勝率・勝敗母数。— は未掲載（0%ではありません）。');}
+    if(pcDiagramScope!==active.scope){if(!available('matchup')){setText('pc-diagram-status','掲載できる相性データがありません');return;}renderMatrix(table,true);pcDiagramScope=active.scope;setText('pc-diagram-status','縦＝自キャラ／横＝相手。n=勝率の集計参加側数（勝利数＋敗北数）。同キャラ対戦は1試合につき2参加側。— は未掲載（0%ではありません）。');}
     else for(const tr of table.querySelectorAll('tbody tr'))tr.classList.toggle('sel',tr.dataset.character===chosen);
   }
   if(!mobile&&$('pc-diagram')){
@@ -494,7 +512,7 @@
   let detailFrame=0;function scheduleDetail(){if(detailFrame)cancelAnimationFrame(detailFrame);detailFrame=requestAnimationFrame(()=>{detailFrame=0;if($('detail-dialog').open&&enforceExpiry())renderDetails();});}
   $('detail-filter').addEventListener('input',scheduleDetail);
   for(const [id,step] of [['detail-prev',-1],['detail-next',1]])$(id).addEventListener('click',()=>{if(detailFrame){cancelAnimationFrame(detailFrame);detailFrame=0;}if(enforceExpiry()){detailPage+=step;renderDetails(false);}});
-  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){renderMatrix($('matrix-table'),!mobile);show('matrix-dialog');$('matrix-table').querySelector('tr.sel')?.scrollIntoView({block:'center'});}});
+  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){matrixSyncOrder();renderMatrix($('matrix-table'),true);show('matrix-dialog');const scroll=$('matrix-table').parentElement;scroll.scrollTop=0;scroll.scrollLeft=0;}});
   for(const [id,close] of [['detail-dialog','detail-close'],['matrix-dialog','matrix-close']]){$(close).addEventListener('click',()=>closeDialog(id));$(id).addEventListener('click',e=>{if(e.target===$(id))closeDialog(id);});}
   // Design03: original common-menu page order, native modal focus containment.
   // Do not initialize site-wide authentication, storage, theme, or external time services.
