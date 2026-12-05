@@ -206,7 +206,7 @@
   }
   function acChoose(id){
     if(!enforceExpiry()||!roster().includes(id))return;
-    characterId=id;$('ac-select').value=id;
+    characterId=id;$('ac-select').value=id;updatePeriodTitles();
     const r=joined().find(x=>x.id===id)||{},u=r.u,w=r.w,na='未収録';
     $('ac-hero').replaceChildren(identity(id));
     $('ac-metrics').replaceChildren(acMetric('使用率',u?pct(u.share):na),acMetric('使用順位',u?u.rank+'位':na),acMetric('使用回数',u?fmt(u.count)+'回':na),acMetric('勝率',w?rateNode(w.win_rate):na),acMetric('勝率順位',w?w.rank+'位':na),acMetric('勝率の母数',w?fmt(w.denominator)+'側':na));
@@ -401,7 +401,23 @@
     const t=elt('div','cond info');t.append(elt('small','','集計対象'),elt('strong','','ランクマッチ'));box.append(t);
     const p=elt('div','cond info period-box');const ps=elt('strong','','—');ps.id='period-label';p.append(elt('small','','集計期間'),ps);box.append(p);}
   function populateScope(){active.scope=active.doc.scopes[0];buildConditions();}
-  function render(){if(!active.doc||!active.scope)return;const {scope,metrics}=active.scope;const sides=metrics.usage.sample_count;const ids=roster();if(!hashApplied){hashApplied=true;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&ids.includes(h))chosen=h;}catch(_){}}if(chosen&&!ids.includes(chosen))chosen='';
+  function periodDisplaySuffix(doc){
+    if(!doc)return '';
+    const k=doc.periodMeta?.kind;
+    const names={day:'日',week:'週',month:'月',year:'年'};
+    return '（'+(k&&Object.prototype.hasOwnProperty.call(names,k)?names[k]:doc.requests===124?'日':'短時間')+'）';
+  }
+  function updatePeriodTitles(){
+    const suffix=periodDisplaySuffix(active.doc);
+    for(const [id,label] of [['usage-title','キャラクターランキング'],['rank-title','全段位分布'],['matchup-title','キャラ相性'],['scatter-title','使用率 × 勝率'],['detail-title','すべての集計'],['ac-title','キャラクター総合統計']]){
+      const node=$(id);if(node)node.textContent=label+suffix;
+    }
+    for(const [selector,label] of [['#matrix-dialog .dialog-header h3','全相性表'],['#ac-metrics','総合統計'],['#ac-rows','キャラ相性']]){
+      const el=document.querySelector(selector),heading=selector==='#matrix-dialog .dialog-header h3'?el:el?.closest('.ac-section')?.querySelector('h4');
+      if(heading)heading.textContent=label+suffix;
+    }
+  }
+  function render(){if(!active.doc||!active.scope)return;updatePeriodTitles();const {scope,metrics}=active.scope;const sides=metrics.usage.sample_count;const ids=roster();if(!hashApplied){hashApplied=true;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&ids.includes(h))chosen=h;}catch(_){}}if(chosen&&!ids.includes(chosen))chosen='';
     setText('tile-matches',fmt(sides/2));setText('tile-sides','参加側 '+fmt(sides));setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
     setText('period-label',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));
     setText('info-period',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));setText('info-observed',jpTime(active.doc.observed));setText('info-expires',jpTime(active.doc.expires));setText('info-version',scope.patch);setText('info-region',scope.region);setText('info-min',fmt(active.doc.minimum_count)+'件');
@@ -409,7 +425,7 @@
     fillStrip();renderRank();renderRanking();renderMatchup();renderScatter();}
   function closeDialog(id){const d=$(id);if(d.open){if(d.close)d.close();else d.removeAttribute('open');}}
   let detailPage=0;
-  function clearData(msg){$('detail-pager').hidden=true;setText('detail-page','—');detailPage=0;clearScatter(msg);active.doc=null;active.scope=null;chosen='';if(active.expiresTimer)clearTimeout(active.expiresTimer);setText('validity',msg);setText('data-status',msg);
+  function clearData(msg){$('detail-pager').hidden=true;setText('detail-page','—');detailPage=0;clearScatter(msg);active.doc=null;active.scope=null;chosen='';updatePeriodTitles();if(active.expiresTimer)clearTimeout(active.expiresTimer);setText('validity',msg);setText('data-status',msg);
     for(const id of ['tile-matches','tile-sides','tile-players','tile-characters','tile-characters-sub','tile-ranks','detail-count','select-count','info-period','info-observed','info-expires','info-version','info-region','info-min','matchup-target'])setText(id,'—');
     for(const id of ['rank-unlisted','char-strip','matchup-low','detail-body','detail-head','matrix-table'])$(id).replaceChildren();
     clearPcDiagram(msg);for(const id of ['rank-list','usage-list','matchup-list'])statusEmpty(id,msg);if(!mobile)setText('rank-axis-note','');for(const id of ['rank-caption','usage-subtitle','matchup-subtitle'])setText(id,msg);
