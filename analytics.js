@@ -79,9 +79,9 @@
   const mobile=document.documentElement.dataset.ptVariant==='m';
   const narrow=window.matchMedia('(max-width:740px)');
   let sort='usage',dsort='usage',matchMode='all',chosen='',detailType='usage',showAll=false,rankSort='order',rankDesc=false;
-  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャージュニア',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'範馬勇次郎',ZAFINA:'ザフィーナ'};
+  const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズー','MIARY ZO':'ミアリズー',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャーJr',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'範馬勇次郎',ZAFINA:'ザフィーナ'};
   const charName=id=>Object.prototype.hasOwnProperty.call(jp,id)?jp[id]:id;
-  const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charName(id).includes(q)||(id==='YUJIRO HANMA'&&'範馬勇次郎'.includes(q))||(id==='ROGER JR.'&&'ロジャーJr.'.toLowerCase().includes(q.toLowerCase()));
+  const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charName(id).includes(q)||(id==='YUJIRO HANMA'&&'範馬勇次郎'.includes(q))||(id==='ROGER JR.'&&('ロジャーJr.'.toLowerCase().includes(q.toLowerCase())||'ロジャージュニア'.includes(q)));
   function roster(){return [...new Set([...Object.keys(window.PT_STAT_EYES||{}),...sorted('usage').map(r=>r.id),...sorted('win').map(r=>r.id)])].sort((a,b)=>a.localeCompare(b,'en'));}
   const joinCache=new WeakMap();
   function joined(){if(!active.scope)return [];if(joinCache.has(active.scope))return joinCache.get(active.scope);const u=sorted('usage'),w=sorted('win'),wm=new Map(w.map((r,i)=>[r.id,{...r,rank:i+1}])),um=new Map(u.map((r,i)=>[r.id,{...r,rank:i+1}]));const rows=[...new Set([...um.keys(),...wm.keys()])].map(id=>({id,u:um.get(id),w:wm.get(id)}));joinCache.set(active.scope,rows);return rows;}
@@ -458,23 +458,35 @@
   }
   // RankMatchup02: independent row/column order; English canonical IDs, missing metrics last.
   const matrixOrder={row:'az',col:'az'};
-  const matrixModes=new Set(['az','za','win-desc','win-asc','usage-desc','usage-asc','count-desc','count-asc']);
+  const matrixModes=new Set(['az','za','win-desc','win-asc','usage-desc','usage-asc','count-desc','count-asc','affinity-asc','affinity-desc']);
   const matrixAZ=(a,b)=>a.localeCompare(b,'en',{sensitivity:'base'})||a.localeCompare(b,'en');
-  function matrixComparator(mode,metrics){
+  function matrixComparator(mode,metrics,axis,index){
     if(mode==='az'||mode==='za')return (a,b)=>(mode==='za'?-1:1)*matrixAZ(a,b);
     const [key,dir]=mode.split('-');
-    const value=id=>{const r=metrics.get(id);return key==='win'?r?.w?.win_rate:key==='usage'?r?.u?.share:r?.w?.denominator;};
+    const value=id=>{if(key==='affinity')return matrixReference?index.get(JSON.stringify(axis==='row'?[id,matrixReference]:[matrixReference,id]))?.win_rate:undefined;const r=metrics.get(id);return key==='win'?r?.w?.win_rate:key==='usage'?r?.u?.share:r?.w?.denominator;};
     return (a,b)=>{const x=value(a),y=value(b),ax=Number.isFinite(x),by=Number.isFinite(y);if(ax!==by)return ax?-1:1;if(ax&&x!==y)return dir==='asc'?x-y:y-x;return matrixAZ(a,b);};
   }
-  function matrixSyncOrder(){for(const el of document.querySelectorAll('[data-matrix-axis]'))el.value=matrixOrder[el.dataset.matrixAxis];}
+  let matrixReference=null;
+  function matrixSyncReference(){
+    const ids=roster().sort(matrixAZ),activeMode=Object.values(matrixOrder).some(v=>v.startsWith('affinity-'));
+    if(matrixReference===null||matrixReference&&!ids.includes(matrixReference))matrixReference=ids.includes(chosen)?chosen:'';
+    const sig=JSON.stringify(ids);
+    for(const el of document.querySelectorAll('[data-matrix-reference]')){
+      const box=el.closest('[data-matrix-reference-box]');box.hidden=!activeMode;el.disabled=!activeMode;box.parentElement.classList.toggle('has-affinity',activeMode);
+      if(el.dataset.roster!==sig){const options=[['','基準キャラを選択'],...ids.map(id=>[id,charName(id)])].map(([id,label])=>{const o=elt('option','',label);o.value=id;return o;});el.replaceChildren(...options);el.dataset.roster=sig;}
+      el.value=matrixReference;
+    }
+  }
+  function matrixSyncOrder(){for(const el of document.querySelectorAll('[data-matrix-axis]'))el.value=matrixOrder[el.dataset.matrixAxis];matrixSyncReference();}
   function matrixUpdateOrder(){
     matrixSyncOrder();
     if($('matrix-dialog').open){const table=$('matrix-table'),scroll=table.parentElement;renderMatrix(table,true);scroll.scrollTop=0;scroll.scrollLeft=0;}
     if(!mobile){pcDiagramScope=null;syncPcDiagram();}
   }
   for(const el of document.querySelectorAll('[data-matrix-axis]'))el.addEventListener('change',()=>{const axis=el.dataset.matrixAxis;if((axis==='row'||axis==='col')&&matrixModes.has(el.value)&&enforceExpiry()){matrixOrder[axis]=el.value;matrixUpdateOrder();}else matrixSyncOrder();});
+  for(const el of document.querySelectorAll('[data-matrix-reference]'))el.addEventListener('change',()=>{if(enforceExpiry()&&(el.value===''||roster().includes(el.value))){matrixReference=el.value;matrixUpdateOrder();}else matrixSyncReference();});
   for(const el of document.querySelectorAll('[data-matrix-reset]'))el.addEventListener('click',()=>{if(enforceExpiry()){matrixOrder.row='az';matrixOrder.col='az';matrixUpdateOrder();}});
-  function renderMatrix(table=$('matrix-table'),fullRoster=false){const rows=sorted('matchup');table.replaceChildren();const extra=fullRoster?roster():[];const rowIds=[...new Set([...extra,...rows.map(r=>r.id[0])])],colIds=[...new Set([...extra,...joined().map(r=>r.id),...rows.flatMap(r=>r.id)])];const metrics=new Map(joined().map(r=>[r.id,r]));rowIds.sort(matrixComparator(matrixOrder.row,metrics));colIds.sort(matrixComparator(matrixOrder.col,metrics));const index=new Map(rows.map(r=>[JSON.stringify(r.id),r]));const thead=elt('thead'),head=elt('tr');const corner=elt('th','','自キャラ / 相手');corner.scope='col';head.append(corner);for(const id of colIds){const th=elt('th');th.scope='col';th.append(identity(id));head.append(th);}thead.append(head);const tbody=elt('tbody');for(const id of rowIds){const tr=elt('tr',id===chosen?'sel':''),th=elt('th');if(fullRoster)tr.dataset.character=id;th.scope='row';th.append(identity(id));tr.append(th);for(const opp of colIds){const r=index.get(JSON.stringify([id,opp])),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');if(r)td.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else td.textContent='—';tr.append(td);}tbody.append(tr);}table.append(thead,tbody);}
+  function renderMatrix(table=$('matrix-table'),fullRoster=false){const rows=sorted('matchup');table.replaceChildren();const extra=fullRoster?roster():[];const rowIds=[...new Set([...extra,...rows.map(r=>r.id[0])])],colIds=[...new Set([...extra,...joined().map(r=>r.id),...rows.flatMap(r=>r.id)])];matrixSyncOrder();const metrics=new Map(joined().map(r=>[r.id,r])),index=new Map(rows.map(r=>[JSON.stringify(r.id),r]));rowIds.sort(matrixComparator(matrixOrder.row,metrics,'row',index));colIds.sort(matrixComparator(matrixOrder.col,metrics,'col',index));const thead=elt('thead'),head=elt('tr');const corner=elt('th','','自キャラ / 相手');corner.scope='col';head.append(corner);for(const id of colIds){const th=elt('th');th.scope='col';th.append(identity(id));head.append(th);}thead.append(head);const tbody=elt('tbody');for(const id of rowIds){const tr=elt('tr',id===chosen?'sel':''),th=elt('th');if(fullRoster)tr.dataset.character=id;th.scope='row';th.append(identity(id));tr.append(th);for(const opp of colIds){const r=index.get(JSON.stringify([id,opp])),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');if(r)td.append(rateNode(r.win_rate),elt('small','','n='+fmt(r.denominator)));else td.textContent='—';tr.append(td);}tbody.append(tr);}table.append(thead,tbody);}
   // PC only: SF6-style full directional diagram, reusing the existing validated matchup rows.
   let pcDiagramScope=null,pcDiagramNear=typeof IntersectionObserver!=='function';
   function clearPcDiagram(message){if(mobile)return;const table=$('pc-diagram-table');if(!table)return;table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',message);}
