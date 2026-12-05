@@ -739,3 +739,16 @@ html[data-pt-variant=pc][data-pt-standalone=analytics] #pc-diagram-table tr.sel 
 
 /* MatrixAffinity01: matrix-only reference selector; never changes top navigation. */
 .pt-matrix-order [data-matrix-reference-box][hidden]{display:none!important}.pt-matrix-order.has-affinity{grid-template-columns:repeat(3,minmax(0,1fr)) auto}@media(max-width:600px){.pt-matrix-order.has-affinity{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-matrix-order.has-affinity button{grid-column:auto;justify-self:stretch}}@media(orientation:landscape) and (min-width:601px) and (max-height:480px){.pt-matrix-order.has-affinity{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+
+/* MatrixFocusLayout01: reference-only comparison, never affects ordinary matrix or navigation. */
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus{width:100%;min-width:100%;max-width:100%;table-layout:fixed}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus th:first-child{width:30%;min-width:0;max-width:none;text-align:center}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus :is(th,td):nth-child(2){width:70%;min-width:0;max-width:none}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus :is(th,td){padding:5px 4px;overflow-wrap:anywhere}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-opponent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px;min-width:0}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .character-identity{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-width:0;max-width:100%}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .eye-icon{width:48px;height:12px;max-width:100%;object-fit:contain}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .character-label{font-size:12px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:center}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result{min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result strong{white-space:normal;font-size:13px}
+html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-result small{font-size:11px;white-space:normal;overflow-wrap:anywhere}
