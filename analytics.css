@@ -814,3 +814,8 @@ html #card-matchup header .rn-tools #matchup-char-control{min-width:0}
 html #card-matchup #matchup-char-select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 @media(min-width:801px){html[data-pt-variant=pc] #card-matchup header .rn-tools{flex-wrap:wrap}html[data-pt-variant=pc] #card-matchup header .rn-tools #matchup-char-control{flex:0 1 150px;width:150px}}
 html[data-pt-variant=m] #card-matchup header .rn-tools #matchup-char-control{grid-column:1/-1;width:100%}
+
+/* MatchupUIFix01: detail dialog only; no changes to navigation or global data. */
+#detail-dialog[data-kind=matchup] .rn-detail-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+#detail-dialog #detail-period-control{grid-column:1/-1;min-width:0}
+#detail-dialog #detail-period-status{flex:none;margin:0;padding:0 10px 5px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
