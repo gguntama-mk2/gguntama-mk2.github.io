@@ -423,22 +423,37 @@
   // Design07: paginate only the large directional matchup list. Search always covers every published row.
   const detailPageSize=50;
   function pageBounds(length,page){const pages=Math.max(1,Math.ceil(length/detailPageSize));const current=Math.min(Math.max(0,page),pages-1);return {pages,current,start:current*detailPageSize,end:Math.min(length,(current+1)*detailPageSize)};}
+  function detailFilterMatch(id,q){return !q||(Array.isArray(id)?id[0]===q:id===q);}
+  function detailFilterChoices(preferred=$('detail-filter').value){
+    const select=$('detail-filter'),rank=detailType==='rank';
+    const ids=rank?[...new Set(sorted('rank').map(r=>r.id))].sort((a,b)=>rankPos(a)-rankPos(b)||a.localeCompare(b,'ja')):roster();
+    const all=rank?'全段位':detailType==='matchup'?'全自キャラ':'全キャラクター';
+    const signature=JSON.stringify([detailType,ids]);
+    if(select.dataset.choices!==signature){
+      const first=elt('option','',all);first.value='';select.replaceChildren(first);
+      for(const id of ids){const o=elt('option','',rank?id:charName(id));o.value=id;select.append(o);}
+      select.dataset.choices=signature;
+    }
+    select.value=ids.includes(preferred)?preferred:'';
+    select.setAttribute('aria-label',rank?'段位で絞り込み':detailType==='matchup'?'自キャラで絞り込み':'キャラクターで絞り込み');
+    select.disabled=ids.length===0;
+  }
   function renderDetails(reset=true){
     if(reset)detailPage=0;
-    const q=$('detail-filter').value.trim(),body=$('detail-body');
+    detailFilterChoices();const q=$('detail-filter').value,body=$('detail-body');
     const fragment=document.createDocumentFragment();let rows=[];let range=null;
     $('detail-dialog').dataset.kind=detailType;
     if(detailType==='usage'||detailType==='win'){
       tableHead(['キャラクター','使用率 / 回数','勝率 / 母数','勝率順位']);
-      rows=ordered(rankedRoster(),dsort).filter(r=>findName(r.id,q));
+      rows=ordered(rankedRoster(),dsort).filter(r=>detailFilterMatch(r.id,q));
       for(const r of rows){const tr=elt('tr');for(const n of [identity(r.id),metricText(r,'usage'),metricText(r,'win'),elt('span','',r.w?.rank??'—')]){const td=elt('td');td.append(n);tr.append(td);}fragment.append(tr);}
     }else if(detailType==='missing'){
       tableHead(['キャラクター','使用率・勝率','相性']);const j=new Map(joined().map(r=>[r.id,r]));const a=new Set(sorted('matchup').map(r=>r.id[0]));
-      rows=roster().filter(id=>findName(id,q)&&(!j.get(id)?.u||!j.get(id)?.w||!a.has(id)));
+      rows=roster().filter(id=>detailFilterMatch(id,q)&&(!j.get(id)?.u||!j.get(id)?.w||!a.has(id)));
       for(const id of rows){const tr=elt('tr');const td=elt('td');td.append(identity(id));tr.append(td,elt('td','',j.get(id)?.u&&j.get(id)?.w?'掲載あり':'— / データなし'),elt('td','',a.has(id)?'掲載あり':'— / データなし'));fragment.append(tr);}
     }else{
       const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率','母数']:['段位','割合',punit()==='人日'?'人日':'人数']);
-      rows=sorted(detailType).filter(r=>Array.isArray(r.id)?(chosen&&(q===chosen||q===charName(chosen))?r.id[0]===chosen:r.id.some(id=>findName(id,q))):findName(r.id,q));
+      rows=sorted(detailType).filter(r=>detailFilterMatch(r.id,q));
       range=isMatch?pageBounds(rows.length,detailPage):null;if(range)detailPage=range.current;
       for(const r of range?rows.slice(range.start,range.end):rows){
         const tr=elt('tr'),td=elt('td'),value=elt('td','detail-right');
@@ -452,7 +467,7 @@
     const pager=$('detail-pager');pager.hidden=!range||range.pages<2;
     if(range){setText('detail-page',`${range.current+1} / ${range.pages} ページ`);$('detail-prev').disabled=range.current===0;$('detail-next').disabled=range.current>=range.pages-1;}
     setText('detail-count',fmt(rows.length)+'件'+(range&&rows.length?`（${fmt(range.start+1)}–${fmt(range.end)}件を表示）`:'')+' / '+active.scope.scope.region+' / '+jpTime(active.scope.scope.period_start)+' ～ '+jpTime(active.scope.scope.period_end));
-    $('detail-sort').parentElement.hidden=!['usage','win'].includes(detailType);$('detail-sort').value=dsort;$('detail-tabs').value=detailType==='win'?'usage':detailType;
+    $('detail-sort').disabled=!['usage','win'].includes(detailType);$('detail-sort').parentElement.hidden=$('detail-sort').disabled;$('detail-sort').value=dsort;$('detail-tabs').value=detailType==='win'?'usage':detailType;
     $('detail-scroll').scrollTop=0;
   }
   // RankMatchup02: independent row/column order; English canonical IDs, missing metrics last.
@@ -545,11 +560,11 @@
   function switchScope(region){$('global-panel').hidden=region;$('region-box').hidden=!region;$('global-switch').setAttribute('aria-pressed',String(!region));$('legion-switch').setAttribute('aria-pressed',String(region));if(!region)enforceExpiry();}
   $('global-switch').addEventListener('click',()=>switchScope(false));$('legion-switch').addEventListener('click',()=>switchScope(true));
   $('match-switch').addEventListener('change',()=>{if(enforceExpiry()){matchMode=$('match-switch').value;renderMatchup();}});
-  for(const b of document.querySelectorAll('[data-open-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.openDetail;dsort=detailType==='win'?'win':'usage';$('detail-filter').value=(detailType==='matchup'&&chosen)?charName(chosen):'';renderDetails();show('detail-dialog');}});
-  $('detail-tabs').addEventListener('change',()=>{if(enforceExpiry()){detailType=$('detail-tabs').value;renderDetails();}});
+  for(const b of document.querySelectorAll('[data-open-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.openDetail;dsort=detailType==='win'?'win':'usage';detailFilterChoices(detailType==='matchup'&&chosen?chosen:'');renderDetails();show('detail-dialog');}});
+  $('detail-tabs').addEventListener('change',()=>{if(enforceExpiry()){detailType=$('detail-tabs').value;detailFilterChoices('');renderDetails();}});
   $('detail-sort').addEventListener('change',()=>{if(enforceExpiry()){dsort=$('detail-sort').value;renderDetails();}});
   let detailFrame=0;function scheduleDetail(){if(detailFrame)cancelAnimationFrame(detailFrame);detailFrame=requestAnimationFrame(()=>{detailFrame=0;if($('detail-dialog').open&&enforceExpiry())renderDetails();});}
-  $('detail-filter').addEventListener('input',scheduleDetail);
+  $('detail-filter').addEventListener('change',scheduleDetail);
   for(const [id,step] of [['detail-prev',-1],['detail-next',1]])$(id).addEventListener('click',()=>{if(detailFrame){cancelAnimationFrame(detailFrame);detailFrame=0;}if(enforceExpiry()){detailPage+=step;renderDetails(false);}});
   $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){$('matrix-help').open=false;matrixSyncOrder();renderMatrix($('matrix-table'),true);show('matrix-dialog');const scroll=$('matrix-table').parentElement;scroll.scrollTop=0;scroll.scrollLeft=0;}});
   for(const [id,close] of [['detail-dialog','detail-close'],['matrix-dialog','matrix-close']]){$(close).addEventListener('click',()=>closeDialog(id));$(id).addEventListener('click',e=>{if(e.target===$(id))closeDialog(id);});}

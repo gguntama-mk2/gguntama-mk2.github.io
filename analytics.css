@@ -783,3 +783,13 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus .pt-focus-wl span{max-width:100%}
 html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagram-table).pt-matrix-focus thead .pt-focus-opponent{font-size:12px;line-height:1.2;text-align:center}
 @media(max-width:360px){html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table.pt-matrix-focus :is(.pt-focus-wl,.character-label,.pt-focus-result strong){font-size:11px}html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-table.pt-matrix-focus .pt-focus-result small{font-size:10px}}
+
+/* DetailSelect01: compact, exact-ID filters for the GLOBAL aggregate dialog only. */
+#detail-dialog .rn-detail-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px 10px;flex:none}
+#detail-dialog .rn-detail-controls:has(#detail-sort:not([disabled])){grid-template-columns:repeat(3,minmax(0,1fr))}
+#detail-dialog .rn-detail-controls .rn-control{min-width:0}
+#detail-dialog .rn-detail-controls select{width:100%;min-width:0;min-height:44px;height:44px;padding:5px 18px 5px 7px;font-size:12px}
+#detail-dialog #detail-count{margin:0;padding:3px 10px 6px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#detail-dialog .detail-pager{padding-block:3px;gap:8px}
+#detail-dialog .detail-scroll{min-height:0}
+@media(max-width:360px){#detail-dialog .rn-detail-controls:has(#detail-sort:not([disabled])){grid-template-columns:repeat(2,minmax(0,1fr))}#detail-dialog .rn-detail-controls:has(#detail-sort:not([disabled])) .pt-detail-filter{grid-column:1/-1}}
