@@ -495,8 +495,9 @@
     order[axis]=mode;
     if(mode.startsWith('affinity-')&&order[other].startsWith('affinity-'))order[other]='az';
   }
-  function matrixFocusRows(ids,reference,mode,index){
+  function matrixFocusRows(ids,reference,mode,index,metrics=null){
     const rows=ids.map(id=>({id,record:index.get(JSON.stringify([reference,id]))}));
+    if(metrics&&!mode.startsWith('affinity-')){const cmp=matrixComparator(mode,metrics,'col',index);return rows.sort((a,b)=>cmp(a.id,b.id));}
     return rows.sort((a,b)=>{const x=a.record?.win_rate,y=b.record?.win_rate,ax=Number.isFinite(x),by=Number.isFinite(y);if(ax!==by)return ax?-1:1;if(ax&&x!==y)return mode==='affinity-asc'?x-y:y-x;return matrixAZ(a.id,b.id);});
   }
   function matrixWinLoss(r){
@@ -508,11 +509,11 @@
     const raw=n*rate,wins=Math.round(raw),tolerance=Math.max(1e-9,4*Number.EPSILON*n);
     return tolerance<.25&&Math.abs(raw-wins)<=tolerance&&wins>=0&&wins<=n?[wins,n-wins]:null;
   }
-  function renderMatrixFocus(table,ids,reference,mode,index){
+  function renderMatrixFocus(table,ids,reference,mode,index,metrics=null){
     const thead=elt('thead'),head=elt('tr'),base=elt('th','','基準キャラ'),opp=elt('th');const labels=elt('div','pt-focus-opponent');for(const label of ['相手キャラ','勝敗','勝率'])labels.append(elt('span','',label));opp.append(labels);opp.setAttribute('aria-label','相手キャラ / 勝敗 / 勝率');
     base.scope='col';opp.scope='col';head.append(base,opp);thead.append(head);
     const tbody=elt('tbody');
-    for(const {id,record:r} of matrixFocusRows(ids,reference,mode,index)){
+    for(const {id,record:r} of matrixFocusRows(ids,reference,mode,index,metrics)){
       const tr=elt('tr',id===chosen?'sel':''),th=elt('th'),td=elt('td',r?(r.win_rate>=.55?'heat-high':r.win_rate<=.45?'heat-low':''):'');
       tr.dataset.character=id;th.scope='row';th.append(identity(reference));
       const item=elt('div','pt-focus-opponent'),result=elt('div','pt-focus-result'),wl=elt('div','pt-focus-wl'),counts=matrixWinLoss(r);
@@ -540,9 +541,65 @@
     }
   }
   function matrixSyncOrder(){for(const el of document.querySelectorAll('[data-matrix-axis]'))el.value=matrixOrder[el.dataset.matrixAxis];matrixSyncReference();}
+  const matrixWizard={token:0,ref:'',kind:'',doc:null,scope:null,busy:false,sort:'az'};
+  const matrixWizardAll='__PT_ALL_CHARACTERS__';
+  function matrixWizardReady(){return !!(matrixWizard.ref&&matrixWizard.kind&&!matrixWizard.busy&&matrixWizard.doc===active.doc&&matrixWizard.scope===active.scope&&$('matrix-dialog').open);}
+  function matrixWizardVisibility(){
+    const ready=matrixWizardReady(),all=matrixWizard.ref===matrixWizardAll;
+    $('matrix-wizard-period').disabled=!matrixWizard.ref||matrixWizard.busy;
+    $('matrix-wizard-char').disabled=matrixWizard.busy;
+    $('matrix-wizard-sort').hidden=!ready||all;
+    $('matrix-dialog').querySelector('.pt-matrix-order').hidden=!ready||!all;
+    $('matrix-dialog').querySelector('.matrix-scroll').hidden=!ready;
+  }
+  function matrixWizardInit(){
+    ++matrixWizard.token;Object.assign(matrixWizard,{ref:'',kind:'',doc:null,scope:null,busy:false,sort:'az'});
+    const sel=$('matrix-wizard-char');sel.replaceChildren();
+    for(const [id,label] of [['','基準キャラを選択'],[matrixWizardAll,'全キャラクター（全相性表）'],...roster().sort(matrixAZ).map(id=>[id,charName(id)])]){const opt=elt('option','',label);opt.value=id;sel.append(opt);}
+    sel.value='';$('matrix-wizard-period').value='';$('matrix-wizard-sort-select').value='az';$('matrix-table').replaceChildren();
+    $('matrix-help').open=false;setText('matrix-wizard-status','① 基準キャラを選択してください。');matrixWizardVisibility();
+  }
+  function matrixWizardRender(){
+    matrixWizardVisibility();if(!matrixWizardReady())return;
+    const table=$('matrix-table'),scroll=table.parentElement;
+    if(matrixWizard.ref===matrixWizardAll){renderMatrix(table,true);}
+    else{
+      table.replaceChildren();table.classList.add('pt-matrix-focus');table.setAttribute('aria-label',charName(matrixWizard.ref)+' / '+'全段位'+periodDisplaySuffix(active.doc));
+      const index=new Map(sorted('matchup').map(r=>[JSON.stringify(r.id),r])),metrics=new Map(joined().map(r=>[r.id,r]));
+      renderMatrixFocus(table,roster(),matrixWizard.ref,matrixWizard.sort,index,metrics);
+    }
+    scroll.scrollTop=0;scroll.scrollLeft=0;
+  }
+  $('matrix-wizard-char').addEventListener('change',()=>{
+    const ref=$('matrix-wizard-char').value;if(!enforceExpiry()||ref&&ref!==matrixWizardAll&&!roster().includes(ref))return;
+    ++matrixWizard.token;Object.assign(matrixWizard,{ref,kind:'',doc:null,scope:null,busy:false,sort:'az'});
+    $('matrix-wizard-period').value='';$('matrix-wizard-sort-select').value='az';$('matrix-table').replaceChildren();
+    setText('matrix-wizard-status',ref?'② 集計期間を選択してください。':'① 基準キャラを選択してください。');matrixWizardVisibility();
+  });
+  $('matrix-wizard-period').addEventListener('change',async()=>{
+    const kind=$('matrix-wizard-period').value,ref=matrixWizard.ref;if(!ref||!enforceExpiry())return;
+    if(!Object.prototype.hasOwnProperty.call(PERIOD_DAYS,kind)){++matrixWizard.token;Object.assign(matrixWizard,{kind:'',doc:null,scope:null,busy:false});$('matrix-table').replaceChildren();setText('matrix-wizard-status','② 集計期間を選択してください。');matrixWizardVisibility();return;}
+    const token=++matrixWizard.token,guard=()=>token===matrixWizard.token&&$('matrix-dialog').open;
+    Object.assign(matrixWizard,{kind:'',doc:null,scope:null,busy:true});matrixWizardVisibility();$('matrix-table').replaceChildren();
+    setText('matrix-wizard-status','集計期間を確認中…');
+    try{
+      const current=active.doc?.periodMeta?.kind||(active.doc?.requests===124?'day':'');
+      if(current!==kind){const anchor=$('period-date').value||null;if(!await periodSelect(kind,anchor,false,guard))throw Error('PERIOD_UNAVAILABLE');}
+      if(!guard())return;
+      const actual=active.doc?.periodMeta?.kind||(active.doc?.requests===124?'day':'');
+      if(actual!==kind||!active.scope||ref!==matrixWizardAll&&!roster().includes(ref))throw Error('PERIOD_MISMATCH');
+      Object.assign(matrixWizard,{kind,doc:active.doc,scope:active.scope,busy:false});
+      if(ref===matrixWizardAll){matrixOrder.row='az';matrixOrder.col='az';matrixReference='';matrixSyncOrder();}
+      setText('matrix-wizard-status',PERIOD_LABEL[kind]+' / '+'全段位'+' / '+jpTime(active.scope.scope.period_end)+' 終了');matrixWizardRender();
+    }catch(_){if(guard()){Object.assign(matrixWizard,{kind:'',doc:null,scope:null,busy:false});$('matrix-wizard-period').value='';setText('matrix-wizard-status','選択期間の集計を取得できません。期間を選び直してください。');matrixWizardVisibility();}}
+    finally{if(token===matrixWizard.token){matrixWizard.busy=false;matrixWizardVisibility();}}
+  });
+  $('matrix-wizard-sort-select').addEventListener('change',()=>{const v=$('matrix-wizard-sort-select').value;if(matrixWizardReady()&&matrixModes.has(v)&&enforceExpiry()){matrixWizard.sort=v;matrixWizardRender();}});
+  $('matrix-wizard-reset').addEventListener('click',()=>{if(matrixWizardReady()&&enforceExpiry()){matrixWizard.sort='az';$('matrix-wizard-sort-select').value='az';matrixWizardRender();}});
+  $('matrix-dialog').addEventListener('close',()=>{if(!$('matrix-dialog').open){++matrixWizard.token;matrixWizard.busy=false;matrixWizard.doc=null;matrixWizard.scope=null;}});
   function matrixUpdateOrder(){
     matrixSyncOrder();
-    if($('matrix-dialog').open){const table=$('matrix-table'),scroll=table.parentElement;renderMatrix(table,true);scroll.scrollTop=0;scroll.scrollLeft=0;}
+    if(matrixWizardReady()&&matrixWizard.ref===matrixWizardAll)matrixWizardRender();
     if(!mobile){pcDiagramScope=null;syncPcDiagram();}
   }
   for(const el of document.querySelectorAll('[data-matrix-axis]'))el.addEventListener('change',()=>{const axis=el.dataset.matrixAxis;if((axis==='row'||axis==='col')&&matrixModes.has(el.value)&&enforceExpiry()){matrixSetAxisMode(matrixOrder,axis,el.value);matrixUpdateOrder();}else matrixSyncOrder();});
@@ -582,7 +639,7 @@
   let detailFrame=0;function scheduleDetail(){if(detailFrame)cancelAnimationFrame(detailFrame);detailFrame=requestAnimationFrame(()=>{detailFrame=0;if($('detail-dialog').open&&enforceExpiry())renderDetails();});}
   $('detail-filter').addEventListener('change',scheduleDetail);
   for(const [id,step] of [['detail-prev',-1],['detail-next',1]])$(id).addEventListener('click',()=>{if(detailFrame){cancelAnimationFrame(detailFrame);detailFrame=0;}if(enforceExpiry()){detailPage+=step;renderDetails(false);}});
-  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){$('matrix-help').open=false;matrixSyncOrder();renderMatrix($('matrix-table'),true);show('matrix-dialog');const scroll=$('matrix-table').parentElement;scroll.scrollTop=0;scroll.scrollLeft=0;}});
+  $('matrix-open').addEventListener('click',()=>{if(enforceExpiry()){matrixWizardInit();show('matrix-dialog');matrixWizardVisibility();}});
   for(const [id,close] of [['detail-dialog','detail-close'],['matrix-dialog','matrix-close']]){$(close).addEventListener('click',()=>closeDialog(id));$(id).addEventListener('click',e=>{if(e.target===$(id))closeDialog(id);});}
   // Design03: original common-menu page order, native modal focus containment.
   // Do not initialize site-wide authentication, storage, theme, or external time services.
@@ -706,15 +763,15 @@
     }else s.value=day||index.latest;
     s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';
   }
-  function periodCommit(doc,kind,anchor,gen){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
-  async function periodSelect(kind,anchor=null,reload=false){
+  function periodCommit(doc,kind,anchor,gen,keepMatrix=false){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])if(!keepMatrix||id!=='matrix-dialog')closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
+  async function periodSelect(kind,anchor=null,reload=false,matrixGuard=null){
     if(pstate.initializing)return;const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：保存済み集計を確認中…（現在の表示を維持）');const timer=setTimeout(()=>controller.abort(),15000);
     try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const gen=idx.entries[anchor];
-      if(pstate.generation===gen&&pstate.shown===kind){periodStatus(PERIOD_LABEL[kind]+'：確認済みの選択期間を表示中');return;}
+      if(pstate.generation===gen&&pstate.shown===kind){pcheck(!matrixGuard||matrixGuard());periodStatus(PERIOD_LABEL[kind]+'：確認済みの選択期間を表示中');return true;}
       const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen}),anchor),name=kind+'.json';
       const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
-      const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0);
-      periodCommit(doc,kind,anchor,gen);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
+      const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0&&(!matrixGuard||matrixGuard()));
+      periodCommit(doc,kind,anchor,gen,!!matrixGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;return true;
     }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：期間別集計は準備中（未提供・取得または検証失敗）。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)periodDates(pstate.index);}}
     finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;pstate.controller=null;periodControls();}}
   }

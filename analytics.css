@@ -793,3 +793,11 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 #detail-dialog .detail-pager{padding-block:3px;gap:8px}
 #detail-dialog .detail-scroll{min-height:0}
 @media(max-width:360px){#detail-dialog .rn-detail-controls:has(#detail-sort:not([disabled])){grid-template-columns:repeat(2,minmax(0,1fr))}#detail-dialog .rn-detail-controls:has(#detail-sort:not([disabled])) .pt-detail-filter{grid-column:1/-1}}
+
+/* RF03 MatrixWizard: scoped to full matrix dialog, never top navigation. */
+#matrix-dialog :is(.pt-matrix-order,.matrix-scroll,#matrix-wizard-sort)[hidden]{display:none!important}
+#matrix-dialog .pt-matrix-wizard,#matrix-dialog #matrix-wizard-sort{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:6px;padding:4px 12px;flex:none;min-width:0}
+#matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) label{display:grid;gap:3px;min-width:0;font-size:12px;color:var(--sub,#bac0c5)}
+#matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) :is(select,button){width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:5px;font:inherit;font-size:12px;color:var(--text,#f0f1f3);background:var(--panel,#24272d);border:1px solid var(--line,#777e85);border-radius:6px}
+#matrix-dialog #matrix-wizard-status{flex:none;margin:3px 12px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) :is(select,button):focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
