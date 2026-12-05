@@ -666,7 +666,15 @@
     $('period-latest').disabled=pstate.initializing||!pstate.latest;
     $('period-refresh').disabled=pstate.initializing||pstate.busy;
   }
-  function periodDates(index){const s=$('period-date');s.replaceChildren();for(const d of Object.keys(index.entries).sort().reverse()){const o=elt('option','',d);o.value=d;s.append(o);}s.value=index.entries[pstate.anchor]?pstate.anchor:index.latest;s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';}
+  function periodDates(index){
+    const s=$('period-date');s.replaceChildren();
+    for(const d of Object.keys(index.entries).sort().reverse()){const o=elt('option','',d);o.value=d;s.append(o);}
+    const day=pstate.anchor||dailyEndDay(pstate.latest);
+    if(day&&!Object.prototype.hasOwnProperty.call(index.entries,day)){
+      const o=elt('option','',day+'（保存日一覧外）');o.value='';o.disabled=true;s.prepend(o);s.value='';
+    }else s.value=day||index.latest;
+    s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';
+  }
   function periodCommit(doc,kind,anchor,gen){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
   async function periodSelect(kind,anchor=null,reload=false){
     if(pstate.initializing)return;const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：保存済み集計を確認中…（現在の表示を維持）');const timer=setTimeout(()=>controller.abort(),15000);
@@ -676,7 +684,7 @@
       const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
       const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0);
       periodCommit(doc,kind,anchor,gen);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
-    }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：期間別集計は準備中（未提供・取得または検証失敗）。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)$('period-date').value=pstate.index.entries[pstate.anchor]?pstate.anchor:pstate.index.latest;}}
+    }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：期間別集計は準備中（未提供・取得または検証失敗）。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)periodDates(pstate.index);}}
     finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;pstate.controller=null;periodControls();}}
   }
   function periodLatest(){
@@ -685,7 +693,7 @@
     if(!pstate.latest){periodStatus('日：最新日次集計が未取得です。ページを再読み込みしてください。');periodControls();return;}
     if(active.doc!==pstate.latest)periodCommit(pstate.latest,'day','','');
     pstate.shown='day';pstate.anchor='';pstate.generation='';$('period-missing-box').hidden=true;
-    if(pstate.index)$('period-date').value=pstate.index.latest;
+    if(pstate.index)periodDates(pstate.index);
     if(!pstate.index&&dailyEndDay(pstate.latest))$('period-date-fixed').textContent=dailyEndDay(pstate.latest);
     periodStatus('日：取得済みの最新日次集計を表示中。');periodControls();
   }
@@ -704,7 +712,18 @@
     const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);
     content.append(conditions,msg,details);panel.append(header,content);$('global-panel').prepend(panel);pstate.busy=true;periodControls();
   }
-  function periodDailyReady(){pstate.latest=active.doc;const day=dailyEndDay(pstate.latest);if(day)$('period-date-fixed').textContent=day;pstate.initializing=false;pstate.busy=false;periodControls();periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。週・月・年は保存済み集計を確認します。':'最新日次集計未提供。保存済み期間は選択時に確認します。');}
+  async function periodDailyReady(){
+    pstate.latest=active.doc;const day=dailyEndDay(pstate.latest);if(day)$('period-date-fixed').textContent=day;
+    periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を確認中…':'最新日次集計未提供。保存日一覧を確認中…');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pcheck(!controller.signal.aborted);
+      periodDates(idx);pstate.index=idx;refreshFreshness();
+      periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。保存日を選択できます。':'最新日次集計未提供。保存済み期間を選択してください。');
+    }catch(_){
+      periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を取得できません。「保存日確認」で再試行できます。':'最新日次集計・保存日一覧未取得。「保存日確認」で再試行できます。');
+    }finally{clearTimeout(timer);pstate.initializing=false;pstate.busy=false;periodControls();}
+  }
 
   // Period04 optional sidecar, never fetched during initial daily load.
   const tstate={seq:0,controller:null,data:null};
