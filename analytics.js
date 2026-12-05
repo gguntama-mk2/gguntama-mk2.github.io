@@ -339,14 +339,14 @@
   const rankingLabels={usage:'使用順位',win:'勝率順位',count:'母数順位',name:'名前順'};
   function rankingOrder(all,mode){const rows=ordered(all,mode);if(mode==='usage'||mode==='win'){const key=mode==='usage'?'u':'w';rows.sort((a,b)=>(a[key]?.rank??Infinity)-(b[key]?.rank??Infinity)||0);}return rows;}
   function rankingNumber(r,mode,index){if(mode==='usage')return r.u?.rank??'—';if(mode==='win')return r.w?.rank??'—';if(mode==='count'&&!r.w)return '—';return index+1;}
-  function ratingRow(r,number,label){const li=elt('li','rn-row'+(r.id===chosen?' sel':''));li.dataset.character=r.id;const b=elt('button','char-link');b.type='button';b.append(identity(r.id));b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',()=>{if(enforceExpiry()){setChosen(r.id);const trigger=[...$('usage-list').querySelectorAll('button.char-link')].find(x=>x.closest('li')?.dataset.character===r.id);openCharacter(r.id,trigger||$('main-search'));}});
+  function ratingRow(r,number,label){const li=elt('li','rn-row'+(r.id===chosen?' sel':''));li.dataset.character=r.id;const b=elt('button','char-link');b.type='button';b.append(identity(r.id));b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',()=>{if(enforceExpiry()){setChosen(r.id);const trigger=[...$('usage-list').querySelectorAll('button.char-link')].find(x=>x.closest('li')?.dataset.character===r.id);openCharacter(r.id,trigger||$('main-sort'));}});
     const na=()=>elt('span','neutral','未収録');const cu=elt('div','c-use'),cw=elt('div','c-win'),ws=elt('div','c-wsub');
     if(r.u){cu.append(elt('strong','',pct(r.u.share)),meter(r.u.share,false,ranking.maxU));}else cu.append(na());
     if(r.w){cw.append(rateNode(r.w.win_rate),meter(r.w.win_rate,true));ws.append(elt('small','c-wrk',r.w.rank+'位'),elt('small','c-den',fmt(r.w.denominator)+'側'));}else{cw.append(na());}
     const n=elt('small','rn-n',number);n.title=label+'：'+number;n.setAttribute('aria-label',n.title);li.append(n,b,cu,elt('small','c-cnt',r.u?fmt(r.u.count)+'回':'未収録'),cw,ws);return li;}
   const ranking={maxU:.01};
   function syncRankToggle(rows,cap){const expanded=showAll,can=rows.length>(mobile?10:15);for(const id of ['rank-toggle','rank-toggle-bottom']){const b=$(id);b.hidden=id==='rank-toggle-bottom'?!expanded||!can:!can;b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'閉じる（上位のみ）':'全て表示（'+rows.length+'）';}}
-  function renderRanking(){const list=$('usage-list');list.replaceChildren();const q=$('main-search').value.trim();const all=rankedRoster();const order=rankingOrder(all,sort),label=rankingLabels[sort]||rankingLabels.usage;setText('usage-order-label',label);const positions=new Map(order.map((r,i)=>[r.id,rankingNumber(r,sort,i)]));const rows=order.filter(r=>findName(r.id,q));
+  function renderRanking(){const list=$('usage-list');list.replaceChildren();const all=rankedRoster();const order=rankingOrder(all,sort),label=rankingLabels[sort]||rankingLabels.usage;setText('usage-order-label',label);const positions=new Map(order.map((r,i)=>[r.id,rankingNumber(r,sort,i)]));const rows=order;
     if(!rows.length){statusEmpty('usage-list','該当データなし');setText('usage-subtitle','表示 0件 / 該当データなし');syncRankToggle(rows,0);return;}
     ranking.maxU=Math.max(.01,Math.ceil(Math.max(0,...all.map(r=>100*(r.u?.share??0))))/100);
     const cap=showAll?rows.length:(mobile?10:15);let shown=rows.slice(0,cap);
@@ -512,7 +512,6 @@
   narrow.addEventListener?.('change',()=>{if(active.doc)renderScatter();});
   function switchScope(region){$('global-panel').hidden=region;$('region-box').hidden=!region;$('global-switch').setAttribute('aria-pressed',String(!region));$('legion-switch').setAttribute('aria-pressed',String(region));if(!region)enforceExpiry();}
   $('global-switch').addEventListener('click',()=>switchScope(false));$('legion-switch').addEventListener('click',()=>switchScope(true));
-  $('main-search').addEventListener('input',()=>{if(enforceExpiry())renderRanking();});
   $('match-switch').addEventListener('change',()=>{if(enforceExpiry()){matchMode=$('match-switch').value;renderMatchup();}});
   for(const b of document.querySelectorAll('[data-open-detail]'))b.addEventListener('click',()=>{if(enforceExpiry()){detailType=b.dataset.openDetail;dsort=detailType==='win'?'win':'usage';$('detail-filter').value=(detailType==='matchup'&&chosen)?charName(chosen):'';renderDetails();show('detail-dialog');}});
   $('detail-tabs').addEventListener('change',()=>{if(enforceExpiry()){detailType=$('detail-tabs').value;renderDetails();}});
