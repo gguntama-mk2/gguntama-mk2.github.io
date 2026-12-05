@@ -801,3 +801,10 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 #matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) :is(select,button){width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:5px;font:inherit;font-size:12px;color:var(--text,#f0f1f3);background:var(--panel,#24272d);border:1px solid var(--line,#777e85);border-radius:6px}
 #matrix-dialog #matrix-wizard-status{flex:none;margin:3px 12px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
 #matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) :is(select,button):focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
+
+/* RankFilterRelease01: presentation only; no rank data connection. */
+#global-panel #global-rank-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--line,#62676e);border-radius:10px;background:var(--panel,#1b1d21)}
+#global-panel #global-rank-preview label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+#global-panel #global-rank-preview select{width:100%;min-width:0;min-height:44px;box-sizing:border-box;color:var(--text);background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:8px;padding:5px 8px;font:inherit}
+#global-panel #global-rank-preview select:focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
+#global-panel #global-rank-preview .rn-note{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
