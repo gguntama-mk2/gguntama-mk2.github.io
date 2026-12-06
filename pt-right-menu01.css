@@ -1,0 +1,63 @@
+/* PROJECT T RightMenuUnify01: desktop menus only, shared geometry and type.
+   No change to clock, header, navigation, mobile or theme tokens. */
+:is(html[data-pt-variant="pc"] #a-menu, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnTab) :is(small,.mn-tx) {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 800;
+  letter-spacing: .14em; line-height: 1; padding-left: .14em;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) {
+  box-sizing: border-box; width: min(100vw, 480px); max-width: 100%; overflow: hidden;
+  font-family: var(--font-ui);
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) > .mn-body {
+  box-sizing: border-box; min-height: 0; min-width: 0; flex: 1 1 0;
+  gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) > .mn-body::-webkit-scrollbar { display: none; }
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-ttl {
+  flex: none; font-size: 12px; font-weight: 800; line-height: 16px;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links {
+  flex: none; gap: 6px; grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: minmax(clamp(48px, calc((100vh - 260px) / 9), 68px),auto);
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links button {
+  min-width: 0; min-height: 0; padding: 4px 12px; font-family: var(--font-ui); line-height: 1.3;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links button .en {
+  font-size: 10px; font-weight: 800; line-height: 1.2; letter-spacing: .12em;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links button b {
+  font-size: 16px; font-weight: 800; line-height: 1.3;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .themebox {
+  flex: none; gap: 10px; font-size: 14px; font-weight: 800; line-height: 1.3; color: var(--text);
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .themesel {
+  box-sizing: border-box; min-width: 0; min-height: 40px; max-width: 100%; padding: 5px 12px 5px 14px; font-size: 16px; font-weight: 800;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-bob {
+  flex: none; align-self: flex-end; width: clamp(55px, 11vh, 121px); height: auto;
+  aspect-ratio: 300 / 328; margin-top: auto; background-position: center; background-size: contain; background-repeat: no-repeat;
+  filter: drop-shadow(0 5px 0 rgba(0,0,0,.28)); transform: rotate(-4deg); transform-origin: 50% 90%; pointer-events: none; user-select: none;
+}
+html[data-pt-variant="pc"] #a-menu-dialog .mn-bob { background-image: url("assets/pt-right-menu-bob.webp"); }
+html[data-pt-variant="pc"] #a-menu-dialog[open] .mn-bob { animation: ptRightMenuBob 3.2s ease-in-out .5s infinite; }
+@keyframes ptRightMenuBob { 0%,100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(-1deg) translateY(-6px); } }
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) > .mn-close {
+  box-sizing: border-box; width: 44px; min-width: 44px; padding: calc(20px + env(safe-area-inset-top, 0px)) 0 20px;
+}
+:is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-cl {
+  font-size: 15px; font-weight: 800; line-height: 1; letter-spacing: .34em;
+}
+@media (max-width: 719.98px) {
+  :is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) { width: 100vw; }
+  :is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) > .mn-body { padding-left: 14px; padding-right: 14px; }
+  :is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links button { padding-left: 8px; padding-right: 8px; }
+  :is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-links button b { font-size: clamp(12px, 3.7vw, 16px); }
+}
+@media (max-height: 560px) {
+  :is(html[data-pt-variant="pc"] #a-menu-dialog, html:not([data-ver="sp"]) body[data-pt-compact-header] #mnPanel) .mn-bob { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-pt-variant="pc"] #a-menu-dialog[open] .mn-bob { animation: none; } }
