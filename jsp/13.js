@@ -289,3 +289,54 @@ const THEME_KEY="tekken-checksheet-theme";const THEME_BG={navy:"#1a1c2c",heat:"#
 (function initTheme(){let t="gold";try{t=localStorage.getItem(THEME_KEY)||"gold";}catch(_){}
 applyTheme(t);document.getElementById("theme").addEventListener("change",e=>{applyTheme(e.target.value);try{localStorage.setItem(THEME_KEY,e.target.value);}catch(_){}});})();load();initTip();numJumpSetup({host:$("numJump"),cellOf:()=>null,refilter:()=>renderList(),top:()=>{const tp=document.querySelector(".top");return(tp?tp.offsetHeight:0)+sqStuckH();}});sqSetup({input:$("q"),top:()=>{const tp=document.querySelector(".top");return tp?tp.offsetHeight:0;},full:true});{let mp=null;shSetup({rows:()=>[...document.querySelectorAll("#list .card[data-i]")],info:el=>{if(!mp||mp.src!==M){mp={src:M,map:new Map(M.map(m=>[String(m.i),m]))};}const m=mp.map.get(el.dataset.i);return m?{idx:m.o,nums:m.nums,hay:m.q,qa:m.qa,cols:m.cols,cmd:normQ((m.a.command||"")+" "+((m.a.ci||"").replace(/[.^]/g,"")))}:null;},cellOf:(el,id)=>el.querySelector('.cell[data-col="'+id+'"]'),badge:true});}
 jumpSetup({host:$("jumpNav"),collapse:true,closeOnGo:true,rowOf:i=>{const m=M[i];return m?document.querySelector('#list .card[data-i="'+m.i+'"]'):null;},offset:()=>{const tp=document.querySelector(".top");return(tp?tp.offsetHeight:0)+njBarH();}});(function(){const go=()=>{buildMoves();renderTop();renderList();};if(PTMV.isLazy(current))PTMV.ensure(current).then(go,e=>{console.error("[PTMV] "+current+" の技データを読めませんでした",e);go();});else go();})();
+
+// Read-only recovery export for all characters and both storage generations.
+(() => {
+  const status = document.getElementById("ioMsg");
+  const importButton = document.getElementById("ioImport");
+  if (!status || !importButton) return;
+
+  const button = document.createElement("button");
+  button.id = "ioRecoveryExport";
+  button.type = "button";
+  button.className = importButton.className;
+  button.textContent = "保全用JSONを保存";
+  status.before(button);
+
+  button.addEventListener("click", () => {
+    let partial = false;
+    const read = key => {
+      try {
+        return {raw: localStorage.getItem(key), readable: true};
+      } catch (_) {
+        partial = true;
+        return {raw: null, readable: false};
+      }
+    };
+
+    let url;
+    try {
+      const items = [[STORE_KEY, state], [MEMO_KEY, memos], [REVIEW_KEY, reviews]].map(([key, inMemory]) => ({
+        key,
+        legacy: read(key),
+        modern: read(key + ":pt-v2"),
+        in_memory: inMemory
+      }));
+      const pendingRestore = read("project-t:checksheet:restore-journal:v1");
+      const backup = {format: "PT_CHECKSHEET_READONLY_V1", items, pending_restore: pendingRestore, partial};
+      const file = new Blob([JSON.stringify(backup, null, 2)], {type: "application/json"});
+      url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "project-t-checksheet-backup.json";
+      link.click();
+      status.textContent = partial
+        ? "一部の保存値を読み取れませんでした。取得できた内容をJSONで保存します。"
+        : "保全用JSONのダウンロードを開始しました。保存先を確認してください。";
+    } catch (_) {
+      status.textContent = "保全用JSONを書き出せませんでした。編集を残すには画面を開いたまま再度お試しください。";
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+  });
+})();
