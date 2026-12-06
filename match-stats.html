@@ -253,6 +253,32 @@ html:not([data-ver="sp"]) main.grid > section {
 html:not([data-ver="sp"]) main.grid #secTrend #trend {
   grid-template-columns: minmax(0,1fr);
 }
+</style><style id="ptVsCompactWidth01">
+/* VSStatsCompactWidth01: match VS .wrapsg maximum width; preserve the header and single-column layout. */
+html:not([data-ver="sp"]) body[data-pt-compact-header] > .wrap > :is(.vsgo,.lead,#status,#login,main.grid,small.foot) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+}
+@media (min-width: 761px) {
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid { gap: 10px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid > section.box { border-radius: 16px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .boxhd { padding: 8px 12px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .boxbody { padding: 9px 12px 11px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .filtergrid { gap: 8px 10px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .metric { padding: 7px 9px; border-radius: 14px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .tbl thead th { padding: 5px 8px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .tbl td { padding: 5px 8px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid .ownbtn { min-height: 32px; }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] main.grid #secTrend .chart svg {
+    display: block;
+    width: min(100%, 760px);
+    height: auto;
+    max-height: 226px;
+    margin-inline: auto;
+  }
+}
 </style></head><body data-pt-compact-header>
 <button type="button" class="mn-tab" id="mnTab" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="mnPanel" aria-expanded="false"><span class="mn-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mn-tx" aria-hidden="true">MENU</span></button>
 <div class="mn" id="mn" aria-hidden="true">
