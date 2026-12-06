@@ -1,0 +1,15 @@
+/* Resolve08 — M jump navigation only. Official Theme_Sync01 color tokens. */
+html[data-theme="gold"]{--pt-m-jump-accent:#f2c14e;}
+html[data-theme="navy"]{--pt-m-jump-accent:#ff4f7b;}
+html[data-theme="heat"]{--pt-m-jump-accent:#ff7a2f;}
+html[data-theme="steel"]{--pt-m-jump-accent:#4aa8ff;}
+html[data-theme="jade"]{--pt-m-jump-accent:#34d399;}
+html[data-theme="dojo"]{--pt-m-jump-accent:#c8372d;}
+@media not (forced-colors:active){
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a){--pt-jump-accent:var(--pt-m-jump-accent,#f2c14e);}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a)[aria-current="page"]::before{background-image:linear-gradient(0deg,color-mix(in srgb,var(--pt-jump-accent) 48%,transparent),transparent),var(--pt-nav-art)!important;}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a)[aria-current="page"]{outline:1px solid var(--pt-jump-accent)!important;outline-offset:-1px!important;}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a):focus-visible{outline:2px solid var(--pt-jump-accent)!important;outline-offset:1px!important;}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a):hover::before{filter:brightness(1.18);}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a):active::before{filter:brightness(.92);}
+}

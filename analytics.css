@@ -819,3 +819,13 @@ html[data-pt-variant=m] #card-matchup header .rn-tools #matchup-char-control{gri
 #detail-dialog[data-kind=matchup] .rn-detail-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 #detail-dialog #detail-period-control{grid-column:1/-1;min-width:0}
 #detail-dialog #detail-period-status{flex:none;margin:0;padding:0 10px 5px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+
+/* Resolve07 UI-02: dedicated PC sticky header; no fixed overlay over controls. */
+html[data-pt-variant=pc] {scroll-padding-top:calc(72px + env(safe-area-inset-top,0px));}
+html[data-pt-variant=pc] body>.a-top{position:sticky;top:0;z-index:40;width:min(1800px,calc(100% - 24px));margin:0 auto;min-height:72px;height:auto;box-sizing:border-box;padding:calc(5px + env(safe-area-inset-top,0px)) 0 5px;display:flex;align-items:center;justify-content:flex-start;gap:10px;background:var(--bg);border-bottom:1px solid var(--line);}
+html[data-pt-variant=pc] body>.a-top .a-brand{flex:1 1 auto;min-width:0;}
+html[data-pt-variant=pc] body>.a-top .titleright{position:static;flex:0 0 auto;width:auto;pointer-events:auto;}
+html[data-pt-variant=pc] body>.a-top .a-menu{position:static;flex:0 0 auto;z-index:auto;border-radius:12px;border:2px solid var(--pop-edge,var(--line));}
+html[data-pt-variant=pc] .a-shell{margin-top:4px;}
+@media(min-width:700px) and (max-width:1167px){html[data-pt-variant=pc] body>.a-top{width:auto;margin-left:42px;margin-right:12px;}}
+@media(max-width:699px){html[data-pt-variant=pc] body>.a-top{flex-wrap:wrap;gap:6px;}html[data-pt-variant=pc] body>.a-top .a-brand{flex-basis:100%;}html[data-pt-variant=pc] body>.a-top .titleright{margin-left:auto!important;}html[data-pt-variant=pc]{scroll-padding-top:120px;}}
