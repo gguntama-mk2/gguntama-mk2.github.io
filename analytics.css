@@ -865,3 +865,15 @@ html[data-pt-variant=pc] .a-shell{margin-top:4px;}
     right: calc(env(safe-area-inset-right, 0px) + var(--mn-tab, 52px) + 7px);
   }
 }
+
+/* AnalyticsHeaderBand01: PC title flows with the page; keep fixed clock and MENU. */
+html[data-pt-standalone="analytics"][data-pt-variant="pc"] {
+  scroll-padding-top: auto;
+}
+html[data-pt-standalone="analytics"][data-pt-variant="pc"] body > .a-top {
+  position: relative;
+  top: auto;
+  z-index: auto;
+  background: transparent;
+  border-bottom-color: transparent;
+}
