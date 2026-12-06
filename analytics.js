@@ -90,7 +90,7 @@
   function rateNode(v){if(v==null)return elt('span','neutral','—');const shown=Number((100*v).toFixed(2));return elt('strong',shown>50?'positive':shown<50?'negative':'neutral',(shown>50?'▲ ':shown<50?'▼ ':'= ')+pct(v));}
   function identity(id){const n=imgFor(id,'char');n.title=charName(id);return n;}
   function meter(v,win=false,max=1){const s=elt('span','a-meter'+(win?' a-winmeter':''));const bar=elt('progress');bar.max=max;bar.value=v;bar.setAttribute('aria-label',(win?'勝率 ':'使用率 ')+pct(v)+' / 軸上限 '+pct(max));s.append(bar);return s;}
-  function metricText(r,k){const d=elt('div','a-metric');const w=k==='win',m=w?r.w:r.u;if(!m){d.append(elt('span','neutral','未収録'));return d;}if(w)d.append(rateNode(m.win_rate));else d.append(elt('strong','',pct(m.share)));d.append(elt('small','',w?'勝敗確定 '+fmt(m.denominator)+'側':fmt(m.count)+'回'));return d;}
+  function metricText(r,k){const d=elt('div','a-metric');const w=k==='win',m=w?r.w:r.u;if(!m){d.append(elt('span','neutral','未収録'));return d;}if(w)d.append(rateNode(m.win_rate));else d.append(elt('strong','',pct(m.share)));d.append(elt('small','',w?'勝敗確定 '+fmt(m.denominator)+'回':fmt(m.count)+'回'));return d;}
   // ---- all-rank distribution: every observed rank individually, unlisted people shown apart.
   const rankOrder=Object.keys(window.PT_STAT_RANK_IMAGES||{});
   const rankPos=id=>{const i=rankOrder.indexOf(id);return i<0?9999:i;};
@@ -168,7 +168,7 @@
     const order=acSelect('相性の並べ替え',[['win','勝率が高い順'],['loss','勝率が低い順'],['count','母数順'],['name','A〜Z']]);order.id='ac-sort';
     const filter=acSelect('相性の絞り込み',[['all','全キャラ'],['high','50%超'],['low','50%未満'],['equal','50%'],['missing','未掲載']]);filter.id='ac-filter';tools.append(search,order,filter);
     const count=elt('p','ac-note');count.id='ac-count';count.setAttribute('role','status');
-    const rows=elt('ol','ac-rows');rows.id='ac-rows';comparison.append(tools,count,rows,elt('p','ac-note','自キャラ側の勝率。母数は勝敗確定参加側。未掲載は0%ではありません。ミラーは両側を数えます。'));
+    const rows=elt('ol','ac-rows');rows.id='ac-rows';comparison.append(tools,count,rows,elt('p','ac-note','自キャラ側の勝率。母数は勝敗確定参加回数。未掲載は0%ではありません。ミラーは両側を数えます。'));
     const extra=elt('div');extra.id='ac-extra';
     const info=acSection('集計情報');const details=elt('dl','ac-info');details.id='ac-info';const credits=elt('details','ac-note');credits.append(elt('summary','','出典'));const credit=elt('p');credit.id='ac-source';credits.append(credit);info.append(details,credits);
     scroll.append(hero,summary,comparison,extra,info);d.append(header,nav,scroll);document.body.append(d);
@@ -198,19 +198,19 @@
     });
     const frag=document.createDocumentFragment();for(const x of rows){
       const li=elt('li','ac-row');const name=identity(x.id);if(x.id===characterId)name.append(elt('small','ac-mirror','同キャラ'));
-      li.append(name);if(x.r){li.append(meter(x.r.win_rate,true),rateNode(x.r.win_rate),elt('small','ac-den',fmt(x.r.denominator)+'側'));}
+      li.append(name);if(x.r){li.append(meter(x.r.win_rate,true),rateNode(x.r.win_rate),elt('small','ac-den',fmt(x.r.denominator)+'回'));}
       else li.append(elt('span','ac-unavailable','未掲載（母数不足・未収録等）'));frag.append(li);
     }
     if(!rows.length)frag.append(elt('li','ac-note','該当する相性がありません。'));
-    $('ac-rows').replaceChildren(frag);$('ac-count').textContent=`表示 ${rows.length}/${ids.length}キャラ・掲載 ${pairs.size}組・最小母数 ${fmt(active.doc.minimum_count)}側`;
+    $('ac-rows').replaceChildren(frag);$('ac-count').textContent=`表示 ${rows.length}/${ids.length}キャラ・掲載 ${pairs.size}組・最小母数 ${fmt(active.doc.minimum_count)}回`;
   }
   function acChoose(id){
     if(!enforceExpiry()||!roster().includes(id))return;
     characterId=id;$('ac-select').value=id;updatePeriodTitles();
     const r=joined().find(x=>x.id===id)||{},u=r.u,w=r.w,na='未収録';
     $('ac-hero').replaceChildren(identity(id));
-    $('ac-metrics').replaceChildren(acMetric('使用率',u?pct(u.share):na),acMetric('使用順位',u?u.rank+'位':na),acMetric('使用回数',u?fmt(u.count)+'回':na),acMetric('勝率',w?rateNode(w.win_rate):na),acMetric('勝率順位',w?w.rank+'位':na),acMetric('勝率の母数',w?fmt(w.denominator)+'側':na));
-    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',d.periodMeta?'元観測日時未収録':jpTime(d.observed)],[d.periodMeta?'表示期限':allowStalePublicAggregate?'更新遅延基準':'有効期限',d.periodMeta?'なし':jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'参加側'],['最小母数',fmt(d.minimum_count)+'側'],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
+    $('ac-metrics').replaceChildren(acMetric('使用率',u?pct(u.share):na),acMetric('使用順位',u?u.rank+'位':na),acMetric('使用回数',u?fmt(u.count)+'回':na),acMetric('勝率',w?rateNode(w.win_rate):na),acMetric('勝率順位',w?w.rank+'位':na),acMetric('勝率の母数',w?fmt(w.denominator)+'回':na));
+    const d=active.doc,s=active.scope.scope;const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',d.periodMeta?'元観測日時未収録':jpTime(d.observed)],[d.periodMeta?'表示期限':allowStalePublicAggregate?'更新遅延基準':'有効期限',d.periodMeta?'なし':jpTime(d.expires)],['対象','ランクマッチ / '+s.rank_scope],['バージョン',s.patch],['地域',s.region],['全使用率母数',fmt(active.scope.metrics.usage.sample_count)+'回'],['最小母数',fmt(d.minimum_count)+'回'],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
     $('ac-info').replaceChildren(...info.map(([k,v])=>{const div=elt('div');div.append(elt('dt','',k),elt('dd','',v));return div;}));
     setText('ac-source',[d.source,d.source_url].filter(Boolean).join(' / '));
     acRenderPairs();acRenderExtended();$('ac-scroll').scrollTop=0;
@@ -289,7 +289,7 @@
     const map=new Map(rows.map(([id,w,l])=>[id,[w,l]])),q=$('ac-rank-query').value.trim(),sort=$('ac-rank-sort').value;
     const ids=[...new Set([...roster(),...map.keys()])].filter(id=>findName(id,q));
     ids.sort((a,b)=>{const x=map.get(a),y=map.get(b);if(sort==='name')return a.localeCompare(b,'en');if(!x||!y)return x?-1:y?1:a.localeCompare(b,'en');return (sort==='count'?(y[0]+y[1])-(x[0]+x[1]):sort==='loss'?x[0]/(x[0]+x[1])-y[0]/(y[0]+y[1]):y[0]/(y[0]+y[1])-x[0]/(x[0]+x[1]))||a.localeCompare(b,'en');});
-    const frag=document.createDocumentFragment();for(const id of ids){const li=elt('li','ac-row'),x=map.get(id);li.append(identity(id));if(x){const [w,l]=x,n=w+l;li.append(meter(w/n,true),rateNode(w/n),elt('small','ac-den',fmt(n)+'側'));}else li.append(elt('span','ac-unavailable','未掲載'));frag.append(li);}
+    const frag=document.createDocumentFragment();for(const id of ids){const li=elt('li','ac-row'),x=map.get(id);li.append(identity(id));if(x){const [w,l]=x,n=w+l;li.append(meter(w/n,true),rateNode(w/n),elt('small','ac-den',fmt(n)+'回'));}else li.append(elt('span','ac-unavailable','未掲載'));frag.append(li);}
     $('ac-rank-pairs').replaceChildren(frag);$('ac-rank-pair-count').textContent=`表示 ${ids.length}キャラ / 掲載 ${map.size}組（自キャラの対戦時段位）`;
   }
   function acTrendChart(points,key,label){
@@ -306,13 +306,13 @@
   }
   function acRenderExtended(){
     const host=$('ac-extra');host.replaceChildren();const ext=acExtension(),r=joined().find(x=>x.id===characterId),total=ext?.totals.get(characterId);
-    const count=acSection('勝敗内訳');const cards=elt('div','ac-metrics');cards.append(acMetric('勝利参加側',total?fmt(total[0]):'未収録'),acMetric('敗北参加側',total?fmt(total[1]):'未収録'),acMetric('引き分け','集計対象外'));count.append(cards,elt('p','ac-note','勝敗確定ランクマッチのみ。同キャラ対戦では両側を計上。'));host.append(count);
+    const count=acSection('勝敗内訳');const cards=elt('div','ac-metrics');cards.append(acMetric('勝利回数',total?fmt(total[0]):'未収録'),acMetric('敗北回数',total?fmt(total[1]):'未収録'),acMetric('引き分け','集計対象外'));count.append(cards,elt('p','ac-note','勝敗確定ランクマッチのみ。同キャラ対戦では両側を計上。'));host.append(count);
     const ranks=acSection('キャラクター別段位分布・段位別使用率・勝率');const rankRows=ext?.byChar.get(characterId)||[];
     if(!ext||!['AVAILABLE','MATCHUP_LIMIT_REACHED','MATCHUP_SIZE_LIMIT'].includes(ext.status)||!rankRows.length){ranks.append(elt('p','ac-note',ext?.status==='SIZE_LIMIT'?'容量上限により段位別集計は未掲載。':ext?.status==='LIMIT_REACHED'?'集計上限により段位別集計は未掲載。':'キャラ別段位データは未提供、または母数不足です。'));}
     else{
       const list=elt('ol','ac-rows ac-rank-rows');const sortedRanks=[...rankRows].sort((a,b)=>rankPos(a[0])-rankPos(b[0])||a[0].localeCompare(b[0],'ja'));
-      ranks.append(elt('p','ac-note','対戦時の自キャラ側段位による参加側分布（プレイヤー人数ではありません）。分布＝該当段位の参加側÷自キャラ全参加側、使用率＝該当キャラ参加側÷同段位全参加側。段位不明・母数不足は非掲載。'));
-      for(const [rank,w,l] of sortedRanks){const n=w+l,li=elt('li','ac-rank-row');li.append(imgFor(rank,'rank'),acMetric('参加側',fmt(n)),acMetric('分布',r?.u? pct(n/r.u.count):'—'),acMetric('段位内使用率',pct(n/ext.rt.get(rank))),acMetric('勝率',rateNode(w/n)));list.append(li);}
+      ranks.append(elt('p','ac-note','対戦時の自キャラ側段位による参加回数分布（プレイヤー人数ではありません）。分布＝該当段位の参加回数÷自キャラ全参加回数、使用率＝該当キャラ参加回数÷同段位全参加回数。段位不明・母数不足は非掲載。'));
+      for(const [rank,w,l] of sortedRanks){const n=w+l,li=elt('li','ac-rank-row');li.append(imgFor(rank,'rank'),acMetric('参加回数',fmt(n)),acMetric('分布',r?.u? pct(n/r.u.count):'—'),acMetric('段位内使用率',pct(n/ext.rt.get(rank))),acMetric('勝率',rateNode(w/n)));list.append(li);}
       ranks.append(list);const pairSection=acSection('段位別キャラ相性');if(ext.status!=='AVAILABLE'){pairSection.append(elt('p','ac-note',ext.status==='MATCHUP_SIZE_LIMIT'?'容量上限により段位別相性のみ未掲載。':'集計上限により段位別相性のみ未掲載。'));ranks.append(pairSection);}else{const controls=elt('div','ac-tools');const sel=acSelect('自キャラの段位',sortedRanks.map(x=>[x[0],x[0]]));sel.id='ac-rank-choice';const query=elt('input','ac-input');query.id='ac-rank-query';query.type='search';query.placeholder='相手名で検索';query.setAttribute('aria-label','段位別相性の相手名検索');const order=acSelect('段位別相性の並べ替え',[['win','勝率順'],['loss','低勝率順'],['count','母数順'],['name','A〜Z']]);order.id='ac-rank-sort';controls.append(query,sel,order);const status=elt('p','ac-note');status.id='ac-rank-pair-count';status.setAttribute('role','status');const pairs=elt('ol','ac-rows');pairs.id='ac-rank-pairs';pairSection.append(controls,status,pairs);ranks.append(pairSection);
       for(const e of [sel,order])e.addEventListener('change',()=>{if(enforceExpiry())acRankPairs();});let queued=false;query.addEventListener('input',()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(query.isConnected&&characterDialog?.open&&enforceExpiry())acRankPairs();});});}
     }
@@ -323,7 +323,7 @@
     if(!history.length){trend.append(elt('p','ac-note','同じゲームバージョン・24時間集計の比較可能な履歴が未提供。'));}
     else{const points=[...history.map(v=>item(v.time,v.maps)),item(current,nowMaps)],today=points.at(-1),prev=points.find(v=>current-v.date===86400000),delta=(a,b)=>a==null||b==null?'—':((a-b)*100>=0?'+':'')+((a-b)*100).toFixed(2)+' pt',movement=(a,b)=>!a||!b?'—':(b-a>0?'↑ '+(b-a):b-a<0?'↓ '+(a-b):'変動なし');
       const kpis=elt('div','ac-metrics');kpis.append(acMetric('使用率 前日比',delta(today.u?.share,prev?.u?.share)),acMetric('勝率 前日比',delta(today.w?.win_rate,prev?.w?.win_rate)),acMetric('使用順位 前日比',movement(today.ur,prev?.ur)),acMetric('勝率順位 前日比',movement(today.wr,prev?.wr)));trend.append(kpis,elt('p','ac-note','同一バージョン・24時間集計のみ。欠測日は補完しません。順位は掲載キャラ内。'));
-      const graphs=elt('div','ac-trend-graphs');graphs.append(acTrendChart(points,'usage','使用率推移'),acTrendChart(points,'win','勝率推移'));trend.append(graphs);const table=elt('div','ac-trend-table');for(const p of points){const line=elt('div','ac-trend-row');line.append(elt('strong','',jpTime(new Date(p.date).toISOString())),acMetric('使用率',p.u?pct(p.u.share):'—'),acMetric('使用順位',p.ur?p.ur+'位':'—'),acMetric('勝率',p.w?pct(p.w.win_rate):'—'),acMetric('勝率順位',p.wr?p.wr+'位':'—'),acMetric('勝率母数',p.w?fmt(p.w.denominator)+'側':'—'));table.append(line);}trend.append(table);
+      const graphs=elt('div','ac-trend-graphs');graphs.append(acTrendChart(points,'usage','使用率推移'),acTrendChart(points,'win','勝率推移'));trend.append(graphs);const table=elt('div','ac-trend-table');for(const p of points){const line=elt('div','ac-trend-row');line.append(elt('strong','',jpTime(new Date(p.date).toISOString())),acMetric('使用率',p.u?pct(p.u.share):'—'),acMetric('使用順位',p.ur?p.ur+'位':'—'),acMetric('勝率',p.w?pct(p.w.win_rate):'—'),acMetric('勝率順位',p.wr?p.wr+'位':'—'),acMetric('勝率母数',p.w?fmt(p.w.denominator)+'回':'—'));table.append(line);}trend.append(table);
     }host.append(trend);
   }
 
@@ -342,7 +342,7 @@
   function ratingRow(r,number,label){const li=elt('li','rn-row'+(r.id===chosen?' sel':''));li.dataset.character=r.id;const b=elt('button','char-link');b.type='button';b.append(identity(r.id));b.setAttribute('aria-haspopup','dialog');b.addEventListener('click',()=>{if(enforceExpiry()){setChosen(r.id);const trigger=[...$('usage-list').querySelectorAll('button.char-link')].find(x=>x.closest('li')?.dataset.character===r.id);openCharacter(r.id,trigger||$('main-sort'));}});
     const na=()=>elt('span','neutral','未収録');const cu=elt('div','c-use'),cw=elt('div','c-win'),ws=elt('div','c-wsub');
     if(r.u){cu.append(elt('strong','',pct(r.u.share)),meter(r.u.share,false,ranking.maxU));}else cu.append(na());
-    if(r.w){cw.append(rateNode(r.w.win_rate),meter(r.w.win_rate,true));ws.append(elt('small','c-wrk',r.w.rank+'位'),elt('small','c-den',fmt(r.w.denominator)+'側'));}else{cw.append(na());}
+    if(r.w){cw.append(rateNode(r.w.win_rate),meter(r.w.win_rate,true));ws.append(elt('small','c-wrk',r.w.rank+'位'),elt('small','c-den',fmt(r.w.denominator)+'回'));}else{cw.append(na());}
     const n=elt('small','rn-n',number);n.title=label+'：'+number;n.setAttribute('aria-label',n.title);li.append(n,b,cu,elt('small','c-cnt',r.u?fmt(r.u.count)+'回':'未収録'),cw,ws);return li;}
   const ranking={maxU:.01};
   function syncRankToggle(rows,cap){const expanded=showAll,can=rows.length>(mobile?10:15);for(const id of ['rank-toggle','rank-toggle-bottom']){const b=$(id);b.hidden=id==='rank-toggle-bottom'?!expanded||!can:!can;b.setAttribute('aria-expanded',String(expanded));b.textContent=expanded?'閉じる（上位のみ）':'全て表示（'+rows.length+'）';}}
@@ -353,7 +353,7 @@
     if(chosen&&!shown.some(r=>r.id===chosen)){const c=rows.find(r=>r.id===chosen);if(c)shown=[...shown,c];}
     const frag=document.createDocumentFragment();for(const r of shown)frag.append(ratingRow(r,positions.get(r.id),label));list.append(frag);
     syncRankToggle(rows,cap);
-    setText('usage-subtitle',`表示 ${shown.length}/${rows.length}件・掲載 ${joined().length}/${all.length}キャラ・使用率母数 ${(available('usage')?fmt(available('usage').sample_count):'—')}参加側・勝率母数は各行`);}
+    setText('usage-subtitle',`表示 ${shown.length}/${rows.length}件・掲載 ${joined().length}/${all.length}キャラ・使用率母数 ${(available('usage')?fmt(available('usage').sample_count):'—')}回・勝率母数は各行`);}
   let matchupSelectScope=null;
   function syncMatchupSelect(){
     const sel=$('matchup-char-select');
@@ -370,7 +370,7 @@
     const rows=matchupOrder(sorted('matchup').filter(x=>x.id[0]===chosen),matchMode);
     if(!rows.length)list.append(elt('li','empty-message','未収録（相性データなし）'));
     const fragment=document.createDocumentFragment();
-    for(const x of rows){const li=elt('li','matchup-row'),d=x.win_rate-.5;li.classList.add(d>0.0005?'mx-up':d<-0.0005?'mx-down':'mx-eq');li.style.setProperty('--d',String(Math.min(1,Math.abs(d)/.1)));li.append(identity(x.id[1]),elt('small','matchup-count','母数 '+fmt(x.denominator)+'側'),rateNode(x.win_rate));fragment.append(li);}
+    for(const x of rows){const li=elt('li','matchup-row'),d=x.win_rate-.5;li.classList.add(d>0.0005?'mx-up':d<-0.0005?'mx-down':'mx-eq');li.style.setProperty('--d',String(Math.min(1,Math.abs(d)/.1)));li.append(identity(x.id[1]),elt('small','matchup-count','母数 '+fmt(x.denominator)+'回'),rateNode(x.win_rate));fragment.append(li);}
     list.append(fragment);
     setText('matchup-subtitle',`掲載相性 ${rows.length}行・母数30以上・逆向き補完なし`);}
   // ---- scatter: one point per character with both validated metrics, no interpolation.
@@ -396,8 +396,8 @@
     for(let i=0;i<=4;i++){const v=xMax*i/4;svg.append(scatterElement('line',{x1:X(v),y1:top,x2:X(v),y2:bottom,class:'scatter-grid'}),scatterElement('text',{x:X(v),y:bottom+15,'text-anchor':'middle'},Number(v.toFixed(2))+'%'));}
     const cy=(top+bottom)/2;svg.append(scatterElement('line',{x1:left,y1:top,x2:left,y2:bottom,class:'scatter-axis'}),scatterElement('line',{x1:left,y1:bottom,x2:right,y2:bottom,class:'scatter-axis'}),scatterElement('text',{x:(left+right)/2,y:H-8,'text-anchor':'middle'},'使用率'),scatterElement('text',{x:12,y:cy,transform:`rotate(-90 12 ${cy})`,'text-anchor':'middle'},'勝率'));
     sel.replaceChildren();const none=elt('option','','（選択なし）');none.value='';sel.append(none);
-    for(const r of rows){const option=elt('option','',charName(r.id));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':charName(r.id)+' 使用率 '+pct(r.u.share)+' 勝率 '+pct(r.w.win_rate)});point.append(scatterElement('title',{},charName(r.id)+' 使用率 '+pct(r.u.share)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+' (母数 '+fmt(r.w.denominator)+'側)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
-    sel.disabled=rows.length<2;sel.hidden=sel.disabled;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+p.rank_scope+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加側 / 勝率軸 '+lo+'–'+hi+'%');syncScatter();
+    for(const r of rows){const option=elt('option','',charName(r.id));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':charName(r.id)+' 使用率 '+pct(r.u.share)+' 勝率 '+pct(r.w.win_rate)});point.append(scatterElement('title',{},charName(r.id)+' 使用率 '+pct(r.u.share)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+' (母数 '+fmt(r.w.denominator)+'回)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
+    sel.disabled=rows.length<2;sel.hidden=sel.disabled;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+p.rank_scope+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加回数 / 勝率軸 '+lo+'–'+hi+'%');syncScatter();
   }
   // ---- data-driven conditions: 0 options = 未提供, 1 = info only, 2+ = pulldown of existing values only.
   const condDefs=[['patch','バージョン','filter-patch'],['region','地域','filter-region'],['rank_scope','段位','filter-rank']];
@@ -426,7 +426,7 @@
     }
   }
   function render(){if(!active.doc||!active.scope)return;updatePeriodTitles();const {scope,metrics}=active.scope;const sides=metrics.usage.sample_count;const ids=roster();if(!hashApplied){hashApplied=true;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&ids.includes(h))chosen=h;}catch(_){}}if(chosen&&!ids.includes(chosen))chosen='';
-    setText('tile-matches',fmt(sides/2));setText('tile-sides','参加側 '+fmt(sides));setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
+    setText('tile-matches',fmt(sides/2));setText('tile-sides','参加回数 '+fmt(sides)+'回');setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
     setText('period-label',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));
     setText('info-period',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));setText('info-observed',jpTime(active.doc.observed));setText('info-expires',jpTime(active.doc.expires));setText('info-version',scope.patch);setText('info-region',scope.region);setText('info-min',fmt(active.doc.minimum_count)+'件');
     refreshFreshness();
@@ -648,7 +648,7 @@
   function syncPcDiagram(){if(mobile)return;const table=$('pc-diagram-table'),host=$('pc-diagram');if(!table||!host)return;
     if(pcDiagramScope!==active.scope){table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',active.scope?'表示位置に近づくと対戦ダイヤグラムを描画します':'集計待ち');}
     if(!active.scope||host.hidden||!pcDiagramNear)return;
-    if(pcDiagramScope!==active.scope){if(!available('matchup')){setText('pc-diagram-status','掲載できる相性データがありません');return;}renderMatrix(table,true);pcDiagramScope=active.scope;setText('pc-diagram-status','縦＝自キャラ／横＝相手。n=勝率の集計参加側数（勝利数＋敗北数）。同キャラ対戦は1試合につき2参加側。— は未掲載（0%ではありません）。');}
+    if(pcDiagramScope!==active.scope){if(!available('matchup')){setText('pc-diagram-status','掲載できる相性データがありません');return;}renderMatrix(table,true);pcDiagramScope=active.scope;setText('pc-diagram-status','縦＝自キャラ／横＝相手。n=勝率の集計参加回数（勝利数＋敗北数）。同キャラ対戦は1試合につき2回。— は未掲載（0%ではありません）。');}
     else for(const tr of table.querySelectorAll('tbody tr'))tr.classList.toggle('sel',tr.dataset.character===chosen);
   }
   if(!mobile&&$('pc-diagram')){
