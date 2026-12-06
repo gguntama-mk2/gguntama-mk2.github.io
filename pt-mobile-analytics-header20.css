@@ -1,0 +1,18 @@
+/* Resolve20 UI-05: match the official M header; no shared stylesheet changes. */
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top{
+  box-sizing:border-box;position:sticky;top:0;z-index:20;width:100%;
+  height:calc(57px + env(safe-area-inset-top,0px));
+  min-height:calc(57px + env(safe-area-inset-top,0px));
+  padding:calc(5px + env(safe-area-inset-top,0px)) 8px 5px;margin:0;
+  gap:8px;align-items:center;justify-content:space-between;
+  background:#101113;border-bottom:1px solid #777b82;box-shadow:none;
+  --text:#e4e6ea;--sub:#aeb3bc;--accent:#c9cdd3;
+}
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .a-brand{color:var(--text);height:44px;min-width:0;line-height:1.25;font-size:17px;gap:6px;}
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .tclk.sp{color:var(--text);background:transparent;border:0;border-radius:0;box-shadow:none;flex:none;gap:0;margin:0 2px 0 auto;padding:0 2px;}
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .tclk.sp .tc-date{font-size:.625rem;line-height:1.2;color:var(--sub);}
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .tclk.sp .tc-time{font-size:.9375rem;line-height:1.15;}
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .tclk.sp .tc-s{font-size:.625rem;color:var(--sub);}
+/* Keep the existing metallic clock treatment for the gold theme. */
+html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme="gold"] .a-top .tclk.sp{background:linear-gradient(160deg,#303236,#111316 65%,#191b20);box-shadow:inset 0 0 0 1px #a7aab0;padding:3px 7px;border-radius:9px;}
+@media(forced-colors:active){html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top{background:Canvas;border-color:CanvasText;--text:CanvasText;--sub:CanvasText;--accent:CanvasText;}html[data-pt-variant="m"][data-pt-standalone="analytics"][data-theme] .a-top .tclk.sp{background:Canvas;box-shadow:none;}}
