@@ -802,3 +802,33 @@ html body .ptc-modal .ptc-dialog {
   @media (hover:hover) {html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #refresh:not(:disabled,[aria-disabled="true"],[hidden]):hover {filter:brightness(1.12);}}
   html[data-pt-standalone="stats"]:is([data-theme="gold"],:not([data-theme])) body #refresh:not(:disabled,[aria-disabled="true"],[hidden]):active {filter:brightness(.88);}
 }
+
+/* PROJECT T HeaderCompact02 — PC header geometry only.
+   Analytics Resolve07 reference: 72px title row, 9px nav offset.
+   Explicit opt-in on pc.html and match-stats.html; M/SP excluded.
+   Below 700px retain the existing collision-avoidance layout. */
+@media (min-width: 700px) {
+  html:not([data-ver="sp"]) body[data-pt-compact-header] {
+    padding-top: 0;
+  }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] > .wrap > .titlebar {
+    gap: 9px;
+  }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] > .wrap > .titlebar > .titleleft {
+    box-sizing: border-box;
+    min-height: 72px;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: clamp(240px, 15vw, 300px);
+    align-items: center;
+    align-content: center;
+  }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] > .wrap > .titlebar > .titleleft > h1 {
+    padding-left: 46.2px;
+    line-height: 1.35;
+  }
+  html:not([data-ver="sp"]) body[data-pt-compact-header] > .wrap > .titlebar > .titleleft > h1::before {
+    width: 33px;
+    height: 33px;
+    border-radius: 3px;
+  }
+}
