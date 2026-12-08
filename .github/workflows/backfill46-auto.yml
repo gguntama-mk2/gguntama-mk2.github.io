@@ -1,0 +1,36 @@
+name: PROJECT T Backfill46 history merge
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wavu/periods/index.json'
+  schedule:
+    - cron: '30 16 * * *' # 01:30 JST, after normal 00:30 publish
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: backfill46-history
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Merge verified published day files
+        run: python scripts/backfill46_merge.py
+      - name: Publish history only if changed
+        run: |
+          git add -- wavu/history32/index.json wavu/history32/generations wavu/history32/days
+          if git diff --cached --quiet; then echo 'NO_CHANGE'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --check
+          git commit -m 'Backfill46: merge published daily periods into historical GLOBAL'
+          git push origin HEAD:main

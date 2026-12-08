@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Merge published daily compact periods into immutable historical generations.
+No Wavu API calls. Intended to run after normal period publishing.
+"""
+import datetime as dt, hashlib, json, pathlib, sys, zipfile
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+H=ROOT/'wavu/history32'; LIVE=ROOT/'wavu/periods'; SEED=H/'source-days.zip'
+KINDS={'day':1,'week':7,'month':30,'year':365}
+NOTE='日別公開対象行のみ合算。未掲載行は0とみなさない。段位は日別観測人日の合計で、期間内のユニーク人数ではない。勝率は掲載済み行の勝敗母数で加重。'
+def enc(x):return (json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
+def sha(x):return hashlib.sha256(x).hexdigest()
+def check(ok,msg):
+ if not ok:raise RuntimeError(msg)
+def load(p):return json.loads(p.read_bytes())
+def validate_day(doc,day):
+ check(doc.get('schema')=='project-t-period-compact/1' and doc.get('period')=='day' and doc.get('last_day_jst')==day and doc.get('first_day_jst')==day and doc.get('available_days')==1 and doc.get('requested_days')==1 and doc.get('match_count',0)>0,'INVALID_DAY_'+day)
+ check(len(doc['scopes'])>0 and len(doc['scopes'])<=8,'INVALID_SCOPES_'+day)
+ for s in doc['scopes']:
+  check(s['days']==[day] and set(s['metrics'])=={'rank','usage','win','matchup'},'INVALID_METRICS_'+day)
+  for k,m in s['metrics'].items():
+   check(m['sample_count']>0 and len(m['rows'])>0,'EMPTY_METRIC_'+day+'_'+k)
+   for row in m['rows']:
+    check(len(row)==(3 if k in ('rank','usage') else 4) and row[1]==1 and row[2]>=0 and (len(row)==3 or 0<=row[3]<=row[2]),'INVALID_ROW_'+day)
+def aggregate(daydocs,anchor,kind,n):
+ first=dt.date.fromisoformat(anchor)-dt.timedelta(days=n-1)
+ cal=[(first+dt.timedelta(days=i)).isoformat() for i in range(n)]
+ present=[d for d in cal if d in daydocs]; groups={}
+ for day in present:
+  for s in daydocs[day]['scopes']:
+   p=s['patch'];g=groups.setdefault(p,{'days':[],'metrics':{k:{'sample_count':0,'rows':{}} for k in ('rank','usage','win','matchup')}})
+   g['days'].append(day)
+   for k,m in s['metrics'].items():
+    q=g['metrics'][k];q['sample_count']+=m['sample_count']
+    for r in m['rows']:
+     key=json.dumps(r[0],ensure_ascii=False,separators=(',',':'))
+     a=q['rows'].setdefault(key,[r[0],0,0] if len(r)==3 else [r[0],0,0,0]);a[1]+=r[1];a[2]+=r[2]
+     if len(r)==4:a[3]+=r[3]
+ scopes=[]
+ for p,g in sorted(groups.items()):
+  metrics={}
+  for k,q in g['metrics'].items():
+   metrics[k]={'sample_count':q['sample_count'],'rows':[q['rows'][key] for key in sorted(q['rows'])]}
+  scopes.append({'days':g['days'],'metrics':metrics,'patch':p})
+ return {'available_days':len(present),'coverage_complete':len(present)==n,'day_boundary_jst':'22:20','first_day_jst':first.isoformat(),'last_day_jst':anchor,'match_count':sum(daydocs[d]['match_count'] for d in present),'missing_days':[d for d in cal if d not in daydocs],'note':NOTE,'period':kind,'requested_days':n,'schema':'project-t-period-compact/1','scopes':scopes}
+def main():
+ check(SEED.is_file(),'SEED_ARCHIVE_NOT_INSTALLED')
+ docs={}
+ with zipfile.ZipFile(SEED) as z:
+  names=[n for n in z.namelist() if n.startswith('source-days/') and n.endswith('.json')]
+  check(len(names)==32,'SEED_NOT_32')
+  for name in names:
+   day=pathlib.PurePosixPath(name).stem;doc=json.loads(z.read(name));validate_day(doc,day);check(day not in docs,'DUPLICATE_SEED');docs[day]=doc
+ check(sum(x['match_count'] for x in docs.values())==17994055 and max(docs)=='2026-12-07','SEED_BASELINE_MISMATCH')
+ # Previously merged future days survive normal index retention.
+ for path in sorted((H/'days').glob('*.json')) if (H/'days').exists() else []:
+  day=path.stem;doc=load(path);validate_day(doc,day);check(day not in docs,'DUPLICATE_ARCHIVE_DAY');docs[day]=doc
+ live=load(LIVE/'index.json');idx=load(H/'index.json');check(live['schema']==idx['schema']=='project-t-period-index/1','INDEX_SCHEMA')
+ check(idx['entries'].get('2026-12-07')=='bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d','BASE_GENERATION_CHANGED')
+ # Preserve existing history and load normal published daily documents, not the Wavu API.
+ newdays=[]
+ for day,gen in sorted(live['entries'].items()):
+  if day<='2026-12-07':continue
+  mp=LIVE/'generations'/gen/'manifest.json';check(mp.is_file() and sha(mp.read_bytes())==gen,'LIVE_MANIFEST_MISMATCH_'+day)
+  m=load(mp);check(m['as_of']==day,'LIVE_MANIFEST_DAY_'+day)
+  dp=mp.parent/'day.json';b=dp.read_bytes();check(len(b)==m['files']['day.json']['bytes'] and sha(b)==m['files']['day.json']['sha256'],'LIVE_DAY_HASH_'+day)
+  doc=json.loads(b);validate_day(doc,day)
+  if day in docs:check(enc(docs[day])==enc(doc),'ARCHIVE_LIVE_CONFLICT_'+day)
+  else:docs[day]=doc
+  if day not in idx['entries']:newdays.append(day)
+ if not newdays:print('BACKFILL46_NO_NEW_DAYS');return
+ # Guard against gaps in the existing published history index; all previously published days must remain present.
+ for day in idx['entries']:
+  check(day in docs,'HISTORY_DAY_MISSING_'+day)
+ for day in newdays:
+  saved=H/'days'/ (day+'.json');saved.parent.mkdir(parents=True,exist_ok=True)
+  if saved.exists():check(saved.read_bytes()==enc(docs[day]),'ARCHIVE_DAY_COLLISION')
+  else:saved.write_bytes(enc(docs[day]))
+  blobs={k+'.json':enc(aggregate(docs,day,k,n)) for k,n in KINDS.items()}
+  manifest={'as_of':day,'files':{name:{'bytes':len(b),'sha256':sha(b)} for name,b in blobs.items()},'schema':'project-t-period-generation/1'}
+  mb=enc(manifest);gen=sha(mb);folder=H/'generations'/gen;folder.mkdir(parents=True,exist_ok=True)
+  for name,b in blobs.items():
+   p=folder/name
+   if p.exists():check(p.read_bytes()==b,'GENERATION_COLLISION_'+name)
+   else:p.write_bytes(b)
+  (folder/'manifest.json').write_bytes(mb)
+  idx['entries'][day]=gen
+ idx['entries']=dict(sorted(idx['entries'].items()));idx['latest']=max(idx['entries'])
+ (H/'index.json').write_bytes(enc(idx))
+ print('BACKFILL46_MERGED_DAYS='+','.join(newdays))
+ print('BACKFILL46_LATEST='+idx['latest'])
+ print('BACKFILL46_LIVE_INDEX_UNMODIFIED=YES')
+if __name__=='__main__':
+ try:main()
+ except Exception as e:print('BACKFILL46_HOLD: '+str(e),file=sys.stderr);sys.exit(1)
