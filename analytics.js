@@ -706,6 +706,7 @@
   const PERIOD_DAYS=Object.freeze({day:1,week:7,month:30,year:365});
   const PERIOD_LABEL=Object.freeze({day:'日',week:'週',month:'月',year:'年'});
   const PERIOD_CAP=2*1024*1024, INDEX_CAP=512*1024, PERIOD_ROOT='./wavu/periods/';
+  const BF45_ROOT='./wavu/history32/'; const BF45_ANCHOR='2026-12-07'; const BF45_GEN='bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d';
   const pstate={latest:null,index:null,controller:null,seq:0,shown:'day',requested:'day',anchor:'',generation:'',busy:false,initializing:true};
   const pcheck=(ok)=>{if(!ok)throw Error('PERIOD_FORMAT');};
   const pkeys=(v,ks)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===ks.slice().sort().join(',');
@@ -759,8 +760,8 @@
     pcheck(allDays.size===present.size&&sideTotal===v.match_count*2&&(v.available_days===0)===(scopes.length===0));
     return {minimum_count:30,match_count:v.match_count,source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',observed:null,expires:null,history:[],scope_note:`収録 ${v.available_days}/${days}日。日別掲載行のみ合算。使用率・段位割合は掲載分の下限値。勝率は掲載分の勝敗母数で加重。欠損・未掲載は0ではありません。`,periodMeta:{kind,anchor,first,days,available:v.available_days,missing:[...missing].sort()},scopes};
   }
-  async function periodRead(path,limit,signal,expected){
-    const res=await fetch(PERIOD_ROOT+path,{mode:'same-origin',credentials:'omit',cache:expected?'default':'no-store',redirect:'error',signal});pcheck(res.ok&&Number(res.headers.get('content-length')||0)<=limit&&res.body);
+  async function periodRead(path,limit,signal,expected,history=false){
+    const res=await fetch((history?BF45_ROOT:PERIOD_ROOT)+path,{mode:'same-origin',credentials:'omit',cache:expected?'default':'no-store',redirect:'error',signal});pcheck(res.ok&&Number(res.headers.get('content-length')||0)<=limit&&res.body);
     const reader=res.body.getReader();let n=0,parts=[];try{while(true){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit)throw Error('PERIOD_CAP');parts.push(value);}}catch(e){try{await reader.cancel();}catch(_){}throw e;}
     const bytes=new Uint8Array(n);let pos=0;for(const part of parts){bytes.set(part,pos);pos+=part.length;}
     if(expected){pcheck(!expected.bytes||expected.bytes===n);pcheck(globalThis.crypto?.subtle);const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');pcheck(h===expected.sha256);}
@@ -806,10 +807,10 @@
   function periodCommit(doc,kind,anchor,gen,keepMatrix=false,keepDetail=false){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])if(!(keepMatrix&&id==='matrix-dialog')&&!(keepDetail&&id==='detail-dialog'))closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
   async function periodSelect(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return;const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：保存済み集計を確認中…（現在の表示を維持）');const timer=setTimeout(()=>controller.abort(),15000);
-    try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const gen=idx.entries[anchor];
+    try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const history=(anchor===BF45_ANCHOR&&kind!=='day');const gen=history?BF45_GEN:idx.entries[anchor];
       if(pstate.generation===gen&&pstate.shown===kind){pcheck((!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));periodStatus(PERIOD_LABEL[kind]+'：確認済みの選択期間を表示中');return true;}
-      const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen}),anchor),name=kind+'.json';
-      const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
+      const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen},history),anchor),name=kind+'.json';
+      const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name],history);
       const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       periodCommit(doc,kind,anchor,gen,!!matrixGuard,!!detailGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;return true;
     }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：期間別集計は準備中（未提供・取得または検証失敗）。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)periodDates(pstate.index);}}
