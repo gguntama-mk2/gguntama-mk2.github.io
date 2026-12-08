@@ -406,8 +406,25 @@
     for(const [k,label,id] of condDefs){const vs=active.doc?[...new Set(active.doc.scopes.map(x=>x.scope[k]))]:[];
       if(vs.length>=2){const l=elt('label','cond');l.append(elt('span','',label));const s=elt('select');s.id=id;for(const v of vs){const o=elt('option','',v);o.value=v;s.append(o);}s.value=active.scope.scope[k];s.addEventListener('change',onCond);l.append(s);box.append(l);}
       else{const d=elt('div','cond info');d.append(elt('small','',label),elt('strong','',vs.length===1?vs[0]:'未提供'));box.append(d);}}
+    // Backfill53: preserve the full version label for mobile, including single-version info mode.
+    const versionControl=$('filter-patch');
+    if(versionControl && active.scope){
+      versionControl.title=active.scope.scope.patch;
+      versionControl.setAttribute('aria-label','バージョン：'+active.scope.scope.patch);
+    }else{
+      const versionInfo=box.querySelector('.cond.info');
+      if(versionInfo && active.scope){
+        const full=active.scope.scope.patch;
+        versionInfo.title='バージョン：'+full;
+        versionInfo.setAttribute('aria-label','バージョン：'+full);
+        const label=versionInfo.querySelector('strong');
+        if(label){label.title=full;label.style.overflowWrap='anywhere';label.style.whiteSpace='normal';}
+      }
+    }
     const t=elt('div','cond info');t.append(elt('small','','集計対象'),elt('strong','','ランクマッチ'));box.append(t);
-    const p=elt('div','cond info period-box');const ps=elt('strong','','—');ps.id='period-label';p.append(elt('small','','集計期間'),ps);box.append(p);}
+    const p=elt('div','cond info period-box');const ps=elt('strong','','—');ps.id='period-label';p.append(elt('small','','集計期間'),ps);box.append(p);
+    // This is informational only: existing scope-specific KPI is unchanged.
+    const totals=elt('p','rn-note','');totals.id='bf53-total-matches';totals.hidden=true;totals.style.gridColumn='1 / -1';box.append(totals);}
   function populateScope(){active.scope=active.doc.scopes[0];buildConditions();}
   function periodDisplaySuffix(doc){
     if(!doc)return '';
@@ -426,7 +443,14 @@
     }
   }
   function render(){if(!active.doc||!active.scope)return;updatePeriodTitles();const {scope,metrics}=active.scope;const sides=metrics.usage.sample_count;const ids=roster();if(!hashApplied){hashApplied=true;try{const h=decodeURIComponent(location.hash.slice(1));if(h&&ids.includes(h))chosen=h;}catch(_){}}if(chosen&&!ids.includes(chosen))chosen='';
-    setText('tile-matches',fmt(sides/2));setText('tile-sides','参加回数 '+fmt(sides)+'回');setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
+    setText('tile-matches',fmt(sides/2));setText('tile-sides','参加回数 '+fmt(sides)+'回');
+    // Distinguish the validated all-version period total from selected scope KPI.
+    const totalNote=$('bf53-total-matches');
+    if(totalNote){
+      const meta=active.doc.periodMeta;
+      totalNote.hidden=!meta;
+      if(meta)totalNote.textContent='全バージョン合計 '+fmt(active.doc.match_count)+'試合（'+meta.available+'/'+meta.days+'日収録） / 対象試合数は選択中の '+scope.patch+' のみ';
+    }setText('tile-players',available('rank')?fmt(metrics.rank.sample_count):'未提供');setText('tile-characters',fmt(joined().length));setText('tile-characters-sub','選択欄 全'+ids.length+'キャラ中');setText('tile-ranks',available('rank')?fmt(metrics.rank.rows.length):'未提供');
     setText('period-label',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));
     setText('info-period',jpTime(scope.period_start)+' ～ '+jpTime(scope.period_end));setText('info-observed',jpTime(active.doc.observed));setText('info-expires',jpTime(active.doc.expires));setText('info-version',scope.patch);setText('info-region',scope.region);setText('info-min',fmt(active.doc.minimum_count)+'件');
     refreshFreshness();
