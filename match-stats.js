@@ -113,7 +113,12 @@ const syncMCharPicker=(()=>{
 const versionLabel=document.createElement('label'),versionInput=document.createElement('input');versionLabel.className='field';versionLabel.textContent='ゲーム版番号（任意）';versionInput.type='text';versionInput.inputMode='numeric';versionInput.maxLength=12;versionLabel.append(versionInput);$('filters').append(versionLabel);versionInput.addEventListener('change',render);
 {const f=document.createElement('div');f.className='field btnfield';f.innerHTML='<button id="refresh" type="button" class="btn primary">再取得</button>';$('filters').append(f)}
 let generation=0,active=null;
-function clear(){lastS=null;ext=null;visibleOwn=[];for(const id of ['total','recent','groups','own','weak','trend','matrix','trendOwn'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;}
+function setAnalysisControls(own,trend,matrix){
+ for(const id of ['ownOpenAll','ownCloseAll'])$(id).disabled=!own;
+ $('trendOwn').disabled=!trend;
+ for(const el of $('mxCtl').querySelectorAll('select,button'))el.disabled=!matrix;
+}
+function clear(){lastS=null;ext=null;visibleOwn=[];for(const id of ['total','recent','groupsHead','groups','ownHead','own','weak','trend','matrix','trendOwn'])$(id).replaceChildren();$('recentStats').textContent='';$('ownNote').textContent='';$('login').hidden=true;setAnalysisControls(false,false,false);}
 function validMetrics(m){return m&&['wins','losses','draws','unknown','total','denominator'].every(k=>Number.isSafeInteger(m[k])&&m[k]>=0)&&m.total===m.wins+m.losses+m.draws+m.unknown&&m.denominator===m.wins+m.losses&&(m.denominator===0?m.win_rate===null:typeof m.win_rate==='number'&&Math.abs(m.win_rate-m.wins/m.denominator)<1e-10);}
 function validate(j){const s=j?.data;if(!['VISIBLE_HISTORY_ONLY','NO_VISIBLE_MATCHES_IN_FILTER'].includes(j?.status)||j.coverage!=='existing_vs_visible_history_not_complete_game_history'||!Number.isSafeInteger(j.visible_history_count)||!validMetrics(s?.total)||s.total.total>j.visible_history_count||!validMetrics(s.recent_metrics)||!Array.isArray(s.groups)||!Array.isArray(s.recent)||s.recent.length!==s.recent_metrics.total||s.recent.length>30||!s.groups.every(g=>validMetrics(g)&&Array.isArray(g.key)&&g.key.length>=1&&g.key.length<=2&&g.key.every(v=>v===null||Number.isSafeInteger(v)))||!s.recent.every(r=>['W','L','D','?'].includes(r.result)&&typeof r.at==='string'&&Number.isFinite(Date.parse(r.at)))||!['wins','losses','draws','unknown','total'].every(k=>s.groups.reduce((n,g)=>n+g[k],0)===s.total[k])||!['W','L','D','?'].every((v,i)=>s.recent.filter(r=>r.result===v).length===s.recent_metrics[['wins','losses','draws','unknown'][i]])||!j.wavu||typeof j.wavu.registered!=='boolean'||typeof j.wavu.enabled!=='boolean'||typeof j.wavu.service_enabled!=='boolean'||!Number.isSafeInteger(j.wavu.matched_visible_rows)||j.wavu.matched_visible_rows<0||j.wavu.matched_visible_rows>j.visible_history_count)throw Error('INVALID_RESPONSE');return s;}
 const rate=m=>m.win_rate===null?'—':(m.win_rate*100).toFixed(1)+'%';
@@ -132,12 +137,13 @@ const nameVal=id=>id===null||id===undefined?null:C.name(id);
 const keyName=key=>key[0]===null?null:key.map(v=>v===null?'￿':C.name(v)).join('\u0001');
 let lastS=null;
 const lab=id=>C.label(id,'en');
-function paint(s){lastS=s;for(const [k,v] of [['試合',s.total.total],['勝率',rate(s.total)],['勝率分母',s.total.denominator],['勝',s.total.wins],['敗',s.total.losses],['分',s.total.draws],['未確定',s.total.unknown]]){const e=document.createElement('div'),b=document.createElement('strong');e.className='metric';e.textContent=k;b.className='v';b.textContent=v;e.append(b);$('total').append(e)}for(const r of s.recent){const e=document.createElement('span');e.className='marker '+(r.result==='?'?'unknown':r.result);e.textContent=r.result;e.title=r.at;$('recent').append(e)}$('recentStats').textContent=`${s.recent_metrics.total}件 / 勝率 ${rate(s.recent_metrics)}`;paintGroups()}
+function paint(s){lastS=s;for(const [k,v] of [['試合',s.total.total],['勝率',rate(s.total)],['勝率分母',s.total.denominator],['勝',s.total.wins],['敗',s.total.losses],['分',s.total.draws],['未確定',s.total.unknown]]){const e=document.createElement('div'),b=document.createElement('strong');e.className='metric';e.textContent=k;b.className='v';b.textContent=v;e.append(b);$('total').append(e)}for(const r of s.recent){const e=document.createElement('span');e.className='marker '+(r.result==='?'?'unknown':r.result);e.textContent=r.result;e.title=r.at;$('recent').append(e)}if(!s.recent.length){const e=document.createElement('p');e.className='empty';e.textContent='この条件に合う直近の試合はありません。';$('recent').append(e)}$('recentStats').textContent=`${s.recent_metrics.total}件 / 勝率 ${rate(s.recent_metrics)}`;paintGroups()}
 function paintGroups(){const s=lastS;if(!s)return;const st=SORT.groups;
  const get=(g,k)=>k==='name'?keyName(g.key):k==='rate'?g.win_rate:g[k];
  const rows=sortRows(s.groups,get,st,(x,y)=>byName(keyName(x.key),keyName(y.key)));
- $('groupsHead').innerHTML='<tr>'+th('groups','name','キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['denominator','分母'],['rate','勝率']].map(([k,l])=>th('groups',k,l,st)).join('')+'</tr>';
  const tb=$('groups');tb.replaceChildren();
+ if(!rows.length){$('groupsHead').replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent='この条件に合う試合はありません。';tr.append(td);tb.append(tr);return}
+ $('groupsHead').innerHTML='<tr>'+th('groups','name','キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['denominator','分母'],['rate','勝率']].map(([k,l])=>th('groups',k,l,st)).join('')+'</tr>';
  for(const g of rows){const tr=document.createElement('tr');[g.key.map(k=>k===null?'<span class="cname">不明</span>':lab(k)).join(' × '),g.total,g.wins,g.losses,g.draws,g.unknown,g.denominator,rate(g)].forEach((v,i)=>{const td=document.createElement('td');if(i===0){td.className='nm';td.innerHTML=v}else td.textContent=v;tr.append(td)});tb.append(tr)}}
 // ===== HistStats03（苦手・推移・相性）＋ HistStats02（キャラ別詳細）。同じ応答 data.analysis / data.detail を共用。追加の通信なし =====
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,8 +244,8 @@ function paintMatrix(ex){const box=$('matrix');box.replaceChildren();const ownId
   h+='<td><button type="button" class="mc'+(ref?' ref':'')+'" data-cell="'+o+','+p+'" style="background:rgb('+c+');color:'+(dark?'#111827':'#fff')+'" title="'+esc(C.name(o)+' × '+C.name(p))+'：'+m.wins+'勝'+m.losses+'敗（勝敗確定'+m.decided+'戦）'+(ref?'・参考値（5戦未満）':'')+'">'+Math.round(t*100)+'%<small>'+m.decided+'戦'+(ref?'・参考':'')+'</small></button></td>'}h+='</tr>'}
  box.innerHTML=h+'</tbody></table>';mxCtl()}
 function paintExt(d){ext=validateExt(d);for(const id of ['secOwn','secWeak','secTrend','secMatrix'])$(id).hidden=false;
- if(!ext){for(const id of ['own','weak','trend','matrix'])$(id).replaceChildren();$('ownNote').textContent='詳細分析のデータを確認できないため、この部分は表示しません。';return}
- paintOwn(ext);paintWeak(ext);paintTrend(ext);paintMatrix(ext)}
+ if(!ext){for(const id of ['ownHead','own','weak','trend','matrix','trendOwn'])$(id).replaceChildren();visibleOwn=[];setAnalysisControls(false,false,false);const message='詳細分析のデータを確認できないため、この部分は表示しません。';$('ownNote').textContent=message;for(const id of ['weak','trend','matrix']){const e=document.createElement('p');e.className='empty';e.textContent=message;$(id).append(e)}return}
+ paintOwn(ext);paintWeak(ext);paintTrend(ext);paintMatrix(ext);setAnalysisControls(visibleOwn.length>0,$('trendOwn').options.length>0,ext.a.matrix.length>0)}
 function applyPair(o,p){controls[2].value=String(o);controls[3].value=String(p);render()}
 // 列見出しのクリック：取得済みのデータだけで並べ替える（通信なし）
 document.addEventListener('click',e=>{const b=e.target.closest('.sortbtn[data-sort]');if(!b)return;const t=b.dataset.sort,k=b.dataset.k;

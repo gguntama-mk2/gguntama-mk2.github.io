@@ -590,12 +590,19 @@
   input:is([type="date"],[type="month"],[type="time"],[type="datetime-local"]):not(:disabled,[aria-disabled="true"],[aria-invalid="true"],:invalid) {background-color:#111316;color:#f2f2f3;border-color:#a6a9ae;color-scheme:dark;}
   :is(.modal,.pt-pk,.pt-cloud-dialog) input[type="checkbox"]:not(#app *,:disabled,[aria-disabled="true"]) {accent-color:#c9ccd0;color-scheme:dark;}
 }
+/* SitewideUI03: keep admin tabs reachable and long account labels within viewport. */
+header > h1,header > .who{min-width:0;max-width:100%;overflow-wrap:anywhere}
+header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(min-width:801px){
+  header > nav.tabs{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px}
+  header > nav.tabs > button{flex:0 0 auto;white-space:nowrap}
+}
 </style>
 </head>
 <body>
 <header>
   <h1>PROJECT T 管理者ページ</h1>
-  <nav class="tabs" id="tabs" hidden>
+  <nav class="tabs" id="tabs" aria-label="管理者機能" hidden>
     <button type="button" data-tab="sheet" aria-pressed="true">技チェックシート編集</button>
     <button type="button" data-tab="net" aria-pressed="false" hidden>確定反撃表</button>
     <button type="button" data-tab="users" aria-pressed="false">管理者</button>
@@ -618,7 +625,7 @@
 <script src="net-admin-punish.js?v=net-slotdelete01" defer></script>
 <script src="net-host.js?v=current-net03" defer></script>
 <script src="pt-ui-characters.js" defer></script>
-<script src="admin.js?v=admin-harden01" defer></script>
+<script src="admin.js?v=sitewideui03-header&amp;ptui=ui03-20261209-r1" defer></script>
 <script src="admin-move-media.js?v=video-revision01-secdeep04" defer></script>
 <script src="admin-move-icons.js?v=closeui02" defer></script>
 <script src="admin-combo-videos.js?v=final-master01" defer></script>

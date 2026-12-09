@@ -31,11 +31,20 @@
   @media (hover:hover) {:is(#go,#fetch,#more,#all,#import):not(:disabled,[aria-disabled="true"],[hidden]):hover {filter:brightness(1.12);}}
   :is(#go,#fetch,#more,#all,#import):not(:disabled,[aria-disabled="true"],[hidden]):active {filter:brightness(.88);}
 }
+/* SitewideUI03: constrain result tables without clipping candidate controls. */
+.box{min-width:0;overflow-wrap:anywhere}
+#imp .pt-startgg-results-scroll{max-width:100%;min-width:0;overflow:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+#imp .pt-startgg-results-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#imp .pt-startgg-results-scroll table{min-width:480px;table-layout:fixed}
+#imp .pt-startgg-results-scroll th:first-child{width:3em}
+#imp .pt-startgg-results-scroll td{overflow-wrap:anywhere}
+#imp .pt-startgg-results-scroll select{width:100%;min-width:0;box-sizing:border-box}
+#imp .pt-startgg-results-scroll-note{margin:8px 0 4px}
 </style></head>
 <body><h1>START.GG 確認（管理者）</h1>
-<p>管理者だけが使えます。START.GGへの通信は「START.GGから取得する」を押したときだけです。取り込みは、この端末の大会管理の下書きに入れるだけで、公開はしません。</p>
+<p>管理者だけが使えます。START.GGへの大会データ取得は「START.GGから取得する」「次のページを取得する」「残りのページを順に取得する」の操作で行います。取り込みは、この端末の大会管理の下書きに入れるだけで、公開はしません。</p>
 <div class="box" id="status">読み込み中…</div>
-<div class="box"><label for="u">start.gg の大会またはイベントのURL</label>
+<div class="box"><label for="u">START.GGの大会またはイベントのURL</label>
 <input id="u" type="text" maxlength="300" placeholder="https://www.start.gg/tournament/…/event/…" autocomplete="off">
 <button id="go" type="button">確認する</button><div id="out"></div></div>
 <div class="box"><p>START.GGから大会名・開催日時・参加者・結果を取得します。この操作では保存・公開しません。</p><button id="fetch" type="button">START.GGから取得する</button> <button id="more" type="button" hidden>次のページを取得する</button> <button id="all" type="button" hidden>残りのページを順に取得する</button> <button id="stop" type="button" hidden>中断する</button><div id="info" role="status" aria-live="polite"></div><ol id="list"></ol>
@@ -43,4 +52,4 @@
 <div class="box" id="imp"></div>
 <script src="community-seed.js?v=20261111"></script>
 <script src="admin-community.js?v=community-editguard01"></script>
-<script src="admin-startgg.js?v=startgg-code03"></script></body></html>
+<script src="admin-startgg.js?v=sitewideui03&amp;ptui=ui03-20261209-r1"></script></body></html>

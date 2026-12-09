@@ -13,3 +13,6 @@ html[data-theme="dojo"]{--pt-m-jump-accent:#c8372d;}
 :is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a):hover::before{filter:brightness(1.18);}
 :is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-m30="stats"] body>nav.pagenav.pagenav>button[data-go],html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav>a):active::before{filter:brightness(.92);}
 }
+
+/* Narrow M navigation: keep the existing 3-column geometry and full analytics label. */
+@media(max-width:319px){html[data-pt-m30="sp"] body>nav.pagenav.pagenav>button[data-go="analytics"]>.ptM32-label{font-size:clamp(10px,3.8vw,12px)!important}}

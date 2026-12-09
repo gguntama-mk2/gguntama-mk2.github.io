@@ -26,7 +26,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-discord"><h2>Discord連携方法</h2><p>PROJECT TアカウントにDiscordを連携します。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>Discordを用意</b><span>ブラウザ版でも利用できます。Windowsアプリを使う場合はDiscord公式ページからインストールします。</span></div></li>
       <li><div><b>PROJECT Tの「ログイン」を開く</b><span>「Discordでログイン」を押します。すでにログイン済みの場合は、連携サービスのDiscordの欄の「連携」を押します。</span></div></li>
       <li><div><b>Discord公式認証画面で確認</b><span>表示されたアカウントと許可内容を確認し、認証します。</span></div></li>
@@ -35,7 +35,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-google"><h2>Google連携方法</h2><p>GoogleでPROJECT Tにログイン・連携する手順です。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>Googleアカウントを準備</b><span>連携に使うGoogleアカウントへブラウザでログインします。</span></div></li>
       <li><div><b>PROJECT Tのログインページへ</b><span>「Googleでログイン」を押します。すでにログイン済みの場合は、連携サービスのGoogleの欄の「連携」を押します。</span></div></li>
       <li><div><b>Googleの認証画面を確認</b><span>利用するアカウントと許可内容を確認します。</span></div></li>
@@ -44,7 +44,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-ytchannel"><h2>YouTubeチャンネル開設方法</h2><p>動画をアップロードするにはYouTubeチャンネルが必要です。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>YouTubeへログイン</b><span>PROJECT Tに連携するGoogleアカウントでログインします。</span></div></li>
       <li><div><b>プロフィール画像 → 設定</b><span>YouTubeのアカウント設定を開きます。</span></div></li>
       <li><div><b>「チャンネルを追加または管理する」</b><span>チャンネル管理画面へ進みます。</span></div></li>
@@ -54,7 +54,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-youtube"><h2>YouTube連携方法</h2><p>PROJECT T Recorderで録画した動画を、自分のYouTubeチャンネルへアップロードするために連携します。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>先にYouTubeチャンネルを作成</b><span>チャンネルがない場合は、先に上の手順で作成します。</span></div></li>
       <li><div><b>PROJECT Tへログイン</b><span>YouTubeを連携する本人のPROJECT Tアカウントを開きます。</span></div></li>
       <li><div><b>YouTube連携を開始</b><span>連携サービスのYouTubeの欄の「YouTubeを連携」を押します。Google/YouTubeの公式認証画面が開きます。</span></div></li>
@@ -64,7 +64,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-tekken"><h2>TEKKEN ID連携方法</h2><p>TEKKEN IDは、本人の公開対戦データとの照合に使います。PROJECT Tへのログインには使いません。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>TEKKEN 8で自分のTEKKEN IDを確認</b><span>ゲーム内のプロフィールに表示される、英数字のIDです。PROJECT Tを利用する本人のIDを確認します。</span></div></li>
       <li><div><b>PROJECT Tの「ログイン」ページを開く</b><span>先にPROJECT Tへログインします。ログイン後、「TEKKEN ID（対戦データの照合）」の欄が表示されます。</span></div></li>
       <li><div><b>TEKKEN IDを入力</b><span>通常は12文字です。大文字・小文字はゲーム内の表示どおりに入力し、「登録する」を押してください。</span></div></li>
@@ -73,7 +73,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-bot"><h2>Discord Bot導入方法</h2><p>Discord Botは、利用者本人がDiscordの認証画面から追加します。PROJECT Tが自動でサーバーへ追加することはありません。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>追加したいDiscordサーバーを用意</b><span>Botを追加できる権限があることを確認します。</span></div></li>
       <li><div><b>「Discord Botを追加」へ進む</b><span>Botの追加ページは準備中です。公開後は、PROJECT TまたはRecorderのセットアップ画面から進めるようになります。</span></div></li>
       <li><div><b>Discord公式画面でサーバーを選択</b><span>追加先と権限を確認します。</span></div></li>
@@ -83,7 +83,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
   </section>
 
   <section class="pt-sec pt-guide" id="ptg-obs"><h2>OBS Studio導入方法</h2><p>PROJECT T RecorderはOBS StudioのWebSocket機能を使い、同じPC上のOBSと接続します。</p>
-    <details open><summary>手順を開く</summary><div class="pt-detail"><ol class="pt-steps">
+    <details open><summary>手順</summary><div class="pt-detail"><ol class="pt-steps">
       <li><div><b>OBS Studio公式ページを開く</b><span>Windows版の最新版をダウンロードします。</span></div></li>
       <li><div><b>OBS Studioをインストール</b><span>インストーラーの案内に従って完了させ、OBSを起動します。</span></div></li>
       <li><div><b>WebSocketを確認</b><span>OBS Studio 28以降ではWebSocket機能が標準搭載されています。追加のWebSocketプラグインは不要です。</span></div></li>

@@ -290,7 +290,8 @@
           tb.appendChild(mk("tr", {}, [mk("td", { text: String(s.placement) }), mk("td", { text: s.entrant + (twin ? "（同じ名前が複数）" : "") }), cell]));
         });
         bulk.addEventListener("click", function () { selects.forEach(function (sel, i) { if (sel && !sel.value && sel.dataset.exact) { sel.value = sel.dataset.exact; picks[i] = sel.value; links[sel.dataset.key] = sel.value; } }); check(); });
-        box.appendChild(mk("table", {}, [mk("thead", {}, mk("tr", {}, [mk("th", { text: "順位" }), mk("th", { text: "START.GGの名前" }), mk("th", { text: "登録済みの選手" })])), tb]));
+        box.appendChild(mk("p", { class: "sub pt-startgg-results-scroll-note", text: "表が画面に収まらない場合は、左右にスクロールして確認できます。" }));
+        box.appendChild(mk("div", { class: "pt-startgg-results-scroll", role: "region", "aria-label": "順位と登録済み選手の対応表", tabindex: "0" }, [mk("table", {}, [mk("thead", {}, mk("tr", {}, [mk("th", { scope: "col", text: "順位" }), mk("th", { scope: "col", text: "START.GGの名前" }), mk("th", { scope: "col", text: "登録済みの選手" })])), tb])]));
       }
     }
     var note = mk("p", { id: "impnote", role: "status", "aria-live": "polite" });

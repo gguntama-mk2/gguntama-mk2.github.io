@@ -480,6 +480,10 @@
   function baseOf(id) { return S.chars.find(function (c) { return c.id === id; }); }
   function syncHeaderHeight() { var hd = document.querySelector("header"); if (hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px"); }
   window.addEventListener("resize", syncHeaderHeight); window.addEventListener("load", syncHeaderHeight); setTimeout(syncHeaderHeight, 300); setTimeout(syncHeaderHeight, 1500);
+  // Header dimensions can change after authentication or tab visibility updates.
+  var adminHeader = document.querySelector("header");
+  if (adminHeader && typeof ResizeObserver === "function") { new ResizeObserver(syncHeaderHeight).observe(adminHeader); }
+  syncHeaderHeight();
   async function openChar(id) {
     var base = baseOf(id); if (!base) return;
     banner("", "読み込み中…");

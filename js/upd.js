@@ -190,6 +190,7 @@ input[type="checkbox"] { border-radius: 8px; }
 .grip, .ggrip { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .btn:hover, .chip:hover, .fchip:hover, .tab:hover, .more:hover, .card:hover { transform: none !important; } }
 /*POP-END*/
+#updHost .upd{min-width:0;overflow-wrap:anywhere}#updHost .ucmd,#updHost .ut,#updHost .uic{min-width:0;max-width:100%;overflow-wrap:anywhere}#updHost .ucmd .ucl{min-width:0;max-width:100%}
 `;const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);let prefs={common:true,mineOnly:false};try{const p=JSON.parse(localStorage.getItem(PREF_KEY));if(p&&typeof p==="object")prefs=Object.assign(prefs,{common:p.common!==false,mineOnly:p.mineOnly===true});}catch(_){}
 const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(_){}};function conv(s){const re= /\[(\d+)\]|(\d\^?)|n|\s+|[^]/g;const toks=[];let m;while((m=re.exec(s))){if(m[1]!==undefined)toks.push({t:"b",v:BTN[m[1]]||("["+m[1]+"]")});else if(m[2]!==undefined)toks.push({t:"d",v:m[2]});else if(m[0]==="n")toks.push({t:"d",v:"n"});else if(/^\s+$/.test(m[0]))toks.push({t:"s",v:m[0]});else toks.push({t:"x",v:m[0]});}
 let out="";toks.forEach((k,i)=>{if(k.t==="s"){const pv=toks[i-1],nx=toks[i+1];const nota=z=>z&&(z.t==="b"||z.t==="d");if(nota(pv)&&nota(nx))return;out+=k.v;return;}
