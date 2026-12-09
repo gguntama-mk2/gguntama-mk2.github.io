@@ -1005,3 +1005,14 @@ html[data-pt-variant=pc] #pc-matrix-pan input[type=range]:focus-visible{outline:
  html[data-pt-variant=pc] #pc-matrix-pan{gap:4px;padding:5px}
  html[data-pt-variant=pc] #pc-matrix-pan button{min-width:54px;padding-inline:3px;font-size:11px}
 }
+
+/* MatrixScroll02: one custom control per axis; preserve native scrolling input. */
+html[data-pt-variant=pc] #pc-diagram .pt-matrix-scroll-shell{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:6px;align-items:stretch;min-width:0}
+html[data-pt-variant=pc] #pc-diagram-scroll.pt-custom-scrollbars{scrollbar-width:none;overflow:auto;min-width:0;min-height:0;touch-action:pan-x pan-y}
+html[data-pt-variant=pc] #pc-diagram-scroll.pt-custom-scrollbars::-webkit-scrollbar{display:none;width:0;height:0}
+html[data-pt-variant=pc] #pc-matrix-pan-y{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-self:stretch;gap:5px;min-height:0;min-width:0;padding:5px 2px;box-sizing:border-box;background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:7px}
+html[data-pt-variant=pc] #pc-matrix-pan-y[hidden]{display:none!important}
+html[data-pt-variant=pc] #pc-matrix-pan-y button{width:100%;min-width:0;min-height:34px;padding:2px;cursor:pointer;color:inherit;background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:5px}
+html[data-pt-variant=pc] #pc-matrix-pan-y button:disabled{opacity:.45;cursor:default}
+html[data-pt-variant=pc] #pc-matrix-pan-y input[type=range]{writing-mode:vertical-lr;direction:ltr;display:block;inline-size:100%;block-size:28px;min-inline-size:0;max-inline-size:100%;margin:0;cursor:ns-resize;accent-color:var(--accent,#f4c858)}
+html[data-pt-variant=pc] #pc-matrix-pan-y :is(button,input):focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:1px}
