@@ -951,3 +951,6 @@ html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){flex-dir
  html .rn #period-card #conditions>.cond:first-child,html .rn #period-card #conditions>.cond:nth-child(4){grid-column:1/-1}
  html .rn #period-card #conditions>.cond:nth-child(4){flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;min-height:34px}
 }
+
+/* Keep desktop page geometry stable while the menu locks scrolling. */
+html[data-pt-variant="pc"] { scrollbar-gutter: stable; }
