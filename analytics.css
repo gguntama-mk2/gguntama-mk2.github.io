@@ -877,3 +877,77 @@ html[data-pt-standalone="analytics"][data-pt-variant="pc"] body > .a-top {
   background: transparent;
   border-bottom-color: transparent;
 }
+
+/* CompactConditions01 — GLOBAL period/conditions panel only. Existing themes and controls retained. */
+html .rn #period-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "actions" "status" "context";align-items:start;min-width:0}
+html .rn #period-card>header{grid-area:head;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;padding:8px 10px;align-items:center}
+html .rn #period-card>header h2{grid-column:1;grid-row:1;white-space:nowrap}
+html .rn #period-card #period-selection{grid-column:2;grid-row:1;margin:0;text-align:right;font-size:12px;line-height:1.4}
+html .rn #period-card #period-tabs{grid-column:1/-1;grid-row:2;width:100%;max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0}
+html .rn #period-card #period-tabs button{height:auto;min-height:36px;padding:4px 2px;font-size:clamp(11px,1.1vw,13px);white-space:nowrap}
+html .rn #period-card>.card-content{grid-area:actions;min-width:0;padding:6px 10px}
+html .rn #period-card .period-actions{gap:5px 6px;min-width:0}
+html .rn #period-card .period-actions .cond{max-width:100%;box-sizing:border-box}
+html .rn #period-card .period-actions select,html .rn #period-card .period-actions input{min-width:0;max-width:100%;box-sizing:border-box}
+html .rn #period-card>.pt-period-status{grid-area:status;padding:4px 10px 8px;min-width:0}
+html .rn #period-card #period-message{margin:0 0 3px;line-height:1.5}
+html .rn #period-card #period-missing{overflow-wrap:anywhere}
+html .rn #period-card>.pt-period-context{grid-area:context;min-width:0;display:grid;gap:6px;padding:8px 10px;border-top:1px solid var(--a-common-edge,var(--line,#41474e));align-content:start}
+html .rn #period-card #conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;min-width:0}
+html .rn #period-card #conditions .cond{min-width:0;min-height:46px;padding:5px 8px;gap:3px;box-sizing:border-box}
+html .rn #period-card #conditions .cond strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+html .rn #period-card #conditions select{max-width:100%;min-width:0;min-height:34px}
+html .rn #period-card #conditions .period-box{grid-column:1/-1}
+html .rn #period-card #global-rank-preview{margin:0;padding:6px 8px;min-width:0;gap:4px;border-color:var(--a-common-edge,var(--line,#41474e));background:var(--pt-neutral-inset-bg,var(--panel,#1b1d21));box-sizing:border-box}
+html .rn #period-card #global-rank-preview label{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+html .rn #period-card #global-rank-preview label>span{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+html .rn #period-card #global-rank-preview select{min-height:36px;max-width:100%}
+html .rn #period-card #global-rank-preview-status{font-size:11px;line-height:1.45}
+@media(min-width:1100px){
+ html[data-pt-variant=pc] .rn #period-card{grid-template-columns:minmax(340px,.65fr) minmax(0,1.35fr);grid-template-areas:"head context" "actions context" "status status";grid-template-rows:auto 1fr auto;align-items:stretch}
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-context{border-top:0;border-left:1px solid var(--a-common-edge,var(--line,#41474e));padding:8px 10px;align-content:center}
+ html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-pt-variant=pc] .rn #period-card #global-rank-preview{grid-template-columns:minmax(200px,1fr) minmax(0,1fr);align-items:center}
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-status{border-top:1px solid var(--a-common-edge,var(--line,#41474e));padding-top:6px}
+}
+@media(min-width:1500px){
+ html[data-pt-variant=pc] .rn #period-card{grid-template-columns:minmax(365px,.62fr) minmax(0,1.38fr)}
+ html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.8fr)}
+ html[data-pt-variant=pc] .rn #period-card #conditions .period-box{grid-column:auto}
+}
+@media(max-width:740px){
+ html .rn #period-card #period-tabs button{min-height:44px;font-size:12px}
+ html .rn #period-card .period-actions button{min-height:44px}
+ html .rn #period-card .period-actions select,html .rn #period-card .period-actions input{min-height:36px;font-size:16px}
+ html .rn #period-card #conditions select,html .rn #period-card #global-rank-preview select{min-height:44px;font-size:16px}
+ html .rn #period-card #period-selection{font-size:11px}
+}
+html[data-pt-variant=m] .rn #period-card #period-tabs button,html[data-pt-variant=m] .rn #period-card .period-actions button,html[data-pt-variant=m] .rn #period-card #conditions select,html[data-pt-variant=m] .rn #period-card #global-rank-preview select{min-height:44px}
+/* Keep the complete version label visible on mobile; long informational values may wrap. */
+html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+html[data-pt-variant=m] .rn #period-card #conditions select{font-size:16px}
+@media(max-width:359px){
+ html .rn #period-card #conditions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html .rn #period-card #conditions>.cond:first-child,html .rn #period-card #conditions>.cond:nth-child(4){grid-column:1/-1}
+}
+@media(min-width:900px) and (max-width:1099px){
+ html[data-pt-variant=pc] .rn #period-card{grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);grid-template-areas:"head context" "actions context" "status status";grid-template-rows:auto 1fr auto;align-items:stretch}
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-context{border-top:0;border-left:1px solid var(--a-common-edge,var(--line,#41474e));align-content:center}
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-status{border-top:1px solid var(--a-common-edge,var(--line,#41474e))}
+}
+@media(max-width:359px){html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* A native version select must have room for the complete value, including its arrow. */
+@media(min-width:1100px) and (max-width:1499px){
+ html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html[data-pt-variant=pc] .rn #period-card #conditions .period-box{grid-column:span 2}
+}
+@media(min-width:1500px){
+ html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,2fr)}
+}
+html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-pt-variant=m] .rn #period-card #conditions>.cond:first-child,html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){grid-column:1/-1}
+html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;min-height:34px}
+@media(max-width:740px){
+ html .rn #period-card #conditions>.cond:first-child,html .rn #period-card #conditions>.cond:nth-child(4){grid-column:1/-1}
+ html .rn #period-card #conditions>.cond:nth-child(4){flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;min-height:34px}
+}

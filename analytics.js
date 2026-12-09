@@ -946,7 +946,11 @@
     for(const [id,label,fn] of [['period-latest','最新日次',periodLatest],['period-refresh','保存日確認',()=>periodSelect(pstate.requested,null,true)]]){const b=elt('button','',label);b.id=id;b.type='button';b.addEventListener('click',fn);conditions.append(b);}
     const msg=elt('p','rn-note','最新日次集計を確認中');msg.id='period-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
     const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);
-    content.append(conditions,msg,details);panel.append(header,content);$('global-panel').prepend(panel);pstate.busy=true;periodControls();
+    // CompactConditions01: keep the existing controls and dynamic data nodes; only relocate their layout.
+    const side=elt('div','pt-period-context');side.setAttribute('aria-label','現在の集計条件');
+    side.append($('conditions'),$('global-rank-preview'));
+    const status=elt('div','pt-period-status');status.append(msg,details);
+    content.append(conditions);panel.append(header,content,side,status);$('global-panel').prepend(panel);pstate.busy=true;periodControls();
   }
   async function periodDailyReady(){
     pstate.latest=active.doc;const day=dailyEndDay(pstate.latest);if(day)$('period-date-fixed').textContent=day;
