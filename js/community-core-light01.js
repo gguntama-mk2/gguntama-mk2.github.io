@@ -176,6 +176,9 @@ const mapBox=root.querySelector('.ptg-map');const mapTip=document.createElement(
 fitJapanRing();if(window.ResizeObserver)new ResizeObserver(fitJapanRing).observe(mapHit);
 // LIGHT01: same SVG element and event listeners; load geometry only on the players page.
 let mapPending=null,mapMounted=false;
+const mapNotice=document.createElement('div'),mapMessage=document.createElement('p'),mapRetry=document.createElement('button');mapNotice.className='ptg-empty';mapNotice.hidden=true;mapMessage.setAttribute('role','status');mapRetry.type='button';mapRetry.className='ptg-back';mapRetry.textContent='地図を再読み込み';mapRetry.hidden=true;mapNotice.append(mapMessage,mapRetry);mapBox.insertAdjacentElement('afterend',mapNotice);
+function mapStatus(mode){mapNotice.hidden=!mode;mapMessage.textContent=mode==='loading'?'世界地図を読み込んでいます…':mode==='failed'?'世界地図を読み込めませんでした。地域・国の一覧は引き続き利用できます。':'';mapRetry.hidden=mode!=='failed';}
+mapRetry.addEventListener('click',ensurePlayerMap);
 function mapPageActive(){return typeof window.pageNow==='function'&&window.pageNow()==='players';}
 function mountMap(){if(!mapPageActive())return;if(mapMounted){fitJapanRing();return;}const factory=window.PTCommunityMapLight01;if(typeof factory!=='function')return;
   if(!mapGeometry)mapGeometry=factory(PTP);
@@ -183,14 +186,14 @@ function mountMap(){if(!mapPageActive())return;if(mapMounted){fitJapanRing();ret
   if(open<0||!full.endsWith('</svg>'))throw new Error('Invalid map geometry');
   mapHit.innerHTML=full.slice(open+1,-6);
   mapHit.querySelectorAll('.ptg-cty').forEach(el=>el.classList.toggle('is-current',el.dataset.c===state.country));
-  mapMounted=true;fitJapanRing();
+  mapMounted=true;mapStatus("");fitJapanRing();
 }
 function ensurePlayerMap(){if(!mapPageActive())return;
-  if(mapMounted||typeof window.PTCommunityMapLight01==='function'){try{mountMap();}catch(e){console.error('[PTCommunity map]',e);}return;}
+  if(mapMounted||typeof window.PTCommunityMapLight01==='function'){try{mountMap();}catch(e){mapGeometry=null;mapStatus('failed');console.error('[PTCommunity map]',e);}return;}
   if(mapPending)return;
-  const s=document.createElement('script');s.src='js/community-map-light01.js';mapPending=s;
-  s.onload=()=>{if(mapPending!==s)return;mapPending=null;try{mountMap();}catch(e){console.error('[PTCommunity map]',e);}};
-  s.onerror=()=>{if(mapPending===s)mapPending=null;s.remove();};
+  mapStatus('loading');const s=document.createElement('script');s.src='js/community-map-light01.js';mapPending=s;
+  s.onload=()=>{if(mapPending!==s)return;mapPending=null;try{mountMap();if(mapPageActive()&&!mapMounted)mapStatus('failed');}catch(e){mapGeometry=null;mapStatus('failed');console.error('[PTCommunity map]',e);}};
+  s.onerror=()=>{if(mapPending===s){mapPending=null;mapStatus('failed');}s.remove();};
   document.body.appendChild(s);
 }
 new MutationObserver(ensurePlayerMap).observe(document.documentElement,{attributes:true,attributeFilter:['data-page']});
