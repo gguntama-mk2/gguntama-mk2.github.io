@@ -957,3 +957,30 @@ html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){flex-dir
 
 /* Keep desktop page geometry stable while the menu locks scrolling. */
 html[data-pt-variant="pc"] { scrollbar-gutter: stable; }
+
+/* PeriodMatrixUI01: maintain a stable desktop period panel for day/week/month/year. */
+@media(min-width:900px){
+ html[data-pt-variant=pc] .rn #period-card{min-block-size:218px;box-sizing:border-box}
+ html[data-pt-variant=pc] .rn #period-card>.card-content{min-block-size:76px;box-sizing:border-box}
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-status{min-block-size:54px;box-sizing:border-box}
+}
+@media(min-width:900px) and (max-width:1099px){
+ html[data-pt-variant=pc] .rn #period-card{min-block-size:244px}
+}
+/* Read the whole native character-selection label, not a clipped 150px field. */
+@media(min-width:801px){
+ html[data-pt-variant=pc] #card-matchup header .rn-tools #matchup-char-control{flex:0 0 218px;width:218px;max-width:100%}
+ html[data-pt-variant=pc] #card-matchup #matchup-char-select{width:100%;min-width:0;padding-inline:8px 24px;box-sizing:border-box}
+}
+/* Wide matchup table: explicit navigation, native vertical/horizontal scrolling. */
+html[data-pt-variant=pc] #pc-diagram-scroll{overscroll-behavior:auto;scrollbar-width:auto;scrollbar-gutter:stable;touch-action:pan-x pan-y}
+html[data-pt-variant=pc] #pc-matrix-pan{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(100px,1fr) auto;align-items:center;gap:10px;min-width:0;padding:7px 8px;background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:7px}
+html[data-pt-variant=pc] #pc-matrix-pan[hidden]{display:none!important}
+html[data-pt-variant=pc] #pc-matrix-pan button{min-height:38px;min-width:74px;cursor:pointer}
+html[data-pt-variant=pc] #pc-matrix-pan button:disabled{opacity:.45;cursor:default}
+html[data-pt-variant=pc] #pc-matrix-pan input[type=range]{display:block;width:100%;min-width:0;cursor:ew-resize;accent-color:var(--accent,#f4c858)}
+html[data-pt-variant=pc] #pc-matrix-pan input[type=range]:focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:2px}
+@media(max-width:600px){
+ html[data-pt-variant=pc] #pc-matrix-pan{gap:4px;padding:5px}
+ html[data-pt-variant=pc] #pc-matrix-pan button{min-width:54px;padding-inline:3px;font-size:11px}
+}
