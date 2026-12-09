@@ -49,6 +49,7 @@ window.PT_NP_CSS=`
 .pt-badge{display:inline-block;padding:2px 7px;border:1px solid var(--line);border-radius:99px;font-size:.68rem;font-weight:800;color:var(--sub)}
 @media(max-width:900px){.pt-grid,.pt-price{grid-template-columns:1fr 1fr}.pt-toc{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.pt-grid,.pt-price,.pt-linkgrid,.pt-check{grid-template-columns:1fr}.pt-toc{grid-template-columns:1fr 1fr}.pt-hero{border-radius:14px}.pt-table th,.pt-table td{padding:10px 8px;font-size:.78rem}}
+.np{min-width:0;overflow-wrap:anywhere}.pt-btn{min-width:0;max-width:100%;text-align:center}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 `;window.PT_NP_BIND=function(root){root.addEventListener("click",function(e){const t=e.target;const off=t&&t.closest&&t.closest('a[aria-disabled="true"]');if(off){e.preventDefault();return;}
 const go=t&&t.closest&&t.closest("[data-pt-go]");if(go){e.preventDefault();if(window.setPage)window.setPage(go.getAttribute("data-pt-go"));return;}
