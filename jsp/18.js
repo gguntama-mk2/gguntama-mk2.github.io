@@ -84,6 +84,8 @@ const CSS=`
   .gx { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 4px 12px; align-items: start; margin: 0 0 10px; }
   .gx .gpic { aspect-ratio: 16 / 9; background: var(--panel2, var(--bg)); border-radius: 8px; overflow: hidden; }
   .gx .gpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gx .gpic { position:relative; }
+  .sg-img-error { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:4px 6px; background:var(--panel,#222); color:var(--text,#fff); font-size:.75rem; text-align:center; overflow-wrap:anywhere; }
   .gx .gn { margin: 0; font-size: .875rem; font-weight: 800; }
   .gx .gd { margin: 2px 0 0; color: var(--sub); font-size: .8125rem; line-height: 1.7; }
   .src { margin: 14px 0 0; color: var(--sub); font-size: .75rem; line-height: 1.7; }
@@ -274,7 +276,7 @@ const bin=atob(m[2]),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)
 window.open(blobUrls[s.id],"_blank","noopener");}catch(_){}}
 const step=d=>{const n=STAGES.length;openDetail((openIdx+d+n)%n);};$("q").addEventListener("input",e=>{st.q=e.target.value;render();});root.addEventListener("click",e=>{const t=e.target.closest?e.target.closest("button, .ov"):null;if(!t)return;if(t.dataset&&t.dataset.f){st.f=t.dataset.f;render();}
 else if(t.classList.contains("card"))openDetail(+t.dataset.i,t);else if(t.hasAttribute("data-full"))openFull(openIdx);else if(t.hasAttribute("data-close"))closeDetail();else if(t.dataset&&t.dataset.nav)step(+t.dataset.nav);else if(t.hasAttribute("data-reset")){st.q="";st.f="all";$("q").value="";render();}
-else if(t.id==="sg-ov"&&e.target===t)closeDetail();});root.addEventListener("error",e=>{const im=e.target;if(im&&im.tagName==="IMG"){im.style.display="none";const a=im.closest?im.closest("a, .full"):null;if(a){a.removeAttribute("href");a.removeAttribute("data-full");const h=a.querySelector(".hint");if(h)h.style.display="none";}}},true);/* UI_Operation01: keep keyboard focus inside the open stage detail. */
+else if(t.id==="sg-ov"&&e.target===t)closeDetail();});root.addEventListener("error",e=>{const im=e.target;if(!im||im.tagName!=="IMG")return;im.style.display="none";const a=im.closest("a, .full");if(a){a.removeAttribute("href");a.removeAttribute("data-full");if(a.tagName==="BUTTON")a.disabled=true;const h=a.querySelector(".hint");if(h)h.style.display="none";}const box=im.closest(".pic,.bigpic,.gpic");if(box&&!box.querySelector(".sg-img-error")){const n=document.createElement("span");n.className="sg-img-error";n.setAttribute("role","status");n.textContent="画像を読み込めませんでした";box.append(n);}},true);/* UI_Operation01: keep keyboard focus inside the open stage detail. */
 document.addEventListener("keydown",e=>{if(openIdx<0||$("ov").hidden||e.defaultPrevented||e.isComposing||e.keyCode===229)return;
 if(e.key==="Tab"){
   const items=Array.from($("dlg").querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]')).filter(x=>x.tabIndex>=0&&x.getClientRects().length&&!x.closest('[hidden],[inert]'));
