@@ -973,7 +973,7 @@ html[data-pt-variant="pc"] { scrollbar-gutter: stable; }
  html[data-pt-variant=pc] #card-matchup #matchup-char-select{width:100%;min-width:0;padding-inline:8px 24px;box-sizing:border-box}
 }
 /* Wide matchup table: explicit navigation, native vertical/horizontal scrolling. */
-html[data-pt-variant=pc] #pc-diagram-scroll{overscroll-behavior:auto;scrollbar-width:auto;scrollbar-gutter:stable;touch-action:pan-x pan-y}
+html[data-pt-variant=pc] #pc-diagram-scroll{overscroll-behavior:auto;scrollbar-width:auto;touch-action:pan-x pan-y}
 html[data-pt-variant=pc] #pc-matrix-pan{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(100px,1fr) auto;align-items:center;gap:10px;min-width:0;padding:7px 8px;background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:7px}
 html[data-pt-variant=pc] #pc-matrix-pan[hidden]{display:none!important}
 html[data-pt-variant=pc] #pc-matrix-pan button{min-height:38px;min-width:74px;cursor:pointer}
