@@ -868,32 +868,40 @@
     pcheck(scopes.length>0&&m.ready);
     return {minimum_count:30,match_count:m.matchCount,source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',observed:null,expires:null,history:[],scope_note:'公開済み日別掲載行のみ合算。未掲載・欠損は0ではありません。段位×キャラの交差集計は未収録のため非対応。'+m.warning,periodMeta:{kind:m.kind,anchor:m.range.effectiveEnd,first:m.range.start,days:m.elapsedDays,requestedDays:m.requestedDays,available:m.availableDays,missing:m.missingDays},scopes};
   }
+  // HistoricalDateFix02: one validated index and matching per-date roots.
+  let historicalRoots={default:PERIOD_ROOT},historicalNote='';
+  async function historicalIndex(signal){
+    const normal=periodIndex(await periodRead('index.json',INDEX_CAP,signal));
+    const roots={default:PERIOD_ROOT};let entries={...normal.entries},note='';
+    try{
+      const root='./backfill-history/global-2026-12-06-bf28/';
+      const res=await fetch(root+'index.json',{credentials:'omit',cache:'no-store',redirect:'error',signal});
+      pcheck(res.ok&&Number(res.headers.get('content-length')||0)<=INDEX_CAP);
+      const reader=res.body.getReader();let total=0,parts=[];
+      while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>INDEX_CAP){await reader.cancel();throw Error('INDEX_CAP');}parts.push(value);}
+      const bytes=new Uint8Array(total);let pos=0;for(const part of parts){bytes.set(part,pos);pos+=part.length;}
+      const archive=periodIndex(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
+      entries={...archive.entries,...normal.entries};
+      for(const date of Object.keys(archive.entries))if(!Object.prototype.hasOwnProperty.call(normal.entries,date))roots[date]=root;
+      note=' / 履歴アーカイブ '+(Object.keys(roots).length-1)+'日を参照';
+    }catch(e){if(signal.aborted)throw e;note=' / 履歴アーカイブ未取得（通常公開分のみ）';}
+    pcheck(!signal.aborted);historicalRoots=roots;historicalNote=note;
+    return {schema:normal.schema,entries,latest:Object.keys(entries).sort().at(-1)};
+  }
   async function period7Select(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return false;
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中…');
     const timer=setTimeout(()=>controller.abort(),60000);
     try{
-      let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
+      let idx=pstate.index;if(!idx||reload){idx=await historicalIndex(controller.signal);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
       pcheck(!!window.PT_PERIOD7&&!!window.PT_PERIOD7_ENGINE);
       const options=period7Options(kind,anchor||idx.latest);
-      // Read-only historical archive. Prefer current published generations for overlapping days.
-      // If the archive is not served, keep the normal index; do not invent missing days.
-      const roots={default:PERIOD_ROOT};let merged=idx,archiveNote='';
-      if(kind!=='day'){
-        try{
-          const res=await fetch('./backfill-history/global-2026-12-06-bf28/index.json',{credentials:'omit',cache:'no-store',signal:controller.signal});
-          pcheck(res.ok);const bytes=new Uint8Array(await res.arrayBuffer());pcheck(bytes.length<=INDEX_CAP);
-          const archive=periodIndex(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
-          const entries={...archive.entries,...idx.entries};
-          for(const date of Object.keys(archive.entries))if(!Object.prototype.hasOwnProperty.call(idx.entries,date))roots[date]='./backfill-history/global-2026-12-06-bf28/';
-          merged={schema:idx.schema,entries,latest:Object.keys(entries).sort().at(-1)};
-          archiveNote=' / 履歴アーカイブ '+Object.keys(roots).length+'日を参照';
-        }catch(e){if(controller.signal.aborted)throw e;archiveNote=' / 履歴アーカイブ未取得（通常公開分のみ）';}
-      }
+      const roots=historicalRoots,merged=idx,archiveNote=historicalNote;
       const result=await window.PT_PERIOD7_ENGINE.run(kind,options,{index:merged,roots,fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin',signal:controller.signal})});
       pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       const doc=period7ToDoc(result);
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
+      if(kind==='day')$('period-date').value=result.range.effectiveEnd;
       periodStatus('収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。段位×キャラの絞り込みは未収録のため非対応。');
       $('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
       refreshFreshness();return true;
@@ -957,7 +965,7 @@
     periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を確認中…':'最新日次集計未提供。保存日一覧を確認中…');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal));pcheck(!controller.signal.aborted);
+      const idx=await historicalIndex(controller.signal);pcheck(!controller.signal.aborted);
       periodDates(idx);pstate.index=idx;period7DefaultCalendar(idx.latest);refreshFreshness();
       periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。保存日を選択できます。':'最新日次集計未提供。保存済み期間を選択してください。');
     }catch(_){
