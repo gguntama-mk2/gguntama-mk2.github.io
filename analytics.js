@@ -366,9 +366,10 @@
     return counts?'勝 '+fmt(counts[0])+' / 敗 '+fmt(counts[1])+' / 母数 '+fmt(row.denominator)+publicationMark(row):'母数 '+fmt(row.denominator)+'回';
   }
 
+  const rankControlLabel='集計対象段位';
   function globalRankControl(){
     const label=elt('label','cond');
-    const select=acSelect('共通段位', [['','全段位'],...[...rankGroups.keys()].map(rank=>[rank,rank])]);
+    const select=acSelect(rankControlLabel, [['','全段位'],...[...rankGroups.keys()].map(rank=>[rank,rank])]);
     select.dataset.globalRank='';select.value=selectedRank;
     select.addEventListener('change',()=>{
       if(!enforceExpiry()){select.value=selectedRank;return;}
@@ -379,7 +380,7 @@
       if($('detail-dialog').open)renderDetails();
       if(matrixWizardReady())matrixWizardRender();
     });
-    label.append(elt('span','','共通段位'),select);
+    label.append(elt('span','',rankControlLabel),select);
     return label;
   }
 
@@ -387,9 +388,11 @@
     for(const select of document.querySelectorAll('[data-global-rank]'))select.value=selectedRank;
     const note=$('global-rank-status');
     if(!note)return;
+    if(!selectedRank){
+      if(note.textContent)note.textContent='';
+      return;
+    }
     const view=rankView();
-    note.hidden=!selectedRank;
-    if(!selectedRank)return;
     if(!view?.extension){
       note.textContent=rankLabel()+' / 段位×キャラ：'+rankMissingText()+'。段位分布は公開値を使用。';
       return;
@@ -588,6 +591,7 @@
   const condDefs=[['patch','バージョン','filter-patch'],['region','地域','filter-region'],['rank_scope','保存スコープ','filter-rank']];
   function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));active.scope=exact||cand[0]||active.scope;buildConditions();render();if(tstate.data)trendRender();}
   function buildConditions(){const box=$('conditions');box.replaceChildren();
+    if(!active.scope)setText('global-rank-status','');
     for(const [k,label,id] of condDefs){const vs=active.doc?[...new Set(active.doc.scopes.map(x=>x.scope[k]))]:[];
       if(vs.length>=2){const l=elt('label','cond');l.append(elt('span','',label));const s=elt('select');s.id=id;for(const v of vs){const o=elt('option','',v);o.value=v;s.append(o);}s.value=active.scope.scope[k];s.addEventListener('change',onCond);l.append(s);box.append(l);}
       else if(k!=='rank_scope'){const d=elt('div','cond info');d.append(elt('small','',label),elt('strong','',vs.length===1?vs[0]:'未提供'));box.append(d);}}
@@ -607,8 +611,10 @@
       }
     }
     const t=elt('div','cond info');t.append(elt('small','','集計対象'),elt('strong','','ランクマッチ'));box.append(t);
-    const rankControl=globalRankControl();rankControl.querySelector('select').disabled=!active.scope;box.append(rankControl);
-    const rankNote=elt('p','rn-note');rankNote.id='global-rank-status';rankNote.hidden=true;rankNote.setAttribute('role','status');rankNote.style.gridColumn='1 / -1';box.append(rankNote);
+    const rankControl=globalRankControl(),rankSelect=rankControl.querySelector('select');
+    rankSelect.disabled=!active.scope;
+    rankSelect.setAttribute('aria-describedby','global-rank-status');
+    box.append(rankControl);
     const p=elt('div','cond info period-box');const ps=elt('strong','','—');ps.id='period-label';p.append(elt('small','','集計期間'),ps);box.append(p);
     // This is informational only: existing scope-specific KPI is unchanged.
     const totals=elt('p','rn-note','');totals.id='bf53-total-matches';totals.hidden=true;totals.style.gridColumn='1 / -1';box.append(totals);}
@@ -638,7 +644,8 @@
     const totalNote=$('bf53-total-matches');
     if(totalNote){
       const meta=active.doc.periodMeta;
-      totalNote.hidden=!meta||!!selectedRank;
+      totalNote.hidden=!meta;
+      totalNote.toggleAttribute('data-rank-filtered',!!selectedRank);
       if(meta)totalNote.textContent='全バージョン合計 '+fmt(active.doc.match_count)+'試合（'+meta.available+'/'+meta.days+'日収録） / 対象試合数は選択中の '+scope.patch+' のみ';
     }
     const wanted=rankGroups.get(selectedRank);
@@ -1190,7 +1197,8 @@
     const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);
     // CompactConditions01: keep the existing controls and dynamic data nodes; only relocate their layout.
     const side=elt('div','pt-period-context');side.setAttribute('aria-label','現在の集計条件');
-    side.append($('conditions'),$('global-rank-preview'));
+    const rankStatus=elt('p','rn-note');rankStatus.id='global-rank-status';rankStatus.setAttribute('role','status');
+    side.append($('conditions'),rankStatus);
     const status=elt('div','pt-period-status');status.append(msg,details);
     content.append(conditions);panel.append(header,content,side,status);$('global-panel').prepend(panel);pstate.busy=true;periodControls();
   }

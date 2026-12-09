@@ -802,12 +802,6 @@ html[data-pt-variant][data-pt-standalone=analytics] :is(#matrix-table,#pc-diagra
 #matrix-dialog #matrix-wizard-status{flex:none;margin:3px 12px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
 #matrix-dialog :is(.pt-matrix-wizard,#matrix-wizard-sort) :is(select,button):focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
 
-/* RankFilterRelease01: presentation only; no rank data connection. */
-#global-panel #global-rank-preview{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--line,#62676e);border-radius:10px;background:var(--panel,#1b1d21)}
-#global-panel #global-rank-preview label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;min-width:0}
-#global-panel #global-rank-preview select{width:100%;min-width:0;min-height:44px;box-sizing:border-box;color:var(--text);background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:8px;padding:5px 8px;font:inherit}
-#global-panel #global-rank-preview select:focus-visible{outline:2px solid var(--accent,#e1c46f);outline-offset:1px}
-#global-panel #global-rank-preview .rn-note{margin:0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 
 /* MatchupSelect01: only GLOBAL matchup header controls. */
 html #card-matchup header .rn-tools #matchup-char-control{min-width:0}
@@ -898,16 +892,25 @@ html .rn #period-card #conditions .cond{min-width:0;min-height:46px;padding:5px 
 html .rn #period-card #conditions .cond strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 html .rn #period-card #conditions select{max-width:100%;min-width:0;min-height:34px}
 html .rn #period-card #conditions .period-box{grid-column:1/-1}
-html .rn #period-card #global-rank-preview{margin:0;padding:6px 8px;min-width:0;gap:4px;border-color:var(--a-common-edge,var(--line,#41474e));background:var(--pt-neutral-inset-bg,var(--panel,#1b1d21));box-sizing:border-box}
-html .rn #period-card #global-rank-preview label{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
-html .rn #period-card #global-rank-preview label>span{font-size:12px;font-weight:700;overflow-wrap:anywhere}
-html .rn #period-card #global-rank-preview select{min-height:36px;max-width:100%}
-html .rn #period-card #global-rank-preview-status{font-size:11px;line-height:1.45}
+
+/* Preserve the conditions grid while the rank explanation changes. */
+html .rn #period-card #conditions [data-global-rank]{inline-size:100%;box-sizing:border-box}
+html .rn #period-card #bf53-total-matches[data-rank-filtered]{visibility:hidden}
+html .rn #period-card #global-rank-status{
+  min-inline-size:0;
+  min-block-size:4lh;
+  margin:0;
+  font-size:12px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+@media(min-width:900px){
+  html[data-pt-variant=pc] .rn #period-card #global-rank-status{min-block-size:3lh}
+}
 @media(min-width:1100px){
  html[data-pt-variant=pc] .rn #period-card{grid-template-columns:minmax(340px,.65fr) minmax(0,1.35fr);grid-template-areas:"head context" "actions context" "status status";grid-template-rows:auto 1fr auto;align-items:stretch}
  html[data-pt-variant=pc] .rn #period-card>.pt-period-context{border-top:0;border-left:1px solid var(--a-common-edge,var(--line,#41474e));padding:8px 10px;align-content:center}
  html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:repeat(4,minmax(0,1fr))}
- html[data-pt-variant=pc] .rn #period-card #global-rank-preview{grid-template-columns:minmax(200px,1fr) minmax(0,1fr);align-items:center}
  html[data-pt-variant=pc] .rn #period-card>.pt-period-status{border-top:1px solid var(--a-common-edge,var(--line,#41474e));padding-top:6px}
 }
 @media(min-width:1500px){
@@ -919,10 +922,10 @@ html .rn #period-card #global-rank-preview-status{font-size:11px;line-height:1.4
  html .rn #period-card #period-tabs button{min-height:44px;font-size:12px}
  html .rn #period-card .period-actions button{min-height:44px}
  html .rn #period-card .period-actions select,html .rn #period-card .period-actions input{min-height:36px;font-size:16px}
- html .rn #period-card #conditions select,html .rn #period-card #global-rank-preview select{min-height:44px;font-size:16px}
+ html .rn #period-card #conditions select{min-height:44px;font-size:16px}
  html .rn #period-card #period-selection{font-size:11px}
 }
-html[data-pt-variant=m] .rn #period-card #period-tabs button,html[data-pt-variant=m] .rn #period-card .period-actions button,html[data-pt-variant=m] .rn #period-card #conditions select,html[data-pt-variant=m] .rn #period-card #global-rank-preview select{min-height:44px}
+html[data-pt-variant=m] .rn #period-card #period-tabs button,html[data-pt-variant=m] .rn #period-card .period-actions button,html[data-pt-variant=m] .rn #period-card #conditions select{min-height:44px}
 /* Keep the complete version label visible on mobile; long informational values may wrap. */
 html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
 html[data-pt-variant=m] .rn #period-card #conditions select{font-size:16px}
@@ -936,13 +939,13 @@ html[data-pt-variant=m] .rn #period-card #conditions select{font-size:16px}
  html[data-pt-variant=pc] .rn #period-card>.pt-period-status{border-top:1px solid var(--a-common-edge,var(--line,#41474e))}
 }
 @media(max-width:359px){html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* A native version select must have room for the complete value, including its arrow. */
+/* Reserve room for the full version and rank labels, including native select arrows. */
 @media(min-width:1100px) and (max-width:1499px){
  html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:repeat(3,minmax(0,1fr))}
  html[data-pt-variant=pc] .rn #period-card #conditions .period-box{grid-column:span 2}
 }
 @media(min-width:1500px){
- html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,2fr)}
+ html[data-pt-variant=pc] .rn #period-card #conditions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(144px,1fr) minmax(0,2fr)}
 }
 html[data-pt-variant=m] .rn #period-card #conditions{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-pt-variant=m] .rn #period-card #conditions>.cond:first-child,html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){grid-column:1/-1}
