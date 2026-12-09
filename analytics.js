@@ -876,23 +876,34 @@
     if(mobile)return;
     const area=$('pc-diagram-scroll'),table=$('pc-diagram-table');
     if(!area||!table||$('pc-matrix-pan'))return;
-    const nav=elt('div','pt-matrix-pan');nav.id='pc-matrix-pan';nav.setAttribute('role','group');nav.setAttribute('aria-label','相性表の横スクロール');
-    const prev=elt('button','','◀ 左へ'),next=elt('button','','右へ ▶'),range=elt('input');
-    prev.type='button';next.type='button';range.type='range';range.min='0';range.max='0';range.step='1';
-    range.value='0';range.setAttribute('aria-label','相性表の横位置');
-    const sync=()=>{
-      const max=Math.max(0,Math.ceil(area.scrollWidth-area.clientWidth));
-      nav.hidden=max<2;range.max=String(max);range.value=String(Math.min(max,Math.max(0,Math.round(area.scrollLeft))));
-      prev.disabled=area.scrollLeft<=1;next.disabled=area.scrollLeft>=max-1;
+    const shell=elt('div','pt-matrix-scroll-shell');
+    const makeAxis=(vertical)=>{
+      const nav=elt('div',vertical?'pt-matrix-pan-y':'pt-matrix-pan');
+      nav.id=vertical?'pc-matrix-pan-y':'pc-matrix-pan';
+      nav.setAttribute('role','group');nav.setAttribute('aria-label',vertical?'相性表の縦スクロール':'相性表の横スクロール');
+      const prev=elt('button','',vertical?'▲':'◀ 左へ'),next=elt('button','',vertical?'▼':'右へ ▶'),range=elt('input');
+      prev.type='button';next.type='button';range.type='range';range.min='0';range.max='0';range.step='1';range.value='0';
+      prev.setAttribute('aria-label',vertical?'上へ':'左へ');next.setAttribute('aria-label',vertical?'下へ':'右へ');
+      range.setAttribute('aria-label',vertical?'相性表の縦位置':'相性表の横位置');range.setAttribute('aria-orientation',vertical?'vertical':'horizontal');
+      const prop=vertical?'scrollTop':'scrollLeft',size=vertical?'clientHeight':'clientWidth',extent=vertical?'scrollHeight':'scrollWidth';
+      const sync=()=>{
+        const max=Math.max(0,area[extent]-area[size]),pos=Math.max(0,Math.min(max,area[prop]));
+        nav.hidden=max<1;range.max=String(max);range.value=String(Math.round(pos));range.disabled=max<1;
+        prev.disabled=pos<=1;next.disabled=pos>=max-1;
+      };
+      const step=direction=>area.scrollBy({[vertical?'top':'left']:direction*Math.max(80,Math.round(area[size]*.75)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+      prev.addEventListener('click',()=>step(-1));next.addEventListener('click',()=>step(1));
+      range.addEventListener('input',()=>{area[prop]=Number(range.value);sync();});
+      nav.append(prev,range,next);return {nav,sync};
     };
-    const step=direction=>area.scrollBy({left:direction*Math.max(200,Math.round(area.clientWidth*.75)),behavior:'smooth'});
-    prev.addEventListener('click',()=>step(-1));next.addEventListener('click',()=>step(1));
-    range.addEventListener('input',()=>{area.scrollLeft=Number(range.value);});
+    const x=makeAxis(false),y=makeAxis(true),sync=()=>{x.sync();y.sync();};
+    area.before(x.nav,shell);shell.append(area,y.nav);
+    area.classList.add('pt-custom-scrollbars');
     area.addEventListener('scroll',sync,{passive:true});
-    if(typeof ResizeObserver==='function'){
-      const observer=new ResizeObserver(sync);observer.observe(area);observer.observe(table);
-    }else window.addEventListener('resize',sync,{passive:true});
-    nav.append(prev,range,next);area.before(nav);sync();
+    if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(sync);observer.observe(area);observer.observe(table);}
+    else window.addEventListener('resize',sync,{passive:true});
+    new MutationObserver(sync).observe(table,{childList:true,subtree:true});
+    sync();
   }
   function syncPcDiagram(){if(mobile)return;const table=$('pc-diagram-table'),host=$('pc-diagram');if(!table||!host)return;
     if(pcDiagramScope!==rankView()){table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',active.scope?'表示位置に近づくと対戦ダイヤグラムを描画します':'集計待ち');}
