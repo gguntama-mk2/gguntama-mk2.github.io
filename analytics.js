@@ -871,6 +871,29 @@
   // PC only: SF6-style full directional diagram, reusing the existing validated matchup rows.
   let pcDiagramScope=null,pcDiagramNear=typeof IntersectionObserver!=='function';
   function clearPcDiagram(message){if(mobile)return;const table=$('pc-diagram-table');if(!table)return;table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',message);}
+  // PeriodMatrixUI01: visible horizontal navigation for the wide PC matchup matrix.
+  function installPcMatrixPan(){
+    if(mobile)return;
+    const area=$('pc-diagram-scroll'),table=$('pc-diagram-table');
+    if(!area||!table||$('pc-matrix-pan'))return;
+    const nav=elt('div','pt-matrix-pan');nav.id='pc-matrix-pan';nav.setAttribute('role','group');nav.setAttribute('aria-label','相性表の横スクロール');
+    const prev=elt('button','','◀ 左へ'),next=elt('button','','右へ ▶'),range=elt('input');
+    prev.type='button';next.type='button';range.type='range';range.min='0';range.max='0';range.step='1';
+    range.value='0';range.setAttribute('aria-label','相性表の横位置');
+    const sync=()=>{
+      const max=Math.max(0,Math.ceil(area.scrollWidth-area.clientWidth));
+      nav.hidden=max<2;range.max=String(max);range.value=String(Math.min(max,Math.max(0,Math.round(area.scrollLeft))));
+      prev.disabled=area.scrollLeft<=1;next.disabled=area.scrollLeft>=max-1;
+    };
+    const step=direction=>area.scrollBy({left:direction*Math.max(200,Math.round(area.clientWidth*.75)),behavior:'smooth'});
+    prev.addEventListener('click',()=>step(-1));next.addEventListener('click',()=>step(1));
+    range.addEventListener('input',()=>{area.scrollLeft=Number(range.value);});
+    area.addEventListener('scroll',sync,{passive:true});
+    if(typeof ResizeObserver==='function'){
+      const observer=new ResizeObserver(sync);observer.observe(area);observer.observe(table);
+    }else window.addEventListener('resize',sync,{passive:true});
+    nav.append(prev,range,next);area.before(nav);sync();
+  }
   function syncPcDiagram(){if(mobile)return;const table=$('pc-diagram-table'),host=$('pc-diagram');if(!table||!host)return;
     if(pcDiagramScope!==rankView()){table.replaceChildren();pcDiagramScope=null;setText('pc-diagram-status',active.scope?'表示位置に近づくと対戦ダイヤグラムを描画します':'集計待ち');}
     if(!active.scope||host.hidden||!pcDiagramNear)return;
@@ -1318,5 +1341,5 @@
   async function trendLoad(){if(selectedRank){await loadRankTrend();return;}if(active.doc?.periodMeta&&PERIOD7_KINDS.includes(active.doc.periodMeta.kind)){setText('period-trend-status','この期間の前期間比較は公開データ未提供です。基本統計は表示できます。');return;}if(pstate.busy||!active.doc?.periodMeta||!phash(pstate.generation)){setText('period-trend-status','準備中：表示可能な保存済み期間集計が必要です。日次集計はそのまま表示します。');return;}trendReset();const seq=tstate.seq,gen=pstate.generation,kind=pstate.shown,anchor=pstate.anchor,doc=active.doc,controller=new AbortController();tstate.controller=controller;$('period-trend-load').disabled=true;setText('period-trend-status','推移データ確認中');const timer=setTimeout(()=>controller.abort(),15000);try{const root='trends/'+gen+'/',pointer=trendPointer05(await periodRead(root+'index.json',16384,controller.signal),gen,anchor),base=root+pointer+'/',m=trendManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:pointer}),gen,anchor),file=kind+'.json';const v=trendValidate(await periodRead(base+file,PERIOD_CAP,controller.signal,m.files[file]),gen,kind,anchor,doc,new Set(Object.keys(window.PT_STAT_EYES||{})));if(seq!==tstate.seq||controller.signal.aborted||doc!==active.doc)return;trendChoices(v);tstate.data=v;setText('period-trend-status','取得済み実集計のみ表示');trendRender();}catch(_){if(seq===tstate.seq)setText('period-trend-status','推移データ未提供・取得または検証失敗。基本統計は維持します。');}finally{clearTimeout(timer);if(seq===tstate.seq)$('period-trend-load').disabled=false;}}
   function trendInit(){const host=elt('section','chart-card rn-card');host.setAttribute('aria-label','期間推移・前期間比較');const header=elt('header');header.append(elt('h2','','推移・前期間比較'),panelPeriodControl('推移・前期間比較'));const content=elt('div','card-content'),controls=elt('div','rn-conds'),label=elt('label','cond');label.append(elt('span','','キャラクター'));const sel=elt('select');sel.id='period-trend-char';for(const id of Object.keys(window.PT_STAT_EYES||{})){const opt=elt('option','',charName(id));opt.value=id;sel.append(opt);}sel.value=Object.keys(window.PT_STAT_EYES||{}).includes('BRYAN')?'BRYAN':sel.value;sel.addEventListener('change',trendRender);label.append(sel);const button=elt('button','','推移・前期間比較を表示');button.id='period-trend-load';button.type='button';button.addEventListener('click',trendLoad);controls.append(label,button);const status=elt('p','rn-note','推移を表示する場合のみ読み込みます。');status.id='period-trend-status';status.setAttribute('role','status');const body=elt('div');body.id='period-trend-body';content.append(controls,status,body);host.append(header,content);$('card-info').before(host);}
 
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforceExpiry();});window.addEventListener('pageshow',()=>enforceExpiry());periodInit();trendInit();load().then(periodDailyReady);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforceExpiry();});window.addEventListener('pageshow',()=>enforceExpiry());periodInit();trendInit();installPcMatrixPan();load().then(periodDailyReady);
 })();
