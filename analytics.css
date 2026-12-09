@@ -957,3 +957,51 @@ html[data-pt-variant=m] .rn #period-card #conditions>.cond:nth-child(4){flex-dir
 
 /* Keep desktop page geometry stable while the menu locks scrolling. */
 html[data-pt-variant="pc"] { scrollbar-gutter: stable; }
+
+/* Keep period commands in the same row while the date inputs change. */
+html .rn #period-card .period-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+html .rn #period-card .period-date-controls{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(64px,auto);gap:6px;
+}
+html .rn #period-card .period-commands{display:flex;flex-wrap:wrap;gap:6px}
+html .rn #period-card .period-date-controls>.cond{display:grid;grid-template-columns:minmax(0,1fr);align-content:center}
+html .rn #period-card .period-date,
+html .rn #period-card .period-year{grid-column:1/-1}
+html .rn #period-card .period-date-controls :is(input,select){inline-size:100%}
+html .rn #period-card #conditions>.cond:first-child{min-block-size:64px}
+html[data-pt-variant=m] .rn #period-card #conditions>.cond:first-child{min-block-size:74px}
+html .rn #period-card #bf53-total-matches{min-block-size:2lh;margin:0;overflow-wrap:anywhere}
+html .rn #period-card>.pt-period-status{
+ display:grid;grid-template-rows:minmax(4lh,auto) minmax(1.5lh,auto);align-content:start;
+ font-size:12px;line-height:1.5;
+}
+html .rn #period-card>.pt-period-context{align-content:start}
+@media(min-width:900px){
+ html[data-pt-variant=pc] .rn #period-card>.pt-period-status{grid-template-rows:minmax(2lh,auto) minmax(1.5lh,auto)}
+}
+@media(max-width:740px){
+ html .rn #period-card .period-date-controls{grid-template-rows:minmax(68px,auto)}
+}
+@media(max-width:359px){
+ html .rn #period-card .period-date-controls{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(68px,auto))}
+ html .rn #period-card #bf53-total-matches{min-block-size:3lh}
+}
+/* Read the whole native character-selection label, not a clipped 150px field. */
+@media(min-width:801px){
+ html[data-pt-variant=pc] #card-matchup header .rn-tools #matchup-char-control{flex:0 0 218px;width:218px;max-width:100%}
+ html[data-pt-variant=pc] #card-matchup #matchup-char-select{width:100%;min-width:0;padding-inline:8px 24px;box-sizing:border-box}
+}
+/* Wide matchup table: explicit navigation, native vertical/horizontal scrolling. */
+html[data-pt-variant=pc] #card-matchup>.card-content{grid-template-columns:minmax(0,1fr)}
+html[data-pt-variant=pc] #pc-diagram{min-inline-size:0}
+html[data-pt-variant=pc] #pc-diagram-scroll{overscroll-behavior:auto;scrollbar-width:auto;touch-action:pan-x pan-y}
+html[data-pt-variant=pc] #pc-matrix-pan{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(100px,1fr) auto;align-items:center;gap:10px;min-width:0;padding:7px 8px;background:var(--panel,#1b1d21);border:1px solid var(--line,#62676e);border-radius:7px}
+html[data-pt-variant=pc] #pc-matrix-pan[hidden]{display:none!important}
+html[data-pt-variant=pc] #pc-matrix-pan button{min-height:38px;min-width:74px;cursor:pointer}
+html[data-pt-variant=pc] #pc-matrix-pan button:disabled{opacity:.45;cursor:default}
+html[data-pt-variant=pc] #pc-matrix-pan input[type=range]{display:block;width:100%;min-width:0;cursor:ew-resize;accent-color:var(--accent,#f4c858)}
+html[data-pt-variant=pc] #pc-matrix-pan input[type=range]:focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:2px}
+@media(max-width:600px){
+ html[data-pt-variant=pc] #pc-matrix-pan{gap:4px;padding:5px}
+ html[data-pt-variant=pc] #pc-matrix-pan button{min-width:54px;padding-inline:3px;font-size:11px}
+}
