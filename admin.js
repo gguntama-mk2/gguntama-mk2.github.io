@@ -148,6 +148,7 @@
   var app = $("#app");
   var sec = { sheet: h("section", { id: "secSheet" }), users: h("section", { id: "secUsers", hidden: true }), audit: h("section", { id: "secAudit", hidden: true }), media: h("section", { id: "secMedia", hidden: true }), icons: h("section", { id: "secIcons", hidden: true }), combo: h("section", { id: "secCombo", hidden: true }), px: h("section", { id: "secPx", hidden: true }), players: h("section", { id: "secPlayers", hidden: true }), tournaments: h("section", { id: "secTournaments", hidden: true }), publish: h("section", { id: "secPublish", hidden: true }), cloud: h("section", { id: "secCloud", hidden: true }) };
   sec.net = h("section", { id: "secNet", class: "net-panel", hidden: true });
+  sec.poll = $("#secPoll");
   async function boot() {
     // 他のページの中に埋め込まれて（クリックジャッキング）、管理者に気づかれず「公開」などを押させられないよう、枠の中では動かさない
     if (window.top !== window.self) { app.replaceChildren(h("div", { class: "center card" }, h("h2", { text: "このページは、他のページの中では使えません" }), h("p", null, h("a", { href: location.href, target: "_top", rel: "noopener", text: "新しいページとして開く" })))); return; }
@@ -163,7 +164,7 @@
       copyUserIdButton(S.me.project_t_id, "PROJECT T IDをコピー"));
     $("#tabs").hidden = false; loadChoiceEdit();
     $("#tabs").addEventListener("click", function (ev) { var b = ev.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
-    app.replaceChildren(sec.sheet, sec.net, sec.users, sec.audit, sec.media, sec.icons, sec.combo, sec.px, sec.players, sec.tournaments, sec.publish, sec.cloud);
+    app.replaceChildren(sec.sheet, sec.net, sec.users, sec.audit, sec.media, sec.icons, sec.combo, sec.px, sec.players, sec.tournaments, sec.publish, sec.cloud, sec.poll);
     window.PTAdminMoveMedia.mount(sec.media, { csrf: function () { return S.csrf; }, characters: function () { return effChars(); }, catalogReady: catalogReady });
     window.PTAdminMoveIcons.mount(sec.icons, { csrf: function () { return S.csrf; }, characters: function () { return effChars(); }, catalogReady: catalogReady, win: function () { return S.win; } });
     window.PTAdminComboVideos.mount(sec.combo, { csrf: function () { return S.csrf; } });      // コンボ動画登録（コンボ集のコンボに YouTube の動画を登録）
@@ -174,7 +175,7 @@
     window.PTAdminCloudAnalysis.mount(sec.cloud, { csrf: function () { return S.csrf; } });
     buildSheetSkeleton();
     if (window.PTCurrentNet) window.PTCurrentNet.enable(sec.net, S.me, API);
-    setTab("sheet");
+    setTab(location.hash === "#poll" ? "poll" : "sheet");
   }
   function showMsg(title, text) { app.replaceChildren(h("div", { class: "center card" }, h("h2", { text: title }), h("p", { text: text }), h("p", null, h("a", { href: "pc.html#home", text: "サイトに戻る" })))); }
   function showLogin() {
@@ -232,9 +233,11 @@
   }
   function setTab(t) {
     if (t === "net" && (!window.PTCurrentNet || !window.PTCurrentNet.allowed())) return;
+    if (S.tab === "poll" && t !== "poll" && window.PTPollAdminTab) window.PTPollAdminTab.leave();
     S.tab = t;
     Object.keys(sec).forEach(function (k) { sec[k].hidden = k !== t; });
     document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tab === t)); });
+    if (t === "poll" && window.PTPollAdminTab) window.PTPollAdminTab.enter();
     if (t === "net") window.PTCurrentNet.open();
     if (t === "icons" || t === "media") reloadMoveTabs();
     if (t === "users") loadUsers(); else if (t === "audit") loadAudit(); else if (t === "cloud") window.PTAdminCloudAnalysis.refresh(); else if (t === "publish") window.PTAdminCommunityPublish.refresh();

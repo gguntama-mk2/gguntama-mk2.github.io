@@ -597,9 +597,6 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
   header > nav.tabs{flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px}
   header > nav.tabs > button{flex:0 0 auto;white-space:nowrap}
 }
-  nav.tabs .pt-poll-nav{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;white-space:nowrap;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 14px;text-decoration:none;font:inherit}
-  nav.tabs .pt-poll-nav:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  @media(max-width:800px){nav.tabs .pt-poll-nav{min-height:42px;padding:8px 12px;font-size:13px;scroll-snap-align:start}}
 </style>
 </head>
 <body>
@@ -618,18 +615,25 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
     <button type="button" data-tab="publish" aria-pressed="false">公開</button>
     <button type="button" data-tab="cloud" aria-pressed="false">クラウド解析</button>
     <button type="button" data-tab="audit" aria-pressed="false">操作の記録</button>
-    <a class="pt-poll-nav" href="admin-polls.html" target="_blank" rel="noopener">みんなの統計</a>
+    <button type="button" data-tab="poll" aria-pressed="false">みんなの統計</button>
   </nav>
   <div class="who" id="who"></div>
 </header>
 <main id="app"><div class="center card">確認しています…</div></main>
+<section id="secPoll" hidden aria-label="みんなの統計">
+  <div id="pt-poll-gate" class="card" aria-label="管理者認証"><h2>みんなの統計</h2><p id="pt-poll-gate-status" role="status">管理者権限を確認しています…</p><button type="button" id="pt-poll-retry" class="btn">再読み込み</button></div>
+  <section id="pt-poll-admin" class="pt-poll" data-admin-tab="1" hidden aria-label="みんなの統計 管理"><div class="pt-poll-head"><h1>みんなの統計</h1></div></section>
+</section>
+<link rel="stylesheet" href="community-polls.css?v=poll-preview-20261210-r1">
+<script src="community-poll-ui.js?v=poll-preview-20261210-r1" defer></script>
+<script src="admin-community-polls.js?v=poll-tab-20261211-r1" defer></script>
 <link rel="stylesheet" href="net-current.css?v=fi05">
 <script src="net-ptcore.js?v=net-slotdelete01" defer></script>
 <script src="net-http-store.js?v=current-net03" defer></script>
 <script src="net-admin-punish.js?v=net-slotdelete01" defer></script>
 <script src="net-host.js?v=current-net03" defer></script>
 <script src="pt-ui-characters.js" defer></script>
-<script src="admin.js?v=sitewideui03-header&amp;ptui=ui03-20261209-r1&amp;ptpoll=poll-page-20261211-r1" defer></script>
+<script src="admin.js?v=sitewideui03-header&amp;ptui=ui03-20261209-r1&amp;ptpoll=poll-tab-20261211-r1" defer></script>
 <script src="admin-move-media.js?v=video-revision01-secdeep04" defer></script>
 <script src="admin-move-icons.js?v=closeui02" defer></script>
 <script src="admin-combo-videos.js?v=final-master01" defer></script>
