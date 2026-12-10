@@ -863,6 +863,37 @@
     if (S.cur.published) S.cur.published.moves.forEach(function (x) { m = Math.max(m, x.k); });
     return m + 1;
   }
+  function reservedMoveId(c, k) {
+    // The confirmed-punish catalog excludes these permanent Asuka gaps.
+    return c.id === "asuka" && (k === 40 || k === 120);
+  }
+  function moveIdPlan(c, destination) {
+    var origin = originOf(c);
+    return c.moves.map(function (move) {
+      return { m: move, from: move.k, to: destination(move), o: origin(move) };
+    });
+  }
+  function applyMoveIdPlan(c, plan) {
+    var map = {}, fresh = [];
+    plan.forEach(function (row) {
+      if (row.o === null) fresh.push(row.to);
+      else if (row.o !== row.to) map[row.o] = row.to;
+      row.m.k = row.to;
+    });
+    c.remap = normRemap({ map: map, fresh: fresh });
+    touch();
+  }
+  async function repairReservedMoveId(c, move) {
+    var from = move.k, to = nextK(), edit = S._editSeq;
+    while (reservedMoveId(c, to)) to++;
+    var ok = await confirmModal("欠番に入った技を修正", [
+      move.name + " の技番号を #" + from + " から #" + to + " に移します。",
+      "登録されたアイコン・技動画も公開時に移ります。端末に保存されたこの技のチェック・メモ・ブックマークには旧番号が残ります。"
+    ], "技番号を移す", false);
+    if (!ok || S.cur !== c || S._sheetPending || S._unknownSheet || S._editSeq !== edit || move.k !== from || c.moves.indexOf(move) < 0) return;
+    applyMoveIdPlan(c, moveIdPlan(c, function (item) { return item === move ? to : item.k; }));
+    renderEditor();
+  }
   function renderEditor() {
     var c = S.cur;
     var oldList = D.editor.querySelector("#mlist"), keepTop = oldList && S.listFor === (c && c.id) ? oldList.scrollTop : 0, keepY = window.pageYOffset;
@@ -927,7 +958,7 @@
 
   // ------------------------------------------------------------ 並び順の変更（専用画面）
   // 並べ替えで変わるのは配列の順番だけ。技の固定ID（k）は変えない：チェック・メモ・ブックマーク・アイコン・動画はkに結びついているので、並べ替えで外れない
-  // 「技番号を振り直す」だけが k を書き換える（影響を調べ、確認してから実行する）
+  // 固定IDを書き換える操作では、確認後に公開中の素材との対応を記録する。
   function openOrder() {
     var c = S.cur; if (!c) return;
     var undo = [], selMove = c.moves[c.sel] || null, flashMove = null, matchAt = -1, drag = null, scrollTimer = 0, lastY = 0, busy = false;
@@ -938,7 +969,7 @@
     var search = h("input", { type: "search", id: "ptOrdSearch", placeholder: "技名・コマンド・kで探す（Enterで次へ）", "aria-label": "技を探す",
       oninput: function () { matchAt = -1; findNext(); }, onkeydown: function (ev) { if (ev.key === "Enter") { ev.preventDefault(); findNext(); } } });
     var baseBtn = h("button", { type: "button", class: "btn", id: "ptOrdBase", text: "元データの並びに戻す", title: "元データの順番に並べ直します（新しく足した技は最後）", onclick: function () { if (confirm("元データの並び順に戻します（新しく足した技は最後に置きます）。\n「直前に戻す」で取り消せます。")) toBaseOrder(); } });
-    var renumBtn = h("button", { type: "button", class: "btn", id: "ptOrdRenumber", text: "技番号を並び順どおりに振り直す", title: "技番号（#〇〇）を、いまの並び順どおりに 0, 1, 2…と振り直します", onclick: renumber });
+    var renumBtn = h("button", { type: "button", class: "btn", id: "ptOrdRenumber", text: "技番号を並び順どおりに振り直す", title: "技番号（#〇〇）を、いまの並び順どおりに振り直します", onclick: renumber });
     // 元に戻せる形で記録する：技の中身（オブジェクト）と、そのときのkを組にして持つ
     function snap() { var sn = c.moves.map(function (m) { return { m: m, k: m.k }; }); sn.remap = c.remap ? clone(c.remap) : null; return sn; }
     function restore(sn) { sn.forEach(function (e) { e.m.k = e.k; }); c.moves = sn.map(function (e) { return e.m; }); c.remap = sn.remap ? clone(sn.remap) : null; fixSel(); touch(); draw(); }
@@ -981,9 +1012,13 @@
     async function renumber() {
       if (busy) return; busy = true; renumBtn.disabled = true;
       try {
-        var org = originOf(c);          // 各技が、いまサイトに出ているどの番号の技か（新しい技は null）。アイコン設定・動画はその番号に付いている
-        var plan = c.moves.map(function (m, i) { return { m: m, from: m.k, to: i, o: org(m) }; }), changed = plan.filter(function (x) { return x.from !== x.to; });
-        if (!changed.length) { await confirmModal("技番号の振り直し", ["技番号は、すでにいまの並び順どおり（#0〜#" + (c.moves.length - 1) + "）です。振り直す必要はありません。"], "閉じる", false); return; }
+        var nextId = 0;
+        var plan = moveIdPlan(c, function () {
+          while (reservedMoveId(c, nextId)) nextId++;
+          return nextId++;
+        });
+        var changed = plan.filter(function (x) { return x.from !== x.to; });
+        if (!changed.length) { await confirmModal("技番号の振り直し", ["技番号はすでに現在の並び順どおりです。"], "閉じる", false); return; }
         // 公開中の番号から変わる技（visitor の端末に保存されたチェック等と、アイコン設定・動画の登録に関わる）
         var moving = plan.filter(function (x) { return x.o !== null && x.o !== x.to; }), movingSrc = {}, landing = {};
         moving.forEach(function (x) { movingSrc[x.o] = true; landing[x.to] = true; }); plan.forEach(function (x) { if (x.o === null) landing[x.to] = true; });
@@ -1003,7 +1038,8 @@
         } catch (e) { known = false; }
         // ② 公開中の技の番号が変わる場合は、訪問者の端末に保存されたチェック等への影響を伝える
         var sample = changed.slice(0, 4).map(function (x) { return "#" + x.from + " → #" + x.to + "　" + x.m.name; });
-        var lines = ["技番号を、いまの並び順どおりに #0〜#" + (c.moves.length - 1) + " へ振り直します。", "番号が変わる技：" + changed.length + " / " + c.moves.length + " 件（例）"].concat(sample, [changed.length > 4 ? "…ほか " + (changed.length - 4) + " 件" : ""].filter(Boolean));
+        var lines = ["技番号を、いまの並び順どおりに #0〜#" + plan[plan.length - 1].to + " へ振り直します。", "番号が変わる技：" + changed.length + " / " + c.moves.length + " 件（例）"].concat(sample, [changed.length > 4 ? "…ほか " + (changed.length - 4) + " 件" : ""].filter(Boolean));
+        if (c.id === "asuka") lines.push("欠番 #40・#120 は飛ばします。");
         if (nIcon || nVideo) lines.push("アイコン設定 " + nIcon + " 件・技動画 " + nVideo + " 件は、技に付いたまま新しい番号へ移ります。移るのは「公開する」を押した瞬間で、それまでサイトは今の番号・今の登録のままです。");
         else if (!known) lines.push("アイコン設定・技動画の登録状況は確認できませんでしたが、登録がある技は、公開するときに自動で新しい番号へ移ります。");
         if (nStale) lines.push("削除した技などに残っていた登録 " + nStale + " 件は、その番号に別の技が来るため、公開するときに整理されます。");
@@ -1014,11 +1050,8 @@
         var ok = await confirmModal("技番号の振り直し", lines, "振り直す", !!moving.length);
         if (!ok) return;
         undo.push(snap()); if (undo.length > 50) undo.shift();
-        var map = {}, fresh = [];
-        plan.forEach(function (x) { if (x.o === null) fresh.push(x.to); else if (x.o !== x.to) map[x.o] = x.to; });
-        c.moves.forEach(function (m, i) { m.k = i; });
-        c.remap = Object.keys(map).length || fresh.length ? { map: map, fresh: fresh } : null;
-        touch(); draw();
+        applyMoveIdPlan(c, plan);
+        draw();
       } finally { busy = false; renumBtn.disabled = false; }
     }
     function btn(label, title, fn, off) { return h("button", { type: "button", class: "btn pt-ord-b", text: label, title: title, "aria-label": title, disabled: off ? true : null, onclick: fn }); }
@@ -1043,7 +1076,11 @@
       });
       list.scrollTop = top; flashMove = null;
       undoBtn.disabled = !undo.length;
-      var inOrder = c.moves.every(function (m, i) { return m.k === i; }), bu = baseUsable();
+      var nextId = 0;
+      var inOrder = c.moves.every(function (m) {
+        while (reservedMoveId(c, nextId)) nextId++;
+        return m.k === nextId++;
+      }), bu = baseUsable();
       baseBtn.disabled = !bu; baseBtn.title = bu ? "元データの順番に並べ直します（新しく足した技は最後）" : "技番号を振り直したため、元データとは突き合わせられません";
       renumBtn.disabled = busy;
       meta.textContent = n + " 技　／　技番号は、" + (inOrder ? "並び順どおり（#0〜#" + (n - 1) + "）です" : "並び順と一致していません（振り直せます）");
@@ -1346,6 +1383,7 @@
     var bm = baseOf(c.id).moves.find(function (x) { return x.k === m.k; });
     return h("div", null, g, h("div", { class: "row", style: "margin-top:12px" },
       h("span", { class: "muted", text: "固定ID k=" + m.k + (bm ? "" : "（元データに無い新しい技）") }), h("span", { style: "flex:1" }),
+      reservedMoveId(c, m.k) ? h("button", { type: "button", class: "btn", text: "欠番に入った技を修正", onclick: function () { repairReservedMoveId(c, m); } }) : null,
       h("button", { type: "button", class: "btn", text: "↑", title: "上へ", disabled: i === 0, onclick: function () { move(i, -1); } }),
       h("button", { type: "button", class: "btn", text: "↓", title: "下へ", disabled: i === c.moves.length - 1, onclick: function () { move(i, 1); } }),
       h("button", { type: "button", class: "btn", text: "複製", onclick: function () { var n = clone(m); n.k = nextK(); n.name = m.name + "（コピー）"; c.moves.splice(i + 1, 0, n); c.sel = i + 1; touch(); renderEditor(); } }),
