@@ -619,13 +619,18 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
   <div class="who" id="who"></div>
 </header>
 <main id="app"><div class="center card">確認しています…</div></main>
+<!-- admin-only Poll preview, hidden until the existing admin boot succeeds -->
+<link rel="stylesheet" href="community-polls.css?v=poll-preview-20261210-r1">
+<section id="pt-poll-admin" class="pt-poll" hidden aria-label="みんなの統計 管理"></section>
+<script src="community-poll-ui.js?v=poll-preview-20261210-r1" defer></script>
+<script src="admin-community-polls.js?v=poll-preview-20261210-r1" defer></script>
 <link rel="stylesheet" href="net-current.css?v=fi05">
 <script src="net-ptcore.js?v=net-slotdelete01" defer></script>
 <script src="net-http-store.js?v=current-net03" defer></script>
 <script src="net-admin-punish.js?v=net-slotdelete01" defer></script>
 <script src="net-host.js?v=current-net03" defer></script>
 <script src="pt-ui-characters.js" defer></script>
-<script src="admin.js?v=sitewideui03-header&amp;ptui=ui03-20261209-r1" defer></script>
+<script src="admin.js?v=sitewideui03-header&amp;ptui=ui03-20261209-r1&amp;ptpoll=poll-preview-20261210-r1" defer></script>
 <script src="admin-move-media.js?v=video-revision01-secdeep04" defer></script>
 <script src="admin-move-icons.js?v=closeui02" defer></script>
 <script src="admin-combo-videos.js?v=final-master01" defer></script>

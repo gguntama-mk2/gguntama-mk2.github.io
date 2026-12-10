@@ -157,6 +157,8 @@
       return showMsg("サーバーにつながりませんでした", "しばらくしてから、もう一度開いてください。（" + e.message + "）");
     }
     if (!S.me.is_admin) return showMsg("このページは管理者専用です", "このアカウントには管理者の権限がありません。");
+    var pollAdmin = document.getElementById("pt-poll-admin");
+    if (pollAdmin) pollAdmin.hidden = false;
     $("#who").replaceChildren(
       h("span", { class: "who-name", text: "ログイン中：" + (S.me.display_name || "（名前なし）") }),
       h("span", { class: "who-id", text: "PROJECT T ID " + S.me.project_t_id }),
