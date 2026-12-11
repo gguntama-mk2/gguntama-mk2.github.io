@@ -60,19 +60,20 @@ function cloneFilters(src){const f={};for(const s of FILTER_SECTIONS)f[s.key]=s.
 let applied=emptyFilters(),draft=emptyFilters(),filterOpen=false,filterHist=false,suppressPop=false,filterTrigger=null,chipHost=null;
 function filterItems(f){const out=[];for(const s of FILTER_SECTIONS){if(s.type==='multi'){for(const [v,l] of s.opts)if(f[s.key].has(v))out.push({sec:s.key,val:v,label:s.label.replace(/フレーム|時$/g,'')+' '+l,full:s.label+' '+l});}else if(f[s.key]!==s.def){const o=s.opts.find(x=>x[0]===f[s.key]);out.push({sec:s.key,val:f[s.key],label:'並べ替え '+o[1],full:'並べ替え '+o[1]});}}return out;}
 function removeFilter(it){if(it.sec==='sort')applied.sort='default';else applied[it.sec].delete(it.val);}
-function renderChips(){
+function renderChips(refreshMoves=true){
  const host=chipHost;const items=filterItems(applied);const fb=$('spFilterButton');
  if(fb){const n=items.length;fb.dataset.count=String(n);const bd=fb.querySelector('.badge');if(bd){bd.textContent=String(n);bd.hidden=n===0;}fb.setAttribute('aria-label',n?('絞り込み・並べ替えを開く（適用中 '+n+' 件）'):'絞り込み・並べ替えを開く');}
  const note=document.getElementById('spFilterNote');
  if(note)note.hidden=true;
  if(!host)return;host.replaceChildren();host.hidden=items.length===0;
- if(!items.length)return;
+ if(items.length){
  const list=mk('ul','flt-chiplist');list.setAttribute('aria-label','適用中の絞り込み条件');
  for(const it of items){const li=mk('li','');const b=mk('button','flt-chip');b.type='button';b.dataset.sec=it.sec;b.dataset.val=it.val;b.setAttribute('aria-label',it.full+' の条件を解除');b.append(mk('span','t',it.label),mk('span','x','×'));b.lastChild.setAttribute('aria-hidden','true');
   b.addEventListener('click',()=>{const lis=[...host.querySelectorAll('.flt-chip')];const i=lis.indexOf(b);removeFilter(it);renderChips();const rest=host.querySelectorAll('.flt-chip');if(rest.length)(rest[Math.min(i,rest.length-1)]).focus();else $('spFilterButton')?.focus();});li.append(b);list.append(li);}
  const all=mk('li','');const ab=btn('すべて解除',()=>{applied=emptyFilters();renderChips();$('spFilterButton')?.focus();},'flt-clear-all');ab.id='fltClearAll';all.append(ab);list.append(all);
  host.append(list);
- if(typeof listHost!=='undefined'&&listHost&&typeof renderMoves==='function'){shownN=PAGE;renderMoves();}
+ }
+ if(refreshMoves&&typeof listHost!=='undefined'&&listHost&&typeof renderMoves==='function'){shownN=PAGE;renderMoves();}
 }
 function syncFilterInputs(){const body=$('filterBody');if(!body)return;for(const inp of body.querySelectorAll('input')){const k=inp.dataset.sec,v=inp.value;inp.checked=inp.type==='radio'?draft[k]===v:draft[k].has(v);}updateApplyLabel();}
 function updateApplyLabel(){const n=filterItems(draft).length;const b=$('filterApply');if(b)b.textContent=n?('適用（'+n+'件）'):'適用';const c=$('filterReset');if(c)c.disabled=n===0;}
@@ -386,7 +387,7 @@ function buildSheet(v){
  const list=mk('div','list card-list');list.id='t02List';v.append(list);listHost=list;statusEl=st;
  search.addEventListener('input',()=>{state.query=search.value;clearSearch.disabled=!search.value;renderMoves();});
  loadFromProduction();watchProduction();
- renderChips();
+ renderChips(false);
 }
 
 function mount(){
