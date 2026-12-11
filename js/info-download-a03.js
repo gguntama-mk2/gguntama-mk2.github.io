@@ -6,9 +6,10 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
     <h2>PROJECT T Recorder</h2>
     <p>PROJECT T Recorderは、TEKKEN 8の対戦を検出し、OBSと連携して録画・アップロード・VS履歴への登録を行うWindowsアプリです（無料）。</p>
     <div class="pt-actions">
-      <a class="pt-btn primary" href="https://github.com/gguntama-mk2/gguntama-mk2.github.io/releases/download/recorder-manual-v0.6.1/PROJECT_T_Recorder_Setup_0.6.1.exe" rel="noopener">ダウンロード（Windows用・無料）</a>
+      <a class="pt-btn primary" href="https://github.com/gguntama-mk2/gguntama-mk2.github.io/releases/download/recorder-manual-v0.6.2/PROJECT_T_Recorder_Setup_0.6.2.exe" rel="noopener">ダウンロード（Windows用・無料）</a>
       <button class="pt-btn" type="button" data-pt-go="guide">初回セットアップを見る</button>
     </div>
+    <div class="pt-note">手動配布版 0.6.2 / 34,572,701 バイト / Authenticode署名なし<br>SHA256: <code style="overflow-wrap:anywhere;word-break:break-all">997b852dad8eb80842c0d5393e402573e8b60ae481a9d941dd91c7218916816e</code><br>実行前に配布元とSHA256を確認してください。Windowsの警告が表示された場合、不明なファイルは実行しないでください。</div>
   </section>
 
   <div class="pt-grid">
@@ -54,11 +55,11 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
 
   <section class="pt-sec">
     <h2>すでに使っている方の更新方法</h2>
-    <p>現在の手動配布版は0.6.1です。自動更新が参照する最新版は0.5.8のままです。録画機能の改善、動画ライブラリ、タイムライン、キャラクター・段位選択と対戦履歴のコンパクト化、ステータス詳細の右側パネル表示を含みます。旧版をご利用の方は、以下の手順で更新してください。</p>
+    <p>現在の手動配布版は0.6.2です。自動更新が参照する最新版は0.5.8のままです。0.6.2は手動ダウンロードで提供します。録画機能の改善、動画ライブラリ、タイムライン、キャラクター・段位選択と対戦履歴のコンパクト化、ステータス詳細の右側パネル表示を含みます。旧版をご利用の方は、以下の手順で更新してください。</p>
     <ol class="pt-steps">
       <li><div><b>録画・投稿・保存を終わらせる</b><span>録画中の試合や投稿中の動画、保存処理がないことを確認してください。</span></div></li>
       <li><div><b>OBS と Recorder を終了する</b><span>どちらかが起動していると、インストールは中止されます。</span></div></li>
-      <li><div><b>ダウンロードして上書きインストール</b><span>設定フォルダを手元にバックアップし、旧版をアンインストールせず、このページから取得したインストーラーを実行してください。自動インストールや強制終了は行いません。</span></div></li>
+      <li><div><b>ダウンロードして上書きインストール</b><span>設定フォルダを手元にバックアップし、旧版をアンインストールせず、このページから取得したインストーラーを実行してください。自動インストールや強制終了は行いません。更新が中断された場合はRecorderを起動せず、退避フォルダを保持してください。</span></div></li>
     </ol>
   </section>
 
@@ -74,7 +75,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
       <div class="pt-linkcard"><b>OBSが見つからない</b><span>OBS Studioをインストールして起動した後、Recorderの接続確認を再実行します。</span></div>
       <div class="pt-linkcard"><b>YouTubeチャンネルが見つからない</b><span>先にYouTubeチャンネルを作成し、その後PROJECT Tから再連携します。</span></div>
       <div class="pt-linkcard"><b>Discord Botを追加できない</b><span>Botを追加するDiscordサーバーで、追加に必要な権限を持っているか確認します。</span></div>
-      <div class="pt-linkcard"><b>Windowsで警告が表示される</b><span>PROJECT T Recorderは、有料のコード署名をしていません。そのため、ダウンロード直後は「WindowsによってPCが保護されました」と出ることがあります。このページのボタン（GitHubの公式配布）から保存したファイルであることを確かめて、「詳細情報」→「実行」で進めてください。このページ以外で配布されているファイルは、実行しないでください。</span></div>
+      <div class="pt-linkcard"><b>Windowsで警告が表示される</b><span>PROJECT T Recorderは、有料のコード署名をしていません。そのため、ダウンロード直後は「WindowsによってPCが保護されました」と出ることがあります。このページの公式配布リンクとSHA256を照合してください。署名がないことを了承した場合のみ、Windowsの警告内容を確認して判断してください。照合できないファイル、警告内容が不明なファイルは実行しないでください。</span></div>
     </div>
   </section>
 </div>`;if(window.PT_NP_BIND)window.PT_NP_BIND(root);window.DL={show(){},hide(){}};})();
