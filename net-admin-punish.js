@@ -58,7 +58,7 @@
       S.cur=fromResponse(g,held.char);S.edit=clone(held.slots);S.stance=held.stance;
       savedBaseline=clone(g.revision === held.revision ? remote : held.baseline);undoStack=clone(held.undo);redoStack=clone(held.redo);
       syncDirty();S.editEpoch++;heldDraft=null;
-      if(g.revision!==held.revision){S.conflict={server:g,reviewed:false};setDirty(true);note("別の管理者による更新を検出。編集を復旧しましたが競合確認が必要です。自動保存しません。", "err");}
+      if(g.revision!==held.revision){S.conflict={server:g,reviewed:false};setDirty(true);note("編集を復旧しました。下書き保存または公開で手元の内容を優先します。", "err");}
       else note("保全された未保存編集を復旧しました。内容を確認してから手動保存してください。");
     },function(e){if(S.viewEpoch===ve)note("再取得失敗のため復旧しませんでした："+e.message,"err");})
     .finally(function(){if(S.viewEpoch===ve){S.busy=false;render();}});
@@ -221,7 +221,7 @@
     if (!ui.dirty) return; var c = S.cur, st = "", tx = "";
     if (!c) { st = ""; tx = ""; }
     else if (S.locked) { st = "unknown"; tx = "結果未確認（再送せず照会が必要）"; }
-    else if (S.conflict) { st = "conflict"; tx = "競合あり（編集内容は保全中）"; }
+    else if (S.conflict) { st = "conflict"; tx = "編集内容を保全中"; }
     else if (S.busy || S.syncPending) { st = "busy"; tx = "保存・照合中…"; }
     else if (S.dirty) { st = "dirty"; tx = "未保存の変更あり"; }
     else if (c.published && c.draft && C.canon(c.published.ovr) === C.canon(c.draft.ovr)) { st = "saved"; tx = "公開済み（版 " + c.published.rev + "）"; }
@@ -259,8 +259,7 @@
       if (s.mode === "manual") {
         var ol = h("ol", { class: "pn-mv" }); s.moves.forEach(function (m, i) {
           var li = h("li", { "data-k": String(m.k) }, mvInfo(m) + " ");
-          var bm = isBuiltinMove(id, m); li.appendChild(h("small", { class: m.review ? "pn-un" : bm ? "pn-ok" : m.att ? "pn-att" : "pn-un", text: m.review ? "［要再確認：" + m.review + "］" : bm ? "［既存］" : m.att ? "［管理者確認済み］" : "［未確認：下書きのみ］" }));
-          if (!bm && !m.review) li.appendChild(h("label", null, h("input", { type: "checkbox", "data-act": "attest", checked: !!m.att, disabled: frozen() || startupFrame(movesOf(c).find(function(x){return x.k===m.k;})) > f, onchange: function (e) { var on = e.target.checked; var cc = S.cur, ve = S.viewEpoch, sid = id, kk = m.k; var go = function () { if (S.cur !== cc || S.viewEpoch !== ve) return; var sl = slotOf(sid); var t = sl && sl.moves.find(function (x) { return x.k === kk && x.raw === undefined; }); if (!t) { note("確認の完了前に技が外された（または枠が変わった）ため、確認は反映しません", "err"); render(); return; } if (!edit(function () { if (on) t.att = true; else delete t.att; })) render(); }; if (on && store.attest) { e.target.disabled = true; store.attest(cc.id, { slot_id: sid, k: kk, base_hash: cc.base_hash }).then(go, function (er) { if (S.cur === cc && S.viewEpoch === ve) { note(er.message, "err"); render(); } }); } else go(); } }), "この枠で確定反撃になることを確認した"));
+          var bm = isBuiltinMove(id, m); li.appendChild(h("small", { class: m.review ? "pn-un" : bm ? "pn-ok" : m.att ? "pn-att" : "pn-un", text: m.review ? "［要再確認：" + m.review + "］" : bm ? "［既存］" : m.att ? "［管理者確認済み］" : "［保存時に自動確認］" }));
           li.appendChild(h("button", { type: "button", "aria-label": "上へ", "data-act": "up", disabled: frozen() || i === 0, text: "↑", onclick: function () { edit(function () { var a = slotOf(id).moves; var t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; }); } }));
           li.appendChild(h("button", { type: "button", "aria-label": "下へ", "data-act": "down", disabled: frozen() || i === s.moves.length - 1, text: "↓", onclick: function () { edit(function () { var a = slotOf(id).moves; var t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; }); } }));
           var ordinal = h("select", { "aria-label":"表示順 " + m.k, "data-act":"order", disabled:frozen() || s.moves.length < 2,
@@ -284,16 +283,16 @@
       if (issues.errors.length || issues.unverified.length) {
         var localIssues = h("ul", { class: "pn-inline-errors", "data-act": "slot-errors" });
         issues.errors.forEach(function(msg) { localIssues.appendChild(h("li", { class: "pn-input-error", text: msg })); });
-        if (issues.unverified.length) localIssues.appendChild(h("li", { class: "pn-input-warning", text: "未確認の技が" + issues.unverified.length + "件：下書き保存は可能ですが公開できません" }));
+        if (issues.unverified.length) localIssues.appendChild(h("li", { class: "pn-input-warning", text: "保存時に技表と発生を照合する技：" + issues.unverified.length + "件" }));
         row.appendChild(localIssues);
       }
       if (issues.errors.length) { row.setAttribute("data-invalid", "true"); sel.setAttribute("aria-invalid", "true"); }
       ui.main.appendChild(row);
     });
-    var v = pageValidation; ui.errs.replaceChildren(); C.publishHolds(S.edit, c.builtin, c.policy).forEach(function (x) { ui.errs.appendChild(h("li", { class: "pn-hold", "data-hold": x.code, text: "【保留】" + C.HOLD_TEXT[x.code] })); }); if (c.effective && (c.effective.suspended || c.effective.stopped)) ui.errs.appendChild(h("li", { class: "pn-hold", "data-suspended": "1", text: "【停止中】公開済みの設定は、保留解除の承認が失効したため停止し、検証済みの旧版の表示に戻しています。旧版が確認できない場合は表示を停止します（設定自体は消えていません）" })); if (!c.has_net) ui.errs.appendChild(h("li", { class: "pn-hint", "data-netless": "1", text: "このキャラには組み込みの確反表がありません。公開後は標準枠と追加した枠だけが対象になります。" })); v.errors.forEach(function (e) { ui.errs.appendChild(h("li", { text: e })); }); if (v.unverified.length) ui.errs.appendChild(h("li", { class: "pn-warn", text: "未確認の技が " + v.unverified.length + " 件あります（下書きには保存できますが、確認するまで公開できません）" }));
+    var v = pageValidation; ui.errs.replaceChildren(); C.publishHolds(S.edit, c.builtin, c.policy).forEach(function (x) { ui.errs.appendChild(h("li", { class: "pn-hold", "data-hold": x.code, text: "【保留】" + C.HOLD_TEXT[x.code] })); }); if (c.effective && (c.effective.suspended || c.effective.stopped)) ui.errs.appendChild(h("li", { class: "pn-hold", "data-suspended": "1", text: "【停止中】公開済みの設定は、保留解除の承認が失効したため停止し、検証済みの旧版の表示に戻しています。旧版が確認できない場合は表示を停止します（設定自体は消えていません）" })); if (!c.has_net) ui.errs.appendChild(h("li", { class: "pn-hint", "data-netless": "1", text: "このキャラには組み込みの確反表がありません。公開後は標準枠と追加した枠だけが対象になります。" })); v.errors.forEach(function (e) { ui.errs.appendChild(h("li", { text: e })); }); if (v.unverified.length) ui.errs.appendChild(h("li", { class: "pn-warn", text: "保存時に技表と発生を照合する技が " + v.unverified.length + " 件あります。技表変更がある場合は選び直してください。" }));
     syncBar();
   }
-  function syncBar() { var v = validation();ui.bar.querySelectorAll("button").forEach(function (b) { b.disabled = frozen() && b !== ui.confirm; }); ui.save.disabled = !!v.errors.length || frozen() || !!S.conflict || !S.cur; if (S.cur && S.cur.blocked) ui.bar.querySelectorAll("button").forEach(function (b) { if (["下書き保存", "プレビュー", "公開", "登録技を一括確認"].indexOf(b.textContent) >= 0) b.disabled = true; }); if (ui.unpubBtn) ui.unpubBtn.disabled = ui.unpubBtn.disabled || !(S.cur && S.cur.published);
+  function syncBar() { var v = validation();ui.bar.querySelectorAll("button").forEach(function (b) { b.disabled = frozen() && b !== ui.confirm; }); ui.save.disabled = !!v.errors.length || frozen() || !S.cur; if (S.cur && S.cur.blocked) ui.bar.querySelectorAll("button").forEach(function (b) { if (["下書き保存", "プレビュー", "公開", "登録技を一括確認"].indexOf(b.textContent) >= 0) b.disabled = true; }); if (ui.unpubBtn) ui.unpubBtn.disabled = ui.unpubBtn.disabled || !(S.cur && S.cur.published);
     if (S.locked) ui.confirm.disabled = S.busy; ui.confirm.hidden = !S.locked;if(ui.undo)ui.undo.disabled=!undoStack.length||frozen()||!S.cur||!!S.cur.blocked;if(ui.redo)ui.redo.disabled=!redoStack.length||frozen()||!S.cur||!!S.cur.blocked; paintStatus(); }
   // PNINT06: keyboard operation only changes the selection highlight; Enter is the explicit add action.
   function startupFrame(move) {
@@ -323,13 +322,13 @@
       if(orderSelect.value==="name") all.sort(function(a,b){return String(a.name).localeCompare(String(b.name),"ja")||a.k-b.k;});
       resultCount.textContent=all.length+"件の候補";
       all.forEach(function(m,i){var over=startupFrame(m)>f,dup=chosen[m.k];
-        var li=h("li",{id:"pn-picker-option-"+i,"data-active":"false"}),btn=h("button",{type:"button","data-k":String(m.k),disabled:!!dup,text:m.name+"（"+m.command+"・発生"+m.startup+"）"+(dup?" 登録済み":"")+(over?" ⚠発生がこの枠より遅い":""),onclick:function(){
-          if(!valid() || dup) return; var current=slotOf(slot);
+        var li=h("li",{id:"pn-picker-option-"+i,"data-active":"false"}),btn=h("button",{type:"button","data-k":String(m.k),disabled:!!dup||over,text:m.name+"（"+m.command+"・発生"+m.startup+"）"+(dup?" 登録済み":"")+(over?" ⚠発生がこの枠より遅い":""),onclick:function(){
+          if(!valid() || dup || over) return; var current=slotOf(slot);
           if(!current || current.mode!=="manual" || current.moves.some(function(x,index){return index!==replacement&&x.k===m.k;})) return;
           if(replacement === undefined && current.moves.length>=C.MAX_MOVES) return note("技が多すぎます（"+C.MAX_MOVES+"件まで）","err");
           if(edit(function(){
-            if (replacement === undefined) current.moves.push({k:m.k});
-            else current.moves.splice(replacement, 1, {k:m.k});
+            if (replacement === undefined) current.moves.push({k:m.k,att:true});
+            else current.moves.splice(replacement, 1, {k:m.k,att:true});
           }))closePicker();
         }});li.appendChild(btn);list.appendChild(li);buttons.push(btn);});
       if(!all.length) list.appendChild(h("li",{class:"pn-hint",text:"候補がありません。検索条件を変更してください"}));mark(false); }
@@ -363,24 +362,7 @@
       ui.recovery.appendChild(h("button",{type:"button","data-act":"resync",disabled:S.busy,text:"保存結果を再照合（読取りのみ）",onclick:retrySync}));
     }
     if (S.conflict) {
-      var f=S.conflict, safe=!!f.server && f.server.base_hash===S.cur.base_hash && !f.server.edit_blocked;
-      ui.recovery.appendChild(h("p",{class:"pn-warn","data-conflict":"1",text:"【保存競合】手元の編集は保持しています。サーバー版 " + (f.server?f.server.revision:"未取得") + " / 編集元 " + S.cur.revision + "。自動再送・自動上書きは行いません。"}));
-      if (f.server) {
-        var remote=C.applyOverrides(f.server.builtin,(f.server.draft||f.server.published)?(f.server.draft||f.server.published).ovr:[]);
-        var differences = C.diff(remote,S.edit);
-        ui.recovery.appendChild(h("p",{class:"pn-hint",text:"サーバー版との差分：" + differences.length + " 枠。" +(safe?"差分を確認して「公開」を押すと、承認した手元編集を優先して保存・公開します。下書き保存だけも選べます。":"原本が変化、または編集停止中です。版番号の採用は禁止します。")}));
-        var details = h("details", { class: "pn-conflict-details", "data-act": "conflict-details", open: true });
-        details.appendChild(h("summary",{text:"競合した枠の詳細（"+differences.length+"件）"}));
-        if (!differences.length) details.appendChild(h("p",{text:"技の並びは一致しています。版・履歴などの更新が競合しています。"}));
-        differences.forEach(function(d){
-          details.appendChild(h("div",{class:"pn-conflict-line", "data-diff-slot":d.slot},
-            h("strong",{text:d.slot}), h("p",{text:"サーバー版："+d.before}),h("p",{text:"手元の編集："+d.after})));
-        });
-        ui.recovery.appendChild(details);
-        ui.recovery.appendChild(h("label",{class:"pn-review-label"},h("input",{type:"checkbox","data-act":"review-conflict",checked:!!f.reviewed,disabled:!safe||S.busy,onchange:function(e){if(S.conflict!==f)return;f.reviewed=!!e.target.checked;render();}}),"差分を確認した（同じ枠を編集した場合は手元の内容を選ぶ）"));
-      }
-      ui.recovery.appendChild(h("button",{type:"button","data-act":"inspect",disabled:S.busy,text:"サーバーの最新状態を照合（読取りのみ）",onclick:inspectConflict}));
-      ui.recovery.appendChild(h("button",{type:"button","data-act":"accept",disabled:S.busy || !safe || !f.reviewed,text:"確認した編集を優先して下書き保存",onclick:function(){acceptConflict(false);}}));
+      ui.recovery.appendChild(h("p",{class:"pn-warn",text:"編集内容は保持されています。下書き保存または公開で手元の設定を優先します。技表の変更や通信結果が確認できない場合は保護のため停止します。"}));
     }
     if (S.conflict || S.syncPending || S.locked) {
       ui.recovery.appendChild(h("button",{type:"button","data-act":"backup",text:"手元の編集JSONを表示",onclick:function(){
@@ -394,7 +376,7 @@
     var c=S.cur, f=S.conflict, ve=S.viewEpoch;if(!c||!f||S.busy||S.locked)return;
     S.busy=true;render();
     store.get(c.id).then(function(g){if(S.cur!==c||S.viewEpoch!==ve||S.conflict!==f)return;
-      f.server=g;f.reviewed=false;note("サーバー最新版を確認しました。手元の編集は変更していません。差分を確認してください。","err");},
+      f.server=g;f.reviewed=false;note("最新版を確認しました。手元の編集は変更していません。下書き保存または公開を選べます。","err");},
       function(e){if(S.cur===c&&S.conflict===f)note("サーバー版を確認できません："+e.message,"err");})
       .finally(function(){if(S.cur===c&&S.viewEpoch===ve){S.busy=false;render();}});
   }
@@ -402,43 +384,6 @@
   // The local draft is kept intact even if the server changes or the read fails.
   function conflictFingerprint(g){return C.canon({revision:g.revision,base_hash:g.base_hash,edit_blocked:!!g.edit_blocked,
     draft:g.draft?{rev:g.draft.rev,ovr:g.draft.ovr}:null,published:g.published?{rev:g.published.rev,ovr:g.published.ovr}:null});}
-  function acceptConflict(publishAfter){
-    var f=S.conflict,c=S.cur;if(!f||!f.server||!c||S.busy||S.locked||S.syncPending)return;
-    var g=f.server;
-    if(g.base_hash!==c.base_hash||g.edit_blocked)return note("元データが変化または停止しているため版を採用できません","err");
-    if(!f.reviewed && publishAfter!==true)return note("各枠の差分を確認し、確認チェックを付けてください","err");
-    var reviewedRemote=C.applyOverrides(g.builtin,(g.draft||g.published)?(g.draft||g.published).ovr:[]);
-    var approved=new Set(C.diff(reviewedRemote,S.edit).map(function(d){return d.slot;}));
-    var localSnapshot=clone(S.edit);
-    if(!window.confirm("表示された差分"+approved.size+"枠は手元の編集を優先し、それ以外はサーバー最新版を保持します。"+(publishAfter===true?"保存してPC版・スマホ版に公開します。":"下書きに保存します。")+"よろしいですか？"))return;
-    var ee=S.editEpoch,ve=S.viewEpoch,continueSave=false;
-    S.busy=true;render();note("最新版が確認した内容と同じか再照合中…");
-    store.get(c.id).then(function(latest){
-      if(S.cur!==c||S.viewEpoch!==ve||S.conflict!==f)return;
-      if(ee!==S.editEpoch){f.reviewed=false;note("照合中に編集が変わったため、確認を取り消しました。","err");return;}
-      if(latest.base_hash!==c.base_hash||latest.edit_blocked){
-        f.server=latest;f.reviewed=false;
-        note("技表原本または編集権限状態が変わりました。手元編集は保持しています。","err");return;
-      }
-      var remote = C.applyOverrides(latest.builtin, (latest.draft||latest.published) ? (latest.draft||latest.published).ovr : []);
-      var byId = function (slots) { return new Map(slots.map(function (slot) { return [slot.slot_id, slot]; })); };
-      var baseline = byId(savedBaseline), local = byId(localSnapshot), merged = byId(remote);
-      new Set([...baseline.keys(), ...local.keys(), ...approved]).forEach(function (id) {
-        if (!approved.has(id) && C.canon(baseline.get(id)) === C.canon(local.get(id))) return;
-        if (local.has(id)) merged.set(id, local.get(id));
-        else merged.delete(id);
-      });
-      S.edit=C.order(Array.from(merged.values()));
-      clearUndo(remote);
-      pushUndo(remote);
-      S.cur=fromResponse(latest,c.id);S.conflict=null;syncDirty();
-      continueSave=true;note("承認済みの編集を最新版に統合しました。保存します。");
-    },function(e){if(S.cur===c&&S.viewEpoch===ve){f.reviewed=false;note("最新状態を確認できません："+e.message+"。競合状態と編集を保持しました。","err");}})
-    .finally(function(){if(S.viewEpoch!==ve)return;S.busy=false;render();
-      if(continueSave&&S.cur&&S.cur.id===c.id){if(validation().errors.length)return note("入力エラーがあるため保存できません。編集は保持しています。","err");
-        run("下書き保存","saveDraft",{slots:clone(S.edit)},null,publishAfter===true?function(){doPublish(true);}:null);}
-    });
-  }
   // The server omits implicit standard auto slots and may omit a false custom flag.
   // Compare only these equivalent representations; keep every move, review and order strict.
   function sameSavedSlots(a,b,builtin) {
@@ -479,7 +424,7 @@
       if(S.cur===c&&S.viewEpoch===ve){note("保存は応答しましたが再読込に失敗："+e.message+"。編集は保持し、再照合が必要です。","err");}
     }).finally(function(){if(S.viewEpoch===ve){S.busy=false;render();if(verified&&typeof afterSave==="function")afterSave();}});
   }
-  function retrySync(){var c=S.cur,p=S.syncPending;if(!c||!p||S.busy||S.locked)return;if(p.pub)return syncPub(c,p.pub,p.rev,p.label,S.viewEpoch);hydrateSaved(c,p.rev,p.label,S.viewEpoch,p.expected);}
+  function retrySync(){var c=S.cur,p=S.syncPending;if(!c||!p||S.busy||S.locked)return;if(p.pub)return syncPub(c,p.pub,p.rev,p.label,S.viewEpoch,p.expected);hydrateSaved(c,p.rev,p.label,S.viewEpoch,p.expected);}
   function run(label,kind,extra,restoreExpected,afterSave){
     var c=S.cur;if(!c)return;
     if(S.locked||S.syncPending)return note("結果未確認の操作があります。先に確認してください。","err");
@@ -504,17 +449,81 @@
     S.busy=true;render();
     store.op(lk.char,lk.op,lk.kind).then(function(r){
       if(S.cur!==c||S.viewEpoch!==ve||S.locked!==lk)return;
-      if(r.status==="applied"){S.locked=null;if(lk.kind==="publish"||lk.kind==="reset")syncPub(c,lk.kind,r.revision,lk.label,ve);else hydrateSaved(c,r.revision,lk.label,ve,lk.expected);}
+      if(r.status==="applied"){S.locked=null;if(lk.kind==="publish"||lk.kind==="reset")syncPub(c,lk.kind,r.revision,lk.label,ve,lk.expected);else hydrateSaved(c,r.revision,lk.label,ve,lk.expected);}
       else if(r.status==="rejected"){S.locked=null;note(lk.label+"は拒否されていました。編集を保持しました。","err");}
       else note("結果不明です。再送は行いません。時間をおいて再確認してください。","err");
     },function(e){if(S.cur===c&&S.viewEpoch===ve)note("結果照合に失敗："+e.message,"err");})
     .finally(function(){if(S.cur===c&&S.viewEpoch===ve&&S.locked){S.busy=false;render();}
       else if(S.cur===c&&S.viewEpoch===ve&&!S.syncPending){S.busy=false;render();}});
   }
-  function doSave(){if(S.cur&&S.cur.blocked)return note("元データが未検証のため保存できません","err");run("下書き保存","saveDraft",{slots:clone(S.edit)});}
-  function doPublish(approved) { var c = S.cur; if (!c) return; if (frozen()) return note("未確認の書込みがあるため操作できません", "err"); if (c.blocked) return note("元データが未検証のため公開できません", "err"); if(S.conflict){if(!S.conflict.server)return inspectConflict();return acceptConflict(true);} if (S.dirty) {if(validation().errors.length)return note("入力エラーがあるため公開できません","err");if(!window.confirm("現在の編集を保存してPC版・スマホ版に公開します。よろしいですか？"))return;return run("下書き保存","saveDraft",{slots:clone(S.edit)},null,function(){doPublish(true);});} if (!c.draft) return note("公開する下書きがありません", "err"); var v = validation(); if (v.errors.length) return note("エラーがあるため公開できません", "err"); var changedSlots = new Set(c.draft.ovr.map(function(slot){return slot.slot_id;})); var pending = v.unverified.filter(function(u){return changedSlots.has(u.slot);}); if (pending.length) return note("変更した枠に未確認の技が " + pending.length + " 件あります。該当行を確認し、下書きを保存し直してください", "err"); var hd = C.publishHolds(S.edit, c.builtin, c.policy); if (hd.length) return note(C.HOLD_TEXT[hd[0].code], "err");
-    var d = C.diff(C.applyOverrides(c.builtin, c.published ? c.published.ovr : []), S.edit); if (approved!==true && !window.confirm("PC版・スマホ版に公開します。現在の公開内容との違いは " + d.length + " 枠です。よろしいですか？")) return;
-    runPub("公開", "publish", { draft_revision: c.draft.rev, payload_hash: C.fp(c.draft.ovr) }); }
+  function approvedSlots(slots, c) {
+    var rows=clone(slots), byId=new Map(c.char.moves.map(function(m){return [m.k,m];}));
+    if(!Array.isArray(rows))return rows;
+    rows.forEach(function(slot){if(!slot||!Array.isArray(slot.moves))return;slot.moves.forEach(function(m){
+      if(m && m.raw===undefined && !m.review && byId.has(m.k) && startupFrame(byId.get(m.k))<=C.frameOf(slot.slot_id))m.att=true;
+    });});
+    return rows;
+  }
+  // A deliberate Save/Publish chooses the full administrator snapshot. Keep CAS, auth,
+  // original identity and read-back checks. Only explicit revision rejections can be retried.
+  async function commitCurrent(publishAfter) {
+    var c=S.cur;if(!c||frozen()||c.blocked)return;
+    var desired=approvedSlots(S.edit,c), ve=S.viewEpoch, ee=S.editEpoch, baseHash=c.base_hash;
+    var valid=function(){return S.cur===c&&S.viewEpoch===ve&&S.editEpoch===ee;};
+    var v=C.validateSlots(desired,c.char.moves,c.builtin);
+    if(v.errors.length)return note("入力エラーがあるため保存できません。編集は保持しています。","err");
+    if(publishAfter){var changed=new Set(C.overrides(desired,c.builtin).map(function(s){return s.slot_id;}));
+      if(v.unverified.some(function(m){return changed.has(m.slot);}))return note("変更した技の発生・技表を確認し、該当技を選び直してください。編集は保持しています。","err");
+      var holds=C.publishHolds(desired,c.builtin,c.policy);if(holds.length)return note(C.HOLD_TEXT[holds[0].code],"err");}
+    var op=null,kind=null,receipt=null,latest=null;
+    ++S.readSeq;S.busy=true;render();note(publishAfter?"公開中…":"下書き保存中…");
+    function guard(g){if(g.edit_blocked||g.base_hash!==baseHash||g.catalog_status==="unavailable")throw Error("技表原本または編集状態が変化しました。編集は保持しています。");}
+    function readSlots(g){return C.applyOverrides(g.builtin,g.draft?g.draft.ovr:(g.published?g.published.ovr:[]));}
+    function ack(r){if(!r||r.status!=="applied"||r.operation_id!==op||!Number.isSafeInteger(r.revision)||r.revision!==latest.revision+1){var e=Error("操作結果を確認できません。");e.unknown=true;throw e;}return r;}
+    try {
+      for(var attempt=0;attempt<2;attempt++){
+        op=null;kind=null;receipt=null;
+        latest=await store.get(c.id);if(!valid())return;guard(latest);
+        try {
+          if(!latest.draft||!sameSavedSlots(readSlots(latest),desired,latest.builtin)){
+            kind="saveDraft";op=C.opId();
+            receipt=ack(await store.saveDraft(c.id,{operation_id:op,expected_revision:latest.revision,base_hash:latest.base_hash,slots:clone(desired)}));if(!valid())return;
+            var saved=await store.get(c.id);if(!valid())return;guard(saved);
+            if(saved.revision!==receipt.revision||!saved.draft||saved.draft.rev!==receipt.revision||!sameSavedSlots(readSlots(saved),desired,saved.builtin)){
+              if(saved.revision>receipt.revision&&attempt===0){receipt=null;continue;}
+              throw Error("保存後の内容を照合できません。編集は保持しています。");
+            }
+            latest=saved;receipt=null;op=null;kind=null;
+          }
+          if(publishAfter){
+            if(!(latest.published&&sameSavedSlots(C.applyOverrides(latest.builtin,latest.published.ovr),desired,latest.builtin))){
+              kind="publish";op=C.opId();
+              receipt=ack(await store.publish(c.id,{operation_id:op,expected_revision:latest.revision,base_hash:latest.base_hash,draft_revision:latest.draft.rev,payload_hash:C.fp(latest.draft.ovr)}));if(!valid())return;
+              var published=await store.get(c.id);if(!valid())return;guard(published);
+              if(published.revision!==receipt.revision||!published.published||published.published.rev!==receipt.revision||!published.draft||!sameSavedSlots(readSlots(published),desired,published.builtin)||!sameSavedSlots(C.applyOverrides(published.builtin,published.published.ovr),desired,published.builtin))throw Error("公開後の内容を照合できません。編集は保持しています。");
+              latest=published;receipt=null;
+            }
+          }
+          S.cur=fromResponse(latest,c.id);S.edit=readSlots(latest);clearUndo(S.edit);S.conflict=null;S.syncPending=null;S.pick=null;ui.pv.replaceChildren();setDirty(false);drawCharList();
+          note(publishAfter?"公開しました（版"+latest.published.rev+"）。PC版・スマホ版には、1分ほどで反映されます。":"下書きを保存しました（版"+latest.draft.rev+"）。");return;
+        }catch(e){
+          if(!valid())return;
+          if(!receipt&&!e.unknown&&e.status===409&&["VERSION_CONFLICT","DRAFT_CHANGED","PAYLOAD_CHANGED"].includes(e.code)&&attempt===0)continue;
+          throw e;
+        }
+      }
+    }catch(e){
+      if(!valid())return;
+      if(receipt){S.syncPending={rev:receipt.revision,label:kind==="publish"?"公開":"下書き保存",expected:clone(desired),pub:kind==="publish"?"publish":null};}
+      else if(e.unknown&&op){S.locked={op:op,kind:kind,label:kind==="publish"?"公開":"下書き保存",char:c.id,expected:clone(desired)};}
+      setDirty(true);
+      note((e.status===409&&["VERSION_CONFLICT","DRAFT_CHANGED","PAYLOAD_CHANGED"].includes(e.code)?"サーバーの更新が続いているため処理を完了できませんでした。もう一度保存または公開してください。":e.message||"保存結果を確認できません。")+" 手元の編集を保持しました。","err");
+    }finally{if(S.viewEpoch===ve){S.busy=false;render();}}
+  }
+  function doSave(){return commitCurrent(false);}
+  function doPublish(){var c=S.cur;if(!c||frozen()||c.blocked)return;
+    if(!window.confirm("現在の編集内容を優先してPC版・スマホ版に公開します。よろしいですか？"))return;
+    return commitCurrent(true);}
   function doReset() { var c = S.cur; if (!c || frozen() || S.conflict || !c.published) return note("解除する公開版がありません", "err"); if (S.dirty) return note("先に下書きを保存してください", "err"); if (!window.confirm("公開を解除して、PC版・スマホ版を元の表示に戻します（保存した下書きと履歴は残ります）。よろしいですか？")) return; runPub("公開の解除", "reset", {}); }
   // 公開・解除は下書きの版を変えない。書込み後は必ず読み戻し、公開版の中身まで照合する。
   function runPub(label, kind, extra) {
@@ -537,12 +546,12 @@
       render();
     });
   }
-  function syncPub(c, kind, rev, label, ve) {
+  function syncPub(c, kind, rev, label, ve, expected) {
     if (S.cur !== c || S.viewEpoch !== ve) return;
-    S.busy = true; S.syncPending = { rev: rev, label: label, expected: null, pub: kind }; render();
+    S.busy = true; S.syncPending = { rev: rev, label: label, expected: expected || null, pub: kind }; render();
     store.get(c.id).then(function (g) {
       if (S.cur !== c || S.viewEpoch !== ve) return;
-      var same = !!(g.published && g.draft && g.published.rev === rev && C.canon(g.published.ovr) === C.canon(g.draft.ovr));
+      var same = !!(g.published && g.draft && g.published.rev === rev && C.canon(g.published.ovr) === C.canon(g.draft.ovr) && (!S.syncPending.expected || sameSavedSlots(C.applyOverrides(g.builtin,g.published.ovr),S.syncPending.expected,g.builtin)));
       if (g.revision !== rev || g.base_hash !== c.base_hash || g.edit_blocked || (kind === "publish" ? !same : !!g.published)) {
         S.syncPending = null; S.conflict = { server: g }; setDirty(true);
         note("操作後にサーバー版との不一致を検知しました。手元の編集は保全しました。", "err"); return;
@@ -554,24 +563,6 @@
     }, function (e) {
       if (S.cur === c && S.viewEpoch === ve) note(label + "は応答しましたが再読込に失敗：" + e.message + "。再照合が必要です。", "err");
     }).finally(function () { if (S.viewEpoch === ve) { S.busy = false; render(); } });
-  }
-  // 管理者による一括確認：未確認の技をまとめて確認済みにする（最新の技表にある技かどうかは、サーバーが確かめる）。確認は下書き保存で保存される。
-  function doAttestAll() {
-    var c = S.cur; if (!c || c.blocked) return;
-    if (frozen() || S.conflict) return note("未確認の書込みまたは競合があるため操作できません", "err");
-    var v = validation(); if (v.errors.length) return note("エラーがあるため一括確認できません。先に直してください", "err");
-    var items = v.unverified.filter(function (u) {
-      return !u.review && startupFrame(movesOf(c).find(function(x){return x.k===u.k;})) <= C.frameOf(u.slot);
-    }).map(function (u) { return { slot_id: u.slot, k: u.k }; });
-    if (!items.length) return note(v.unverified.length ? "該当する技を差し替えるか、枠を修正してください" : "確認が必要な技はありません", "");
-    if (!window.confirm("未確認の技 " + items.length + " 件を、それぞれの枠で確定反撃になる技として確認済みにします。よろしいですか？")) return;
-    var ve = S.viewEpoch; S.busy = true; render(); note("一括確認中…");
-    store.attest(c.id, { base_hash: c.base_hash, items: items }).then(function () {
-      if (S.cur !== c || S.viewEpoch !== ve) return;
-      S.busy = false; var n = 0;
-      if (!edit(function () { items.forEach(function (it) { var sl = slotOf(it.slot_id), t = sl && sl.moves.find(function (x) { return x.k === it.k && x.raw === undefined; }); if (t && !t.att) { t.att = true; n++; } }); })) render();
-      note(n + "件を確認済みにしました。「下書き保存」を押すと、確認が保存されます。");
-    }, function (er) { if (S.cur === c && S.viewEpoch === ve) { S.busy = false; note(er.message || "一括確認できませんでした", "err"); render(); } });
   }
   function owner(t) { var c = S.cur; ui.pv.replaceChildren(h("h4", { text: t })); ui.pv.dataset.owner = c.id + ":" + S.viewEpoch; }
   // R04-I05: 差分の基準を画面表示と一致させる。停止中は「現在の表示(原本)」と「停止中の保存済み公開版」を別々に示す。
@@ -661,7 +652,7 @@
     ui.redo=h("button",{type:"button","data-act":"redo",disabled:true,text:"やり直す",onclick:function(){applyHistory(false);}});
     ui.pubBtn = h("button", { type: "button", "data-act": "publish", text: "公開", onclick: doPublish }); ui.unpubBtn = h("button", { type: "button", "data-act": "reset", text: "公開を解除", onclick: doReset });
     ui.save = h("button", { type: "button", "data-pt-action": "save", text: "下書き保存", onclick: doSave }); ui.confirm = h("button", { type: "button", text: "結果を確認", hidden: true, onclick: doConfirm });
-    ui.bar = h("div", { class: "pn-bar" }, ui.undo,ui.redo,ui.save, h("button", { type: "button", text: "プレビュー", onclick: doPreview }), h("button", { type: "button", text: "差分確認", onclick: doDiff }), h("button", { type: "button", text: "履歴", onclick: doHistory }), h("button", { type: "button", "data-act": "attest-all", text: "登録技を一括確認", onclick: doAttestAll }), ui.pubBtn, ui.unpubBtn, ui.confirm, ui.dirty);
+    ui.bar = h("div", { class: "pn-bar" }, ui.undo,ui.redo,ui.save, h("button", { type: "button", text: "プレビュー", onclick: doPreview }), h("button", { type: "button", text: "差分確認", onclick: doDiff }), h("button", { type: "button", text: "履歴", onclick: doHistory }), ui.pubBtn, ui.unpubBtn, ui.confirm, ui.dirty);
     el.replaceChildren(h("div", { class: "pn-wrap" },h("div",{class:"pn-char-toolbar"},ui.charSearch,ui.charCount),ui.list,
       h("div", { class: "pn-body" }, ui.title, ui.note, ui.transfer, ui.recovery, ui.bar, ui.errs, ui.main, ui.pv)));
     if(keyListener)root.removeEventListener("keydown",keyListener);if(saveKeyListener)root.removeEventListener("keydown",saveKeyListener);
