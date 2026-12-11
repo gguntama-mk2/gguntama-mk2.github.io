@@ -46,7 +46,8 @@
 <style id="ptVsGo">.vsgo{display:flex;justify-content:flex-end;margin:0 0 8px}a.vsgo-btn{box-sizing:border-box;min-width:180px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text);border:2px solid var(--accent);border-radius:999px;padding:7px 17px;font-size:1.125rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 4px 0 var(--pop-shadow,rgba(0,0,0,.5));transition:transform .22s var(--pop-ease,ease),box-shadow .22s var(--pop-ease,ease)}a.vsgo-btn:hover{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 42%,transparent);transform:translateY(-3px);box-shadow:0 7px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pop-shadow,rgba(0,0,0,.5))}a.vsgo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(prefers-reduced-motion:reduce){a.vsgo-btn{transition:none!important;transform:none!important}}</style>
 <link rel="stylesheet" href="pt-ui-common.css?v=fi05-hc02"><link rel="stylesheet" href="pt-ui-extra.css">
 
-<link rel="stylesheet" href="pt-right-menu01.css?v=1"></head>
+<link rel="stylesheet" href="pt-right-menu01.css?v=1"><script src="assets/pt-live/nav02.js"></script>
+</head>
 <body data-pt-compact-header>
 <button type="button" class="mn-tab" id="mnTab" aria-label="メニューを開く" aria-haspopup="dialog" aria-controls="mnPanel" aria-expanded="false"><span class="mn-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mn-tx" aria-hidden="true">MENU</span></button>
 <div class="mn" id="mn" aria-hidden="true">
@@ -63,6 +64,7 @@
         <button type="button" data-go="vs"><span class="en">VS</span><b>VS</b></button>
         <button type="button" data-go="stats"><span class="en">VS Stats</span><b>VS戦績</b></button>
         <button type="button" data-go="analytics" aria-label="アナリティクス"><span class="en">Analytics</span><b>アナリティクス</b></button>
+        <button type="button" data-go="live" data-pt-live-link="live.html" aria-label="ライブ配信"><span class="en">Live</span><b>ライブ配信</b></button>
         <button type="button" data-go="players"><span class="en">Players</span><b>プレイヤー</b></button>
         <button type="button" data-go="tournaments"><span class="en">Tournaments</span><b>トーナメント</b></button>
         <button type="button" data-go="update"><span class="en">Update</span><b>アップデート内容</b></button>
@@ -102,7 +104,8 @@
       <button type="button" data-go="vs">VS</button>
       <button type="button" data-go="stats">VS戦績</button>
       <button type="button" data-go="analytics" aria-label="アナリティクス">アナリティクス</button>
-      <button type="button" data-go="players">プレイヤー</button>
+      <button type="button" data-go="live" data-pt-live-link="live.html" aria-label="ライブ配信">LIVE</button>
+        <button type="button" data-go="players">プレイヤー</button>
       <button type="button" data-go="tournaments">トーナメント</button>
       <button type="button" data-go="update" aria-label="アップデート内容"><span class="lf">アップデート</span><span class="ls" aria-hidden="true">更新</span></button>
       <button type="button" data-go="glossary">用語集</button>
