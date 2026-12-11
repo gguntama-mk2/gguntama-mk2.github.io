@@ -105,14 +105,22 @@
 
   /* ---------- 複数ページの積み上げ（純粋な処理。同じ参加者は自動でまとめない） ---------- */
   var MAX_PAGE = 200, DELAY_MS = 2000;
+  // Row-index links without a provider entrant ID are valid only for the current retrieval.
+  function retainEntrantLinks(previous, sameEvent) {
+    var kept = {}; if (!sameEvent) return kept;
+    Object.keys(previous).forEach(function (k) { if (k.charAt(0) === "e") kept[k] = previous[k]; });
+    return kept;
+  }
   function newRun(b) { return { url: b.url, totalPages: b.total_pages, totalEntrants: b.total_entrants, state: b.state, pages: 0, rows: [], seen: {}, entrants: {}, same: 0, conflicts: [], entrantDup: 0, noId: 0, invalid: 0, changed: false }; }
   /* 次の1ページを足す。受け付けないときは理由を返し、取得済みの内容は変えない */
   function addPage(run, b) {
     if (b.url !== run.url) return "取得中に対象が変わりました。最初から取得し直してください。";
     if (b.page !== run.pages + 1) return "取得したページの順序が一致しません。最初のページから取得し直してください。";
     if (b.total_pages !== run.totalPages || b.total_entrants !== run.totalEntrants) { run.changed = true; return "取得中に参加者数またはページ数が変わりました。最初から取得し直してください。"; }
-    (b.standings || []).forEach(function (s) {
-      if (!(Number.isInteger(s.placement) && s.placement >= 1) || !s.entrant) { run.invalid++; return; }
+    if (!Array.isArray(b.standings) || !Array.isArray(b.entrants)) return "順位または参加者一覧の応答形式が不正です。取得済みの結果は残しています。";
+    if (run.pages > 0 && b.state !== run.state) { run.changed = true; return "取得中に大会の終了状態が変わりました。最初から取得し直してください。"; }
+    b.standings.forEach(function (s) {
+      if (!s || typeof s !== "object" || !(Number.isInteger(s.placement) && s.placement >= 1) || typeof s.entrant !== "string" || !s.entrant.trim()) { run.invalid++; return; }
       if (s.entrant_id == null) run.noId++;
       else {
         var k = "e" + s.entrant_id, old = run.seen[k];
@@ -121,7 +129,7 @@
       }
       run.rows.push(s);
     });
-    (b.entrants || []).forEach(function (e) { if (e.id == null) return; var k = "e" + e.id; if (run.entrants[k]) run.entrantDup++; run.entrants[k] = 1; });
+    b.entrants.forEach(function (e) { if (!e || typeof e !== "object" || e.id == null) { run.invalid++; return; } var k = "e" + e.id; if (run.entrants[k]) run.entrantDup++; run.entrants[k] = 1; });
     run.pages = b.page; run.state = b.state;
     return "";
   }
@@ -130,8 +138,9 @@
     var why = [];
     if (!(run.totalPages >= 1)) why.push("総ページ数が分かりません");
     else if (run.pages < run.totalPages) why.push("未取得 " + (run.totalPages - run.pages) + " ページ");
-    if (run.changed) why.push("取得中に件数が変わりました");
-    if (run.state && run.state !== "COMPLETED") why.push("大会が終了していません");
+    if (run.changed) why.push("取得中に件数または終了状態が変わりました");
+    if (!run.state) why.push("大会の終了状態が確認できません");
+    else if (run.state !== "COMPLETED") why.push("大会が終了していません");
     if (run.conflicts.length) why.push("同じ参加者に違う結果 " + run.conflicts.length + " 件");
     if (run.same) why.push("同じ順位行の重複 " + run.same + " 件");
     if (run.entrantDup) why.push("参加者の重複 " + run.entrantDup + " 件");
@@ -193,7 +202,7 @@
       if (page > 1 && (!run || !L)) return false;
       var err = next ? addPage(next, b) : "";
       if (err) { show(err, true); return false; }
-      if (page === 1 && (!L || L.url !== b.url)) links = {};
+      if (page === 1) links = retainEntrantLinks(links, !!L && L.url === b.url);
       run = next; L = b; clear(el("imp")); show("", false); return true;
     }).catch(function () {
       if (!stopped) show("サーバーから返事がありません。" + (L ? "取得済みの結果は残しています。" : ""), true);
