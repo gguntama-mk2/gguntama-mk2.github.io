@@ -10,6 +10,8 @@ for(const provider of ['google','discord']){
  const url=new URL('/auth/'+provider+'/start',api);url.searchParams.set('mode','login');url.searchParams.set('return_to',location.origin+location.pathname+'?from='+page);$(provider).href=url.href;
 }
 const mCharLabels=/(?:^|\/)m-stats\.html$/.test(location.pathname)&&page==='sp'&&new URLSearchParams(location.search).get('ptmobile')==='1';
+// Weakness links are native anchors, outside the M navigation button adapter.
+function statsSiteHref(section){return (mCharLabels?'m.html?ptmobile=1':page+'.html')+'#'+section;}
 const charOptions=[['all','すべて'],...C.ids().map(i=>[String(i),mCharLabels?C.jp(i):C.name(i)])];
 const specs=[['期間',[['all','全期間'],['1','直近1日'],['7','直近7日'],['30','直近30日']]],['モード',[['all','すべて'],['ranked','ランク'],['quick','クイック'],['group_match','グループ'],['unknown','不明']]],['自キャラ',charOptions],['相手キャラ',charOptions],['集計軸',[['opponent','相手キャラ'],['self','自キャラ'],['pair','組み合わせ']]],['直近件数',[['10','10件'],['20','20件'],['30','30件']]]];
 const controls=specs.map(([name,opts])=>{const l=document.createElement('label'),s=document.createElement('select');l.className='field';l.textContent=name;for(const [v,t] of opts){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}l.append(s);$('filters').append(l);s.addEventListener('change',render);return s});controls[5].value='20';
@@ -204,7 +206,7 @@ function paintWeak(ex){const box=$('weak');box.replaceChildren();const by=new Ma
   const list=sortRows(list0,get,st,(x,y)=>byName(nameVal(x.opponent),nameVal(y.opponent)));
   g.innerHTML='<h3>使用キャラ：'+lab(id)+'</h3><div class="table"><table class="tbl"><thead><tr>'+th('weak','name','相手キャラ',st,'nm')+[['decided','決着'],['wins','勝'],['losses','敗'],['rate','勝率'],['baseline','他の相手との勝率'],['score','苦手度']].map(([k,l])=>th('weak',k,l,st,'',k==='score'?'苦手度＝（他の相手との勝率－補正後の勝率）×決着数。大きいほど苦手です。':'')).join('')+'<th scope="col">移動</th></tr></thead><tbody>'
    +list.map(w=>{const sid=C.siteId(w.opponent);return '<tr><td class="nm">'+lab(w.opponent)+'</td><td>'+w.decided+'</td><td>'+w.wins+'</td><td>'+w.losses+'</td><td title="補正後の勝率 '+pct(w.adjusted_rate)+'">'+pct(w.rate)+'</td><td>'+pct(w.baseline)+'</td><td>'+f2(w.score)+'</td><td><div class="act">'
-    +(sid?'<a class="btn" href="'+page+'.html#sheet" data-nav="sheet" data-site="'+esc(sid)+'">技表</a><a class="btn" href="'+page+'.html#punish" data-nav="punish" data-site="'+esc(sid)+'">確定反撃表</a>':'')+'<a class="btn" href="'+page+'.html#vs" data-nav="loss" data-own="'+w.own+'" data-opp="'+w.opponent+'">負け試合</a></div></td></tr>'}).join('')+'</tbody></table></div>';box.append(g)}}
+    +(sid?'<a class="btn" href="'+statsSiteHref('sheet')+'" data-nav="sheet" data-site="'+esc(sid)+'">技表</a><a class="btn" href="'+statsSiteHref('punish')+'" data-nav="punish" data-site="'+esc(sid)+'">確定反撃表</a>':'')+'<a class="btn" href="'+statsSiteHref('vs')+'" data-nav="loss" data-own="'+w.own+'" data-opp="'+w.opponent+'">負け試合</a></div></td></tr>'}).join('')+'</tbody></table></div>';box.append(g)}}
 function chart(title,pts,key,o){const W=640,H=190,L=62,R=14,T=12,B=26;const days=pts.map(p=>Date.parse(p.day+'T00:00:00Z'));const d0=Math.min(...days),d1=Math.max(...days);
  const X=t=>d1===d0?(L+W-R)/2:L+(t-d0)/(d1-d0)*(W-L-R);const valid=pts.filter(p=>p[key]!==null);
  const wrap=document.createElement('div');wrap.className='chart';const head='<h3>'+title+'</h3>';
