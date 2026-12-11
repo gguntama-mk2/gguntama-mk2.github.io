@@ -26,6 +26,7 @@
     if (canon(pub && pub.countries || {}) !== canon(dr.countries || {})) other.push("国・地域の名前");
     if (canon(pub && pub.regions || []) !== canon(dr.regions || [])) other.push("地域の区分け");
     if (canon(pub && pub.calendar || {}) !== canon(dr.calendar || {})) other.push("カレンダーの取得元");
+    if (canon(pub && pub.meta || {}) !== canon(dr.meta || {})) other.push("付帯情報");
     out.other = other; out.total += other.length;
     return out;
   }
@@ -79,24 +80,81 @@
   function draft() {
     var dr = C.getState(); delete dr.savedAt; return dr;
   }
+  // Apply only the changes explicitly displayed and approved against the original public snapshot.
+  // Retain newly published unrelated records; an approved change to the same ID takes precedence.
+  function mergeApproved(base, local, latest) {
+    var copy = function(x){return JSON.parse(JSON.stringify(x));};
+    var out=copy(latest), kinds=["players","tournaments","events"];
+    kinds.forEach(function(k){
+      var old=new Map(((base&&base[k])||[]).map(function(x){return [x.id,x];}));
+      var next=new Map((local[k]||[]).map(function(x){return [x.id,x];}));
+      var merged=new Map((latest[k]||[]).map(function(x){return [x.id,x];}));
+      new Set([...old.keys(),...next.keys()]).forEach(function(id){
+        if(canon(old.get(id))===canon(next.get(id)))return;
+        if(next.has(id))merged.set(id,copy(next.get(id)));else merged.delete(id);
+      });
+      out[k]=Array.from(merged.values());
+    });
+    ["countries","calendar","meta"].forEach(function(k){
+      var old=(base&&base[k])||{}, next=local[k]||{}, merged=new Map(Object.entries(latest[k]||{}));
+      new Set([...Object.keys(old),...Object.keys(next)]).forEach(function(id){
+        if(canon(old[id])===canon(next[id])&&Object.prototype.hasOwnProperty.call(old,id)===Object.prototype.hasOwnProperty.call(next,id))return;
+        if(Object.prototype.hasOwnProperty.call(next,id))merged.set(id,copy(next[id]));else merged.delete(id);
+      });
+      if(Object.prototype.hasOwnProperty.call(latest,k)||Object.prototype.hasOwnProperty.call(local,k))out[k]=Object.fromEntries(merged);
+    });
+    if(canon((base&&base.regions)||[])!==canon(local.regions||[])){
+      if(Object.prototype.hasOwnProperty.call(local,"regions"))out.regions=copy(local.regions);else delete out.regions;
+    }
+    return out;
+  }
+  async function submitApproved(base, local, rev, note) {
+    var path="/api/v1/admin/community/publish", payload=local, version=rev;
+    try {
+      var result=await api(path,{method:"POST",body:{data:payload,note:note,expected_version:version}});
+      checkedResult(result,version);return {result:result,payload:payload,merged:false};
+    } catch(e) {
+      // Only the explicit version rejection is known not to have written anything.
+      if(!e||e.unknownWrite||e.status!==409||!e.detail||!Object.prototype.hasOwnProperty.call(e.detail,"current")||!Number.isSafeInteger(e.detail.current)||e.detail.current<1||e.detail.current<=(rev||0))throw e;
+      var status=await api("/api/v1/admin/community",{fresh:true});
+      if(!status||!Number.isSafeInteger(status.current)||status.current<e.detail.current)throw e;
+      var snap=await api("/api/v1/admin/community/history/"+status.current,{fresh:true});
+      if(!snap||snap.version!==status.current||!snap.data||C.validate(snap.data).length)throw Error("最新版のデータを確認できません。下書きは保持しています。");
+      payload=mergeApproved(base,local,snap.data);version=status.current;
+      var errors=C.validate(payload);if(errors.length)throw Error("承認済み変更の統合結果を公開できません："+errors.slice(0,3).join(" / "));
+      if(!C.sameStorage()||canon(draft())!==canon(local))throw Error("確認後に端末の下書きが変わりました。現在の内容は保持しています。");
+      say("承認済みの変更を最新版へ統合して公開しています…","neutral");
+      var result=await api(path,{method:"POST",body:{data:payload,note:note,expected_version:version}});
+      checkedResult(result,version);return {result:result,payload:payload,merged:true};
+    }
+  }
   function publish() {
     return run(async function() {
       if (!C.sameStorage()) return say("別タブの下書きが更新されています。最新の下書きを開き直してください。", "error");
-      var dr = draft(), rev = S.current, before = canon(dr), er = C.validate(dr);
+      var dr = draft(), rev = S.current, approvedBase=S.published, before = canon(dr), er = C.validate(dr);
       if (er.length) return say("下書きに問題があります：" + er.slice(0, 3).join(" / "), "error");
       var d = diff(S.published, dr);
       if (S.published && !d.total) return say("下書きと公開中の内容は同じです。", "ok");
       var note = (ui.noteInput && ui.noteInput.value || "").trim().slice(0, 120);
-      var okd = await confirmModal("公開サイトに反映します", [h("p", { text: "公開中：" + (rev ? "版 " + rev : "なし") }), diffView(d, !!S.published)], "公開する");
+      var okd = await confirmModal("公開サイトに反映します", [h("p", { text: "公開中：" + (rev ? "版 " + rev : "なし") }), diffView(d, !!S.published), h("p",{text:"公開版が先に更新された場合は、ここで承認した変更を優先し、無関係な最新登録は保持して公開します。"})], "公開する");
       if (!okd) return;
       await C.withDraftLock(async function () {
       if (!C.sameStorage() || canon(draft()) !== before) return say("確認中に下書きが変わりました。差分を確認し直してください。", "error");
       say("公開しています…", "neutral");
-      var r = await api("/api/v1/admin/community/publish", { method: "POST", body: { data: dr, note: note, expected_version: rev } });
-      checkedResult(r, rev);
-      if (r.changed && C.sameStorage() && canon(draft()) === before) C.markSaved();
+      var submitted=await submitApproved(approvedBase,dr,rev,note), r=submitted.result;
+      var syncFailed=false, receiptVerified=!submitted.merged;
+      if(submitted.merged){
+        try{
+          var receipt=await api("/api/v1/admin/community/history/"+r.current,{fresh:true});
+          receiptVerified=!!receipt&&receipt.version===r.current&&canon(receipt.data)===canon(submitted.payload);
+        }catch(_e){receiptVerified=false;}
+      }
+      if(receiptVerified&&C.sameStorage()&&canon(draft())===before){
+        if(canon(submitted.payload)===before){if(r.changed)C.markSaved();}
+        else if(!C.adoptPublishedMerge(submitted.payload))syncFailed=true;
+      }else syncFailed=true;
       await load();
-      say(r.changed ? "公開しました（版 " + r.current + "）。" : "すでに公開済みの内容です。", "ok");
+      say((r.changed?"公開しました（版 "+r.current+"）。":"すでに公開済みの内容です。")+(syncFailed?" 端末の下書きは同期できていません。再公開前に公開中の内容を確認してください。":submitted.merged?" 承認した変更を最新版へ統合しました。":""),syncFailed?"error":"ok");
       });
     });
   }
@@ -169,6 +227,6 @@
   window.PTAdminCommunityPublish = Object.freeze({
     mount: function (el, context) { C = window.PTAdminCommunity; api = context.api; csrf = context.csrf; ui.root = el; load(); },
     refresh: function () { if (ui.root && !S.busy) load(); },
-    _test: { diff: diff, canon: canon }
+    _test: { diff: diff, canon: canon, mergeApproved: mergeApproved }
   });
 })();
