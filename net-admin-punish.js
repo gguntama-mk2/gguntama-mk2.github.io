@@ -1,4 +1,4 @@
-/* PN06 試作：管理者ページ「確定反撃表」> 自キャラ確反表(NET)の編集（隔離・実API接続なし）。
+/* PN06：管理者ページ「確定反撃表」> 自キャラ確反表(NET)の編集（隔離・実API接続なし）。
    ・タブを開く(mount)まで通信・読込なし。DOMは textContent / createElement のみ。
    ・組み込み(NET原本)は不変。保存するのは原本との差(上書き)だけ。k<0（技表外）は保持・取り外しのみ、新規追加は不可。
    ・発生Fだけでは「確認済み」にしない。原本にある行＝既存、原本に無い技＝管理者確認が付くまで下書きのみ（公開不可）。 */
@@ -366,9 +366,9 @@
       var f=S.conflict, safe=!!f.server && f.server.base_hash===S.cur.base_hash && !f.server.edit_blocked;
       ui.recovery.appendChild(h("p",{class:"pn-warn","data-conflict":"1",text:"【保存競合】手元の編集は保持しています。サーバー版 " + (f.server?f.server.revision:"未取得") + " / 編集元 " + S.cur.revision + "。自動再送・自動上書きは行いません。"}));
       if (f.server) {
-        var remote=f.server.draft ? C.applyOverrides(f.server.builtin,f.server.draft.ovr) : f.server.builtin;
+        var remote=C.applyOverrides(f.server.builtin,(f.server.draft||f.server.published)?(f.server.draft||f.server.published).ovr:[]);
         var differences = C.diff(remote,S.edit);
-        ui.recovery.appendChild(h("p",{class:"pn-hint",text:"サーバー版との差分：" + differences.length + " 枠。" +(safe?"変更した枠を確認し、チェックを付けてから下書きを作り直してください。":"原本が変化、または編集停止中です。版番号の採用は禁止します。")}));
+        ui.recovery.appendChild(h("p",{class:"pn-hint",text:"サーバー版との差分：" + differences.length + " 枠。" +(safe?"差分を確認して「公開」を押すと、承認した手元編集を優先して保存・公開します。下書き保存だけも選べます。":"原本が変化、または編集停止中です。版番号の採用は禁止します。")}));
         var details = h("details", { class: "pn-conflict-details", "data-act": "conflict-details", open: true });
         details.appendChild(h("summary",{text:"競合した枠の詳細（"+differences.length+"件）"}));
         if (!differences.length) details.appendChild(h("p",{text:"技の並びは一致しています。版・履歴などの更新が競合しています。"}));
@@ -380,7 +380,7 @@
         ui.recovery.appendChild(h("label",{class:"pn-review-label"},h("input",{type:"checkbox","data-act":"review-conflict",checked:!!f.reviewed,disabled:!safe||S.busy,onchange:function(e){if(S.conflict!==f)return;f.reviewed=!!e.target.checked;render();}}),"差分を確認した（同じ枠を編集した場合は手元の内容を選ぶ）"));
       }
       ui.recovery.appendChild(h("button",{type:"button","data-act":"inspect",disabled:S.busy,text:"サーバーの最新状態を照合（読取りのみ）",onclick:inspectConflict}));
-      ui.recovery.appendChild(h("button",{type:"button","data-act":"accept",disabled:S.busy || !safe || !f.reviewed,text:"競合を確認して下書きを作り直す",onclick:acceptConflict}));
+      ui.recovery.appendChild(h("button",{type:"button","data-act":"accept",disabled:S.busy || !safe || !f.reviewed,text:"確認した編集を優先して下書き保存",onclick:function(){acceptConflict(false);}}));
     }
     if (S.conflict || S.syncPending || S.locked) {
       ui.recovery.appendChild(h("button",{type:"button","data-act":"backup",text:"手元の編集JSONを表示",onclick:function(){
@@ -402,41 +402,46 @@
   // The local draft is kept intact even if the server changes or the read fails.
   function conflictFingerprint(g){return C.canon({revision:g.revision,base_hash:g.base_hash,edit_blocked:!!g.edit_blocked,
     draft:g.draft?{rev:g.draft.rev,ovr:g.draft.ovr}:null,published:g.published?{rev:g.published.rev,ovr:g.published.ovr}:null});}
-  function acceptConflict(){
+  function acceptConflict(publishAfter){
     var f=S.conflict,c=S.cur;if(!f||!f.server||!c||S.busy||S.locked||S.syncPending)return;
     var g=f.server;
     if(g.base_hash!==c.base_hash||g.edit_blocked)return note("元データが変化または停止しているため版を採用できません","err");
-    if(!f.reviewed)return note("各枠の差分を確認し、確認チェックを付けてください","err");
-    var count=C.diff(g.draft?C.applyOverrides(g.builtin,g.draft.ovr):g.builtin,S.edit).length;
-    if(!window.confirm("サーバー版"+g.revision+"との差分"+count+"枠を確認しましたか？ 双方の変更を照合し、同じ枠の変更には手元の内容を選びます。まだ保存しません。"))return;
-    var fp=conflictFingerprint(g),ee=S.editEpoch,ve=S.viewEpoch;
+    if(!f.reviewed && publishAfter!==true)return note("各枠の差分を確認し、確認チェックを付けてください","err");
+    var reviewedRemote=C.applyOverrides(g.builtin,(g.draft||g.published)?(g.draft||g.published).ovr:[]);
+    var approved=new Set(C.diff(reviewedRemote,S.edit).map(function(d){return d.slot;}));
+    var localSnapshot=clone(S.edit);
+    if(!window.confirm("表示された差分"+approved.size+"枠は手元の編集を優先し、それ以外はサーバー最新版を保持します。"+(publishAfter===true?"保存してPC版・スマホ版に公開します。":"下書きに保存します。")+"よろしいですか？"))return;
+    var ee=S.editEpoch,ve=S.viewEpoch,continueSave=false;
     S.busy=true;render();note("最新版が確認した内容と同じか再照合中…");
     store.get(c.id).then(function(latest){
       if(S.cur!==c||S.viewEpoch!==ve||S.conflict!==f)return;
       if(ee!==S.editEpoch){f.reviewed=false;note("照合中に編集が変わったため、確認を取り消しました。","err");return;}
-      if(latest.base_hash!==c.base_hash||latest.edit_blocked || conflictFingerprint(latest)!==fp){
+      if(latest.base_hash!==c.base_hash||latest.edit_blocked){
         f.server=latest;f.reviewed=false;
-        note("確認後にサーバー版が変わりました。差分を再確認してください。手元編集は保持しています。","err");return;
+        note("技表原本または編集権限状態が変わりました。手元編集は保持しています。","err");return;
       }
-      var remote = C.applyOverrides(latest.builtin, latest.draft ? latest.draft.ovr : []);
+      var remote = C.applyOverrides(latest.builtin, (latest.draft||latest.published) ? (latest.draft||latest.published).ovr : []);
       var byId = function (slots) { return new Map(slots.map(function (slot) { return [slot.slot_id, slot]; })); };
-      var baseline = byId(savedBaseline), local = byId(S.edit), merged = byId(remote);
-      new Set([...baseline.keys(), ...local.keys()]).forEach(function (id) {
-        if (C.canon(baseline.get(id)) === C.canon(local.get(id))) return;
+      var baseline = byId(savedBaseline), local = byId(localSnapshot), merged = byId(remote);
+      new Set([...baseline.keys(), ...local.keys(), ...approved]).forEach(function (id) {
+        if (!approved.has(id) && C.canon(baseline.get(id)) === C.canon(local.get(id))) return;
         if (local.has(id)) merged.set(id, local.get(id));
         else merged.delete(id);
       });
       S.edit=C.order(Array.from(merged.values()));
       clearUndo(remote);
       pushUndo(remote);
-      c.revision=latest.revision;c.draft=latest.draft;c.history=latest.history;S.conflict=null;syncDirty();
-      note("版"+latest.revision+"を基に下書きを作り直しました。保存する前に内容を確認してください。","err");
+      S.cur=fromResponse(latest,c.id);S.conflict=null;syncDirty();
+      continueSave=true;note("承認済みの編集を最新版に統合しました。保存します。");
     },function(e){if(S.cur===c&&S.viewEpoch===ve){f.reviewed=false;note("最新状態を確認できません："+e.message+"。競合状態と編集を保持しました。","err");}})
-    .finally(function(){if(S.cur===c&&S.viewEpoch===ve){S.busy=false;render();}});
+    .finally(function(){if(S.viewEpoch!==ve)return;S.busy=false;render();
+      if(continueSave&&S.cur&&S.cur.id===c.id){if(validation().errors.length)return note("入力エラーがあるため保存できません。編集は保持しています。","err");
+        run("下書き保存","saveDraft",{slots:clone(S.edit)},null,publishAfter===true?function(){doPublish(true);}:null);}
+    });
   }
-  function hydrateSaved(c,rev,label,ve,expectedSlots) {
+  function hydrateSaved(c,rev,label,ve,expectedSlots,afterSave) {
     if (S.cur!==c||S.viewEpoch!==ve)return;
-    S.busy=true;S.syncPending={rev:rev,label:label,expected:expectedSlots || null};render();
+    var verified=false;S.busy=true;S.syncPending={rev:rev,label:label,expected:expectedSlots || null};render();
     store.get(c.id).then(function(g){
       if(S.cur!==c||S.viewEpoch!==ve)return;
       if(g.revision!==rev || !g.draft || g.draft.rev!==rev || g.base_hash!==c.base_hash || g.edit_blocked){
@@ -451,13 +456,13 @@
       var st=S.stance, keepSearch=S.charQuery;
       S.cur=fromResponse(g,c.id);S.edit=remoteSlots;clearUndo(S.edit);
       S.stance=st;S.charQuery=keepSearch;S.conflict=null;S.syncPending=null;S.pick=null;ui.pv.replaceChildren();setDirty(false);
-      drawCharList();note(label+"をサーバーの最新保存版（版"+rev+"）と照合しました。");
+      verified=true;drawCharList();note(label+"をサーバーの最新保存版（版"+rev+"）と照合しました。");
     },function(e){
       if(S.cur===c&&S.viewEpoch===ve){note("保存は応答しましたが再読込に失敗："+e.message+"。編集は保持し、再照合が必要です。","err");}
-    }).finally(function(){if(S.viewEpoch===ve){S.busy=false;render();}});
+    }).finally(function(){if(S.viewEpoch===ve){S.busy=false;render();if(verified&&typeof afterSave==="function")afterSave();}});
   }
   function retrySync(){var c=S.cur,p=S.syncPending;if(!c||!p||S.busy||S.locked)return;if(p.pub)return syncPub(c,p.pub,p.rev,p.label,S.viewEpoch);hydrateSaved(c,p.rev,p.label,S.viewEpoch,p.expected);}
-  function run(label,kind,extra,restoreExpected){
+  function run(label,kind,extra,restoreExpected,afterSave){
     var c=S.cur;if(!c)return;
     if(S.locked||S.syncPending)return note("結果未確認の操作があります。先に確認してください。","err");
     if(S.conflict)return note("保存競合を確認してから再保存してください。","err");
@@ -466,7 +471,7 @@
     ++S.readSeq;S.busy=true;render();note(label+"中…");
     store[kind](c.id,body).then(function(r){
       if(S.cur!==c||S.viewEpoch!==ve)return;
-      hydrateSaved(c,r.revision,label,ve,kind==="saveDraft"?extra.slots:(restoreExpected||null));
+      hydrateSaved(c,r.revision,label,ve,kind==="saveDraft"?extra.slots:(restoreExpected||null),afterSave);
     },function(e){
       if(S.cur!==c||S.viewEpoch!==ve)return;
       S.busy=false;
@@ -489,8 +494,8 @@
       else if(S.cur===c&&S.viewEpoch===ve&&!S.syncPending){S.busy=false;render();}});
   }
   function doSave(){if(S.cur&&S.cur.blocked)return note("元データが未検証のため保存できません","err");run("下書き保存","saveDraft",{slots:clone(S.edit)});}
-  function doPublish() { var c = S.cur; if (!c) return; if (frozen() || S.conflict) return note("未確認の書込みまたは競合があるため操作できません", "err"); if (c.blocked) return note("元データが未検証のため公開できません", "err"); if (S.dirty) return note("先に下書きを保存してください", "err"); if (!c.draft) return note("公開する下書きがありません", "err"); var v = validation(); if (v.errors.length) return note("エラーがあるため公開できません", "err"); var changedSlots = new Set(c.draft.ovr.map(function(slot){return slot.slot_id;})); var pending = v.unverified.filter(function(u){return changedSlots.has(u.slot);}); if (pending.length) return note("変更した枠に未確認の技が " + pending.length + " 件あります。該当行を確認し、下書きを保存し直してください", "err"); var hd = C.publishHolds(S.edit, c.builtin, c.policy); if (hd.length) return note(C.HOLD_TEXT[hd[0].code], "err");
-    var d = C.diff(C.applyOverrides(c.builtin, c.published ? c.published.ovr : []), S.edit); if (!window.confirm("PC版・スマホ版に公開します。現在の公開内容との違いは " + d.length + " 枠です。よろしいですか？")) return;
+  function doPublish(approved) { var c = S.cur; if (!c) return; if (frozen()) return note("未確認の書込みがあるため操作できません", "err"); if (c.blocked) return note("元データが未検証のため公開できません", "err"); if(S.conflict){if(!S.conflict.server)return inspectConflict();return acceptConflict(true);} if (S.dirty) {if(validation().errors.length)return note("入力エラーがあるため公開できません","err");if(!window.confirm("現在の編集を保存してPC版・スマホ版に公開します。よろしいですか？"))return;return run("下書き保存","saveDraft",{slots:clone(S.edit)},null,function(){doPublish(true);});} if (!c.draft) return note("公開する下書きがありません", "err"); var v = validation(); if (v.errors.length) return note("エラーがあるため公開できません", "err"); var changedSlots = new Set(c.draft.ovr.map(function(slot){return slot.slot_id;})); var pending = v.unverified.filter(function(u){return changedSlots.has(u.slot);}); if (pending.length) return note("変更した枠に未確認の技が " + pending.length + " 件あります。該当行を確認し、下書きを保存し直してください", "err"); var hd = C.publishHolds(S.edit, c.builtin, c.policy); if (hd.length) return note(C.HOLD_TEXT[hd[0].code], "err");
+    var d = C.diff(C.applyOverrides(c.builtin, c.published ? c.published.ovr : []), S.edit); if (approved!==true && !window.confirm("PC版・スマホ版に公開します。現在の公開内容との違いは " + d.length + " 枠です。よろしいですか？")) return;
     runPub("公開", "publish", { draft_revision: c.draft.rev, payload_hash: C.fp(c.draft.ovr) }); }
   function doReset() { var c = S.cur; if (!c || frozen() || S.conflict || !c.published) return note("解除する公開版がありません", "err"); if (S.dirty) return note("先に下書きを保存してください", "err"); if (!window.confirm("公開を解除して、PC版・スマホ版を元の表示に戻します（保存した下書きと履歴は残ります）。よろしいですか？")) return; runPub("公開の解除", "reset", {}); }
   // 公開・解除は下書きの版を変えない。書込み後は必ず読み戻し、公開版の中身まで照合する。
