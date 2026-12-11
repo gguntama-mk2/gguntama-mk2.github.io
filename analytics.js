@@ -27,7 +27,8 @@
     const label=elt('span',type==='rank'?'rank-label':'character-label',type==='rank'?name:charName(name));if(type!=='rank'&&charName(name).length>=7)label.classList.add('char-long');holder.append(label);
     return holder;
   }
-  const allowedWavuRequests = n => Number.isInteger(n) && ((n >= 1 && n <= 6) || n === 124);
+  const fullDayWavuRequests = n => Number.isInteger(n) && (n === 124 || n === 125);
+  const allowedWavuRequests = n => Number.isInteger(n) && ((n >= 1 && n <= 6) || fullDayWavuRequests(n));
   const wavu24Period = (start, end) => Date.parse(end) - Date.parse(start) === 86400000 &&
     new Date(Date.parse(end)).toISOString().slice(11, 19) === '13:20:00';
   function validate(doc){
@@ -43,7 +44,7 @@
     const scan=(value,depth=0)=>{if(depth>20)throw Error('階層上限'); if(Array.isArray(value))value.forEach(x=>scan(x,depth+1));else if(value && typeof value==='object')for(const [k,v] of Object.entries(value)){if(forbidden.has(k))throw Error('識別情報を含む');scan(v,depth+1);}};
     scan(doc);
     let sides=0;
-    const fullDay = doc.requests === 124, periods = new Set();
+    const fullDay = fullDayWavuRequests(doc.requests), periods = new Set();
     for(const entry of doc.scopes){
       if(!entry || !entry.scope || !entry.metrics)throw Error('集計対象の構造が不正です');
       const s=entry.scope;
@@ -445,7 +446,7 @@
     const result=[];const current=Date.parse(scope.scope.period_end),day=86400000,min=doc.minimum_count;
     try{
       const ok=v=>{if(!v)throw Error('invalid history');};
-      ok(!doc.periodMeta&&doc.requests===124&&min===30&&scope.scope.region==='地域情報なし（全件）'&&scope.scope.rank_scope==='全段位（期間内試合）'&&Array.isArray(doc.history)&&doc.history.length<=14&&new Date(current).toISOString().slice(11,19)==='13:20:00');
+      ok(!doc.periodMeta&&fullDayWavuRequests(doc.requests)&&min===30&&scope.scope.region==='地域情報なし（全件）'&&scope.scope.rank_scope==='全段位（期間内試合）'&&Array.isArray(doc.history)&&doc.history.length<=14&&new Date(current).toISOString().slice(11,19)==='13:20:00');
       let previous=0;
       for(const item of doc.history){
         const time=Date.parse(item.period_end),obs=Date.parse(item.observed);ok(validISO(item.period_end)&&validISO(item.observed)&&time>previous&&current-time>=day&&current-time<=14*day&&(current-time)%day===0&&obs>=time&&obs<=time+7200000&&Number.isInteger(item.match_count)&&item.match_count>0&&item.match_count<=1000000&&Array.isArray(item.patches)&&item.patches.length>0&&item.patches.length<=8);previous=time;
@@ -623,7 +624,7 @@
     if(!doc)return '';
     const k=doc.periodMeta?.kind;
     const names={day:'日',week:'週',month:'月',year:'年',last7:'過去7日',last30:'過去30日',last365:'過去365日'};
-    return '（'+(k&&Object.prototype.hasOwnProperty.call(names,k)?names[k]:doc.requests===124?'日':'短時間')+'）';
+    return '（'+(k&&Object.prototype.hasOwnProperty.call(names,k)?names[k]:fullDayWavuRequests(doc.requests)?'日':'短時間')+'）';
   }
   function updatePeriodTitles(){
     const suffix=periodDisplaySuffix(active.doc);
@@ -687,7 +688,7 @@
     select.disabled=ids.length===0;
   }
   let detailPeriodToken=0,detailPeriodBusy=false;
-  function detailPeriodKind(){return active.doc?.periodMeta?.kind||(active.doc?.requests===124?'day':'');}
+  function detailPeriodKind(){return active.doc?.periodMeta?.kind||(fullDayWavuRequests(active.doc?.requests)?'day':'');}
   function detailPeriodMessage(msg){const node=$('detail-period-status');node.textContent=msg;node.hidden=!msg;}
   function detailPeriodSync(){
     const sel=$('detail-period-select');
@@ -845,10 +846,10 @@
     Object.assign(matrixWizard,{kind:'',doc:null,scope:null,busy:true});matrixWizardVisibility();$('matrix-table').replaceChildren();
     setText('matrix-wizard-status','集計期間を確認中…');
     try{
-      const current=active.doc?.periodMeta?.kind||(active.doc?.requests===124?'day':'');
+      const current=active.doc?.periodMeta?.kind||(fullDayWavuRequests(active.doc?.requests)?'day':'');
       if(current!==kind){const anchor=$('period-date').value||null;if(!await periodSelect(kind,anchor,false,guard))throw Error('PERIOD_UNAVAILABLE');}
       if(!guard())return;
-      const actual=active.doc?.periodMeta?.kind||(active.doc?.requests===124?'day':'');
+      const actual=active.doc?.periodMeta?.kind||(fullDayWavuRequests(active.doc?.requests)?'day':'');
       if(actual!==kind||!active.scope||ref!==matrixWizardAll&&!roster().includes(ref))throw Error('PERIOD_MISMATCH');
       Object.assign(matrixWizard,{kind,doc:active.doc,scope:active.scope,busy:false});
       if(ref===matrixWizardAll){matrixOrder.row='az';matrixOrder.col='az';matrixReference='';matrixSyncOrder();}
@@ -1068,7 +1069,7 @@
     return {due,reference,historical,latestBehind,missing,selectedBehind:anchor<reference,
       dailyAhead:!!dailyDay&&!!indexLatest&&dailyDay>indexLatest,indexAhead:!!dailyDay&&!!indexLatest&&indexLatest>dailyDay};
   }
-  function dailyEndDay(d){return d?.requests===124&&d.scopes?.length?new Date(Date.parse(d.scopes[0].scope.period_end)+32400000).toISOString().slice(0,10):null;}
+  function dailyEndDay(d){return fullDayWavuRequests(d?.requests)&&d.scopes?.length?new Date(Date.parse(d.scopes[0].scope.period_end)+32400000).toISOString().slice(0,10):null;}
   function periodFreshness(){const m=active.doc.periodMeta,f=freshnessState(Date.now(),m.anchor,pstate.index?.latest,dailyEndDay(pstate.latest),m.available,m.days);
     const coverage=f.missing?'一部収録':'収録完了';const selected=f.historical?'過去日を表示中':f.selectedBehind?'更新遅延の可能性':'保存済み集計';
     const gap=f.latestBehind?' / 保存日一覧が基準より古い':f.indexAhead?' / 日次と期間の更新日が不一致':'';
