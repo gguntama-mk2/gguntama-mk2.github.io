@@ -439,6 +439,24 @@
         run("下書き保存","saveDraft",{slots:clone(S.edit)},null,publishAfter===true?function(){doPublish(true);}:null);}
     });
   }
+  // The server omits implicit standard auto slots and may omit a false custom flag.
+  // Compare only these equivalent representations; keep every move, review and order strict.
+  function sameSavedSlots(a,b,builtin) {
+    var ids=new Set(builtin.map(function(s){return s.slot_id;}));
+    function normalize(slots){
+      return C.order(slots.filter(function(s){
+        return !( !ids.has(s.slot_id) && STD.indexOf(C.frameOf(s.slot_id))>=0 &&
+          s.mode==="auto" && Array.isArray(s.moves) && s.moves.length===0 &&
+          (s.custom===undefined || s.custom===false) &&
+          Object.keys(s).every(function(k){return ["slot_id","mode","moves","custom"].indexOf(k)>=0;}) );
+      }).map(function(s){
+        var row=clone(s);
+        if(STD.indexOf(C.frameOf(row.slot_id))>=0 && row.custom===false)delete row.custom;
+        return row;
+      }));
+    }
+    return C.canon(normalize(a))===C.canon(normalize(b));
+  }
   function hydrateSaved(c,rev,label,ve,expectedSlots,afterSave) {
     if (S.cur!==c||S.viewEpoch!==ve)return;
     var verified=false;S.busy=true;S.syncPending={rev:rev,label:label,expected:expectedSlots || null};render();
@@ -449,7 +467,7 @@
         note("保存後にサーバー版との不一致を検知しました。手元の編集は保全しました。","err");return;
       }
       var remoteSlots=C.applyOverrides(g.builtin,g.draft.ovr);
-      if (expectedSlots && C.canon(C.order(remoteSlots))!==C.canon(C.order(expectedSlots))) {
+      if (expectedSlots && !sameSavedSlots(remoteSlots,expectedSlots,g.builtin)) {
         S.syncPending=null;S.conflict={server:g};setDirty(true);
         note("サーバーの保存内容が送信した編集と一致しません。手元の編集を保全しました。","err");return;
       }
