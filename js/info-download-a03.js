@@ -9,7 +9,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
       <a class="pt-btn primary" href="https://github.com/gguntama-mk2/gguntama-mk2.github.io/releases/download/recorder-manual-v0.6.2/PROJECT_T_Recorder_Setup_0.6.2.exe" rel="noopener">ダウンロード（Windows用・無料）</a>
       <button class="pt-btn" type="button" data-pt-go="guide">初回セットアップを見る</button>
     </div>
-    <div class="pt-note">手動配布版 0.6.2 / 34,572,701 バイト / Authenticode署名なし<br>SHA256: <code style="overflow-wrap:anywhere;word-break:break-all">997b852dad8eb80842c0d5393e402573e8b60ae481a9d941dd91c7218916816e</code><br>実行前に配布元とSHA256を確認してください。Windowsの警告が表示された場合、不明なファイルは実行しないでください。</div>
+    <div class="pt-note">手動配布版 0.6.2 / 34,588,140 バイト / Authenticode署名なし<br>SHA256: <code style="overflow-wrap:anywhere;word-break:break-all">79afc501a7aaabaa11c3ad61beda707b26241f31079f82efb12756f6675afb02</code><br>実行前に配布元とSHA256を確認してください。Windowsの警告が表示された場合、不明なファイルは実行しないでください。</div>
   </section>
 
   <div class="pt-grid">
