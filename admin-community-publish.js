@@ -95,11 +95,17 @@
       });
       out[k]=Array.from(merged.values());
     });
-    ["countries","regions","calendar","meta"].forEach(function(k){
-      var empty=k==="regions"?[]:{};
-      if(canon((base&&base[k])||empty)===canon(local[k]||empty))return;
-      if(Object.prototype.hasOwnProperty.call(local,k))out[k]=copy(local[k]);else delete out[k];
+    ["countries","calendar","meta"].forEach(function(k){
+      var old=(base&&base[k])||{}, next=local[k]||{}, merged=new Map(Object.entries(latest[k]||{}));
+      new Set([...Object.keys(old),...Object.keys(next)]).forEach(function(id){
+        if(canon(old[id])===canon(next[id])&&Object.prototype.hasOwnProperty.call(old,id)===Object.prototype.hasOwnProperty.call(next,id))return;
+        if(Object.prototype.hasOwnProperty.call(next,id))merged.set(id,copy(next[id]));else merged.delete(id);
+      });
+      if(Object.prototype.hasOwnProperty.call(latest,k)||Object.prototype.hasOwnProperty.call(local,k))out[k]=Object.fromEntries(merged);
     });
+    if(canon((base&&base.regions)||[])!==canon(local.regions||[])){
+      if(Object.prototype.hasOwnProperty.call(local,"regions"))out.regions=copy(local.regions);else delete out.regions;
+    }
     return out;
   }
   async function submitApproved(base, local, rev, note) {
