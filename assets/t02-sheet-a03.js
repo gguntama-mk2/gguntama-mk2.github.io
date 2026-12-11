@@ -305,12 +305,15 @@ function ui01RestoreFocus(list,previous){
  const target=(card&&card.querySelector('.'+previous.kind))||$('t02Search');
  if(target)try{target.focus({preventScroll:true});}catch(_){target.focus();}
 }
-function renderMoves(){
+function filteredMoves(){
+ const q=state.query.trim().toLowerCase();
+ return sortMoves(MOVES.filter(m=>{if(state.prog!=='all'||state.bookmark){const p=pst(m.i,sourceCardFor(m));if(state.prog==='done'&&!p.done)return false;if(state.prog==='todo'&&p.done)return false;if(state.bookmark&&!p.rv)return false;}return matchQuery(m,q)&&passFilters(m);}));
+}
+function renderMoves(preparedItems){
  attachMemoRecovery();const list=listHost;if(!list)return;readDisplaySettings();const previous=ui01ActionFocus(list);list.replaceChildren();
  if(!MOVES.length){const fb=fallbackCard();list.append(fb);setStatus('データ未接続','技データを読み込めません（件数は表示しません）');
   const q=state.query.trim();if(q){fb.hidden=true;list.append(info('検索結果なし','技データを接続していないため検索は実行できません。'));}ui01RestoreFocus(list,previous);return;}
- const q=state.query.trim().toLowerCase();
- const items=sortMoves(MOVES.filter(m=>{if(state.prog!=='all'||state.bookmark){const p=pst(m.i,sourceCardFor(m));if(state.prog==='done'&&!p.done)return false;if(state.prog==='todo'&&p.done)return false;if(state.bookmark&&!p.rv)return false;}return matchQuery(m,q)&&passFilters(m);}));
+ const items=preparedItems||filteredMoves();
  setStatus('実データ','全 '+MOVES.length+' 技'+(items.length!==MOVES.length?' ／ 該当 '+items.length+' 技':'')+'。チェック・ブックマーク・メモはこの端末に保存されます');
  if(!items.length){list.append(info('条件に合う技がありません。','検索語や絞り込みを変えてください。'));ui01RestoreFocus(list,previous);return;}
  const vis=items.slice(0,shownN),made=[];
@@ -349,7 +352,19 @@ async function loadFromProduction(force){
   if(o)used.add(o);o=o||{};const a=o.a||{};const info=mi()(o);const cn=c.querySelector('.cmdtxt');
   return {i:+i,name:(c.querySelector('.nt')||{}).textContent||o.name||'',y:o.y||'',a,off:Array.isArray(o.off)?o.off:[],cmd:String(a.command||''),cmdNode:cn,cmdText:(cn&&cn.textContent)||'',atk:info.atk,tags:new Set(info.tags.map(t=>t.id)),tagLabels:info.tags.map(t=>t.text||t.label),charId:id,raw:o,infoTags:info.tags};});
  const sameChar=id===loadedChar;curChar=id;loadedChar=id;loadedSig=sig;if(!sameChar)shownN=PAGE;renderMoves();}
-let resyncT=0;function resyncAll(){clearTimeout(resyncT);resyncT=setTimeout(()=>{if(!listHost||!listHost.isConnected)return;if(state.prog!=='all'||state.bookmark){renderMoves();return;}listHost.querySelectorAll('.move-card').forEach(c=>c._t02sync&&c._t02sync());},500);}
+// A click is not necessarily a progress change. Preserve the existing editor/focus unless membership or order really changed.
+function resyncFilteredList(){
+ if(!listHost||!listHost.isConnected)return;
+ if(!MOVES.length||typeof current==='undefined'||current!==curChar||loadedChar!==curChar)return;
+ const cards=[...listHost.querySelectorAll('.move-card[data-i]')];
+ if(state.prog!=='all'||state.bookmark){
+  const items=filteredMoves(),visible=items.slice(0,shownN);
+  const remaining=items.length-visible.length,more=listHost.querySelector('#t02More');
+  if(cards.length!==visible.length||cards.some((card,i)=>card.dataset.i!==String(visible[i].i))||Boolean(more)!==(remaining>0)||(more&&more.textContent!=='さらに表示（残り '+remaining+' 技）')){renderMoves(items);return;}
+ }
+ cards.forEach(c=>c._t02sync&&c._t02sync());
+}
+let resyncT=0;function resyncAll(){clearTimeout(resyncT);resyncT=setTimeout(resyncFilteredList,500);}
 function watchProduction(){document.addEventListener('click',resyncAfterClick,true);const pl=document.querySelector('#viewSheet #list');if(!pl)return;
  pl.addEventListener('pt:sheet-answers-rendered',()=>syncDisplay(true));
  new MutationObserver(()=>{clearTimeout(loadTimer);loadTimer=setTimeout(()=>loadFromProduction(false),200);}).observe(pl,{childList:true});
