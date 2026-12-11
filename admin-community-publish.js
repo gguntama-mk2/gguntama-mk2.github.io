@@ -142,8 +142,14 @@
       if (!C.sameStorage() || canon(draft()) !== before) return say("確認中に下書きが変わりました。差分を確認し直してください。", "error");
       say("公開しています…", "neutral");
       var submitted=await submitApproved(approvedBase,dr,rev,note), r=submitted.result;
-      var syncFailed=false;
-      if(C.sameStorage()&&canon(draft())===before){
+      var syncFailed=false, receiptVerified=!submitted.merged;
+      if(submitted.merged){
+        try{
+          var receipt=await api("/api/v1/admin/community/history/"+r.current,{fresh:true});
+          receiptVerified=!!receipt&&receipt.version===r.current&&canon(receipt.data)===canon(submitted.payload);
+        }catch(_e){receiptVerified=false;}
+      }
+      if(receiptVerified&&C.sameStorage()&&canon(draft())===before){
         if(canon(submitted.payload)===before){if(r.changed)C.markSaved();}
         else if(!C.adoptPublishedMerge(submitted.payload))syncFailed=true;
       }else syncFailed=true;
