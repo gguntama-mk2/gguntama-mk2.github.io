@@ -102,7 +102,12 @@ const CATS=[{id:'pro',label:'PRO',desc:'プロゲーマー'},{id:'highlevel',lab
 const verifOf=p=>['unverified','partial','verified'].includes(p.verification)?p.verification:(p.sourceUnverified===false?'verified':'unverified');const charsOf=list=>[...new Set(list.flatMap(p=>(p.characters||[]).map(c=>c&&c.name?chName(c.name):'').filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'ja'));const hasChar=(p,c)=>!c||(p.characters||[]).some(x=>x&&x.name&&chName(x.name)===c);const textOf=p=>[p.name,...(p.aliases||[]),p.teamFromSource||'',p.sourceNameOriginal||'',p.sourceXHandle||'',country(p.country),...(p.characters||[]).map(c=>c&&c.name?c.name+' '+chName(c.name):'')].join(' ').toLowerCase();const CC_RE=/^[A-Z]{2}$/;function hashOf(playerId){let h='#players';if(state.country&&CC_RE.test(state.country)){h+='/'+state.country;if(state.cat)h+='/'+state.cat;if(playerId)h+='/'+encodeURIComponent(playerId);}return h;}
 function syncHash(push,playerId){if(window.pageNow&&window.pageNow()!=='players')return;const h=hashOf(playerId);if(location.hash===h)return;try{if(push)history.pushState({page:'players'},'',h);else history.replaceState(history.state,'',h);}catch(_){}}
 function readHash(){const m=/^#players(?:\/([A-Z]{2})(?:\/(pro|highlevel|streamer)(?:\/([^\/]+))?)?)?$/.exec(location.hash||'');if(!m)return null;let player=null;try{if(m[3])player=decodeURIComponent(m[3]);}catch(_){}return{country:m[1]||null,cat:m[2]||null,player};}
-function applyHash(){const hs=readHash();if(!hs)return false;if(activeDialog)closeDialog(false,false);if(hs.country&&(DATA.countries[hs.country]||DATA.players.some(p=>p.country===hs.country))){const rg=regionOf(hs.country);state.region=rg?rg.id:null;state.country=hs.country;state.cat=hs.cat;state.query='';state.chr='';renderPlayers();setRosterOpen(Boolean(hs.cat),{focus:false});if(hs.player&&byId.has(hs.player))openPlayer(hs.player,null,{fromHash:true});}else{state.region=null;state.country=null;state.cat=null;state.query='';state.chr='';setRosterOpen(false,{focus:false});renderPlayers();}
+function applyHash(){const hs=readHash();if(!hs)return false;if(activeDialog)closeDialog(false,false);
+const p=hs.player?byId.get(hs.player):null;
+// A shared player ID remains authoritative when the published country/category changes.
+if(p&&p.country&&CC_RE.test(p.country)){hs.country=p.country;hs.cat=catOf(p);}
+if(hs.country&&(DATA.countries[hs.country]||DATA.players.some(p=>p.country===hs.country))){const rg=regionOf(hs.country);state.region=rg?rg.id:null;state.country=hs.country;state.cat=hs.cat;state.query='';state.chr='';renderPlayers();setRosterOpen(Boolean(hs.cat),{focus:false});if(p&&p.country===hs.country&&catOf(p)===hs.cat){openPlayer(p.id,null,{fromHash:true});syncHash(false,p.id);}}
+else{state.region=null;state.country=null;state.cat=null;state.query='';state.chr='';setRosterOpen(false,{focus:false});renderPlayers();}
 return true;}
 function playerCard(p){const r=records(p.id),chars=[...new Set((p.characters||[]).map(c=>chName(c.name)).filter(Boolean))].slice(0,3).join(' / ');const team=p.teamFromSource?` · ${p.teamFromSource}`:'';return`<button type="button" class="ptg-person" data-player="${esc(p.id)}" aria-label="${esc(p.name)} の選手詳細">
       ${avatarHtml(p)}<span class="ptg-person-body"><strong>${esc(p.name)}</strong><small>${esc(country(p.country))}${esc(team)}</small>${chars?`<small>${esc(chars)}</small>`:''}</span>
@@ -271,7 +276,8 @@ function openTournament(id,src){
 function applyLive(L){PT_LIVE=L;window.PTCommunityLive=L;const d=buildData(L);Object.keys(DATA).forEach(k=>{delete DATA[k];});Object.assign(DATA,d);resultIndex=null;byId=new Map(DATA.players.map(x=>[x.id,x]));
 historyView?.refresh();
 if(state.country&&!DATA.players.some(p=>p.country===state.country)&&!DATA.countries[state.country]){state.country=null;state.cat=null;}
-if(activeDialog)closeDialog();renderPlayers();window.PTCommunity.version=DATA.version;window.PTCommunity.source='published';}
+// Keep an explicit share URL while asynchronous published data replaces the seed.
+if(communityPage()==='players'&&readHash()?.player){applyHash();}else{if(activeDialog)closeDialog();renderPlayers();}window.PTCommunity.version=DATA.version;window.PTCommunity.source='published';}
 if(!PT_DRAFT)window.addEventListener('pt-community-published',e=>{try{if(e.detail&&e.detail.data)applyLive(e.detail.data);}catch(err){console.error('[PTCommunity]',err);}});try{applyHash();}catch(e){console.error('[PTCommunity]',e);}
 window.PTCommunity={show(){},hide(){},version:DATA.version,source:PT_DRAFT?'draft':(PT_PUB?'published':'embedded'),apply:applyLive};
 /* Unified read-only archive. The calendar mounts this shell as its results tab. */
