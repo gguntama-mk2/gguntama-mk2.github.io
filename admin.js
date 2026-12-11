@@ -651,7 +651,7 @@
       h("span", { class: "badge " + (st === "current" ? "pub" : "stale"), id: "baseBadge", "data-state": st, text: BASE_BADGE[st] }));
     var mainActions = h("div", { class: "pt-sheet-primary-actions" },
       h("button", { type: "button", class: "btn", id: "btnSave", text: "下書きを保存", disabled: blocked || (!S.dirty && c.exists && !rebasePending),
-        title: "一般のサイトには出ません。「公開する」を押したときだけ反映されます", onclick: function () { saveDraft(); } }),
+        title: "通常の項目編集は保存競合時も手元の変更を優先します。技番号の変更は自動統合しません。一般のサイトには公開するまで反映されません。", onclick: function () { saveDraft(); } }),
       h("button", { type: "button", class: "btn primary", id: "btnPublish", text: "公開する", disabled: blocked || (!c.exists && !S.dirty),
         title: "一般公開の技チェックシートに反映します", onclick: publish }));
     var extraActions = h("div", { class: "pt-sheet-extra-actions" },
@@ -693,7 +693,7 @@
     }
     var d = e.detail && typeof e.detail === "object" ? e.detail : null, code = d && (d.code || d.error);
     if (e.status === 409 && code === "version_conflict") {
-      banner("err", "保存版は他の操作で変更されました（版" + d.current_version + "）。現在の編集は保持しています。", [
+      banner("err", "保存版は他の操作で変更されました（版" + d.current_version + "）。技番号・公開内容または安全な統合条件が一致しないため、現在の編集を保持しています。", [
         { label: "最新の保存版を読み直す", fn: function () { guardThen(function(){ openChar(S.cur.id); }); } }]);
       return;
     }
@@ -721,6 +721,7 @@
       S._sheetPending = null;
       locked.forEach(function(el){el.disabled=false;});
       D.charPicker.disabled=false; renderTool();
+      if(S.cur&&S.cur._mergedEditor){delete S.cur._mergedEditor;S.colCache={};renderEditor();schedulePreview(0);}
     }
   }
   function checkWriteReply(r, version, exact) {
@@ -730,11 +731,57 @@
       e.unknownWrite = true; throw e;
     }
   }
-  async function writeDraft(c) {
+  // Only existing, unchanged move IDs in the same order are eligible for automatic conflict handling.
+  // No renumbering, deletion, addition, source rebase, or changed published identity may be inferred.
+  function sheetSame(a,b){return a===undefined||b===undefined?a===b:canon(a)===canon(b);}
+  function stableSheetIds(c, lists) {
+    if(!lists.length||lists.some(function(a){return !Array.isArray(a);}))return false;
+    var ids=lists[0].map(function(m){return m&&m.k;});
+    if(ids.some(function(k){return !Number.isSafeInteger(k)||k<0||reservedMoveId(c,k);})||new Set(ids).size!==ids.length)return false;
+    return lists.every(function(a){return a.length===ids.length&&a.every(function(m,i){return !!m&&m.k===ids[i];});});
+  }
+  function mergeSheetFields(c,base,local,remote){
+    if(!stableSheetIds(c,[base,local,remote]))return null;
+    return remote.map(function(row,i){
+      var old=base[i], next=local[i], fields=new Map(Object.entries(clone(row)));
+      new Set([...Object.keys(old),...Object.keys(next)]).forEach(function(key){
+        if(key==="k"||sheetSame(old[key],next[key]))return;
+        if(Object.prototype.hasOwnProperty.call(next,key))fields.set(key,clone(next[key]));else fields.delete(key);
+      });
+      return Object.fromEntries(fields);
+    });
+  }
+  function sheetVersionConflict(e){
+    var d=e&&e.detail;return !!e&&!e.unknownWrite&&e.status===409&&d&&(d.code||d.error)==="version_conflict"&&Number.isSafeInteger(d.current_version)&&d.current_version>0;
+  }
+  async function readCompatibleSheet(c,e,local){
+    if(!sheetVersionConflict(e)||!c.exists||c.remap||baseState()!=="current"||!Array.isArray(c.serverMoves))throw e;
+    var r=await api("/api/v1/admin/checksheet/"+encodeURIComponent(c.id),{fresh:true});
+    if(S.cur!==c||!r||r.exists!==true||!Number.isSafeInteger(r.version)||r.version<e.detail.current_version||r.version<=c.version||
+       !r.manifest_ok||r.saved_base_hash!==c.contentBase||r.current_base_hash!==c.contentBase||r.pending_remap!=null)throw e;
+    var live=c.published?c.published.moves:baseOf(c.id).moves;
+    // A changed public version can have moved registered media even if the numeric IDs look the same.
+    if(!!r.published!==!!c.published||(r.published&&(r.published.version!==c.published.version||r.published.base_hash!==c.contentBase||!sheetSame(r.published.moves,live))))throw e;
+    if(!stableSheetIds(c,[live,c.serverMoves,local,r.moves]))throw e;
+    return r;
+  }
+  async function writeDraft(c,forPublish) {
     var moves = clone(c.moves), hash = c.contentBase, remap = remapOut(c), expected = c.version;
+    var path="/api/v1/admin/checksheet/"+encodeURIComponent(c.id), r, merged=false;
     banner("", "保存中…");
-    var r = await api("/api/v1/admin/checksheet/" + encodeURIComponent(c.id), { method: "POST", body: { moves: moves, expected_version: expected, base_hash: hash, remap: remap } });
+    try{r=await api(path,{method:"POST",body:{moves:moves,expected_version:expected,base_hash:hash,remap:remap}});}
+    catch(e){
+      var latest=await readCompatibleSheet(c,e,moves);
+      var combined=mergeSheetFields(c,c.serverMoves,moves,latest.moves);
+      // A publish approval is for the displayed content only. Do not publish another tab's unseen draft.
+      if(!combined||(forPublish&&!sheetSame(combined,moves)))throw e;
+      expected=latest.version; moves=combined;
+      banner("","承認した変更を最新版に統合して保存しています…");
+      r=await api(path,{method:"POST",body:{moves:moves,expected_version:expected,base_hash:hash,remap:null}});
+      merged=true;
+    }
     checkWriteReply(r, expected, false);
+    if(merged){c.moves=clone(moves);c._mergedEditor=true;}
     c.version = r.version; c.exists = true; c.serverMoves = moves; c.savedBase = hash;
     c.remap = remap; c.ref = null; S.dirty = false;
     if (r.base_status === "current") { c.currentHash = hash; c.manifestOk = true; }
@@ -759,12 +806,19 @@
         npend ? ["技番号の振り直し（" + npend + " 件）と、アイコン設定・技動画の対応も反映されます。"] : [],
         ["一般のサイトに出るまで、最大1分ほどかかります。"]), "公開する", false);
       if (!ok) return;
-      if (S.dirty || !c.exists || c.contentBase !== c.savedBase) await writeDraft(c);
-      var expected = c.version;
-      var r = await api("/api/v1/admin/checksheet/" + encodeURIComponent(c.id) + "/publish", { method: "POST", body: { expected_version: expected } });
+      if (S.dirty || !c.exists || c.contentBase !== c.savedBase) await writeDraft(c,true);
+      var expected = c.version, path="/api/v1/admin/checksheet/"+encodeURIComponent(c.id)+"/publish", r;
+      try{r=await api(path,{method:"POST",body:{expected_version:expected}});}
+      catch(e){
+        var latest=await readCompatibleSheet(c,e,c.moves);
+        if(!sheetSame(latest.moves,c.moves)||!sheetSame(c.serverMoves,c.moves))throw e;
+        expected=latest.version;
+        r=await api(path,{method:"POST",body:{expected_version:expected}});
+      }
       checkWriteReply(r, expected, true);
       if (!Number.isSafeInteger(r.published_version) || r.published_version > expected ||
           r.published_version < 1 || (r.changed && r.published_version !== expected)) checkWriteReply(null, expected, true);
+      c.version=expected;
       c.published = { version:r.published_version, moves:clone(c.serverMoves || c.moves), live:true, baseStatus:"current" };
       c.remap = null;
       S.ovMoves = null; S._overlayRead = null; S._overlayToken = (S._overlayToken || 0) + 1;
