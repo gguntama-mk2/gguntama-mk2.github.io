@@ -1338,10 +1338,17 @@ function mountHistoryQuarantine(root, h, btn, readDraft, officialUrl) {
     if (!ST) boot();
     return commit(function (S) { Object.keys(S).forEach(function (k) { delete S[k]; }); Object.assign(S, clone(next)); if (!S.schema) S.schema = 1; }, okMsg);
   }
+  // Called only by the confirmed publish flow while holding the existing draft lock.
+  function adoptPublishedMerge(next) {
+    if(!draftBusy||!sameStorage()||validate(next).length)return false;
+    var before=savedRaw||JSON.stringify(Object.assign({savedAt:nowIso()},ST)), candidate=clone(next);
+    if(persist(candidate))return false;
+    ST=candidate;histAdd(before,"公開競合の統合前");markSaved("publish");drawBackupNote();redraw();return true;
+  }
   function redraw() { if (ui.p && ui.p.root && ui.p.root.isConnected) drawPlayers(); if (ui.t && ui.t.root && ui.t.root.isConnected) drawT(); }
   window.PTAdminCommunity = Object.freeze({
     mountPlayers: mountPlayers, mountTournaments: mountTournaments, onCharacters: function () {},
-    getState: getState, sameStorage: sameStorage, withDraftLock: withDraftLock, replaceState: replaceState, redraw: redraw, markSaved: function () { markSaved("publish"); drawBackupNote(); }, validate: function (S) { return validate(S); }, ui: { h: h, btn: btn, sel: sel },
+    getState: getState, sameStorage: sameStorage, withDraftLock: withDraftLock, replaceState: replaceState, adoptPublishedMerge: adoptPublishedMerge, redraw: redraw, markSaved: function () { markSaved("publish"); drawBackupNote(); }, validate: function (S) { return validate(S); }, ui: { h: h, btn: btn, sel: sel },
     labels: { cat: PCLABEL, verif: VLABEL },
     _test: { validate: validate, socRows: socRows, socPack: socPack, SOC: SOC, get state() { return clone(ST); }, KEY: KEY, BKEY: BKEY, THUMB_RE: THUMB_RE }
   });
