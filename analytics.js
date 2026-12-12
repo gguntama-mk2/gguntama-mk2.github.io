@@ -408,6 +408,8 @@
     ['2026-12-06',{bytes:661525,sha256:'95ffa95310450e9aac3edd783a0df24d4ab2c6e27443f21bcbf0034dea2a69be'}],
     ['2026-12-07',{bytes:618621,sha256:'3c6d1b1a910f1e88f52b032f2c1f762e8993dce2b25f4cf1edb9a59588829ca9'}],
     ['2026-12-08',{bytes:615635,sha256:'02e2722427f241cb98794c1ac12acb72331433da5a05d12e3c30dd9fcebbc0b2'}],
+    ['2026-12-09',{bytes:615859,sha256:'146676fde208a86465d7d845331505c9fb884b76d68e187fc157e5cdfa936405'}],
+    ['2026-12-11',{bytes:618984,sha256:'01eae8d6c906db0adf686c2ce4b03c10c04c41c32d342f37ea19202e574b01bc'}],
   ]);
   const rankDayArchive=new Map(),rankDayRequests=new Map(),rankDayFailures=new Set();
   function sameRankDay(view,source){
