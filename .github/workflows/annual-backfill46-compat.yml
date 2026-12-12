@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python3 -B <<'PY'
           import hashlib, importlib.util, json, pathlib, zipfile, subprocess
           p=pathlib.Path('scripts/backfill46_merge.py')
           spec=importlib.util.spec_from_file_location('compat',p)
