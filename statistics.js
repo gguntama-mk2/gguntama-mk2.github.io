@@ -174,13 +174,16 @@ function populateFilters(){
  }
  $('scope-toolbar').hidden=![...document.querySelectorAll('.filters select')].some(sel=>!sel.disabled);
 }
-function selectDataset(){if(!dataset)return;
- const region=$('filter-region').value,rank=$('filter-rank').value,patch=$('filter-patch').value;
- const match=datasets.find(s=>s.scope.region===region&&s.scope.rank_scope===rank&&s.scope.patch===patch);
- if(match)dataset=match;else{
-  dataset=datasets.find(s=>s.scope.region===region)||datasets[0];
-  $('filter-region').value=dataset.scope.region;$('filter-rank').value=dataset.scope.rank_scope;$('filter-patch').value=dataset.scope.patch;
- }
+function selectDataset(event){if(!dataset)return;
+ const fields={'filter-region':'region','filter-rank':'rank_scope','filter-patch':'patch'};
+ const selected=Object.fromEntries(Object.entries(fields).map(([id,key])=>[key,$(id).value]));
+ const key=fields[event?.target?.id];
+ // Honor the changed control first; preserve as many of the other choices as possible.
+ const score=s=>Object.keys(selected).filter(k=>s.scope[k]===selected[k]).length;
+ const compatible=key?datasets.filter(s=>s.scope[key]===selected[key]):datasets;
+ const match=compatible.reduce((best,s)=>!best||score(s)>score(best)?s:best,null);
+ if(match)dataset=match;
+ for(const [id,k] of Object.entries(fields))$(id).value=dataset.scope[k];
  render();}
 function setData(doc){
  const parsed=validate(doc);
@@ -244,7 +247,8 @@ function render(){
  if(expired)updateExpiryNotice(); // a suspended tab can resume after expiry before its timeout callback runs
  const status=expired?'EXPIRED':m?.status||'NOT_PROVIDED';
  text('metric-state',status==='AVAILABLE_LOCAL'?'集計済み':status==='EXPIRED'?'更新待ち':status==='INSUFFICIENT_SAMPLE'?'母数不足':'未提供');
- text('tile-matches',status==='AVAILABLE_LOCAL'&&Number.isInteger(window.__privateMeta?.matchCount)?formatNum(window.__privateMeta.matchCount):'—');
+ const selectedSides=dataset?.metrics?.usage?.sample_count;
+ text('tile-matches',status==='AVAILABLE_LOCAL'&&Number.isSafeInteger(selectedSides)&&selectedSides>=2&&selectedSides%2===0?formatNum(selectedSides/2):'—');
  results=status==='AVAILABLE_LOCAL'?m.rows.filter(x=>{
  const key=Array.isArray(x.id)?x.id.join(' / '):x.id;return key.toLocaleLowerCase().includes($('search').value.trim().toLocaleLowerCase());
  }).sort((a,b)=>((b.share??b.win_rate)-(a.share??a.win_rate))):[];
