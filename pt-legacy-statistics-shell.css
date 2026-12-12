@@ -25,3 +25,9 @@ html[data-pt-legacy-table][data-theme] .shell .bar{background:var(--ts-line)}
 html[data-pt-legacy-table][data-theme] .shell .bar>span{background:linear-gradient(90deg,var(--ts-sub),var(--ts-accent))}
 }
 html[data-pt-legacy-table][data-pt-variant=m] .shell{min-width:0}
+
+/* World statistics: retain metric tabs on wide M screens and remove obsolete bottom-bar clearance. */
+html[data-pt-legacy-table][data-pt-variant=m] .shell .mobile-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+html[data-pt-legacy-table][data-pt-variant=m] .shell .mobile-tabs button{min-width:0;min-height:53px;padding:5px 2px;overflow-wrap:anywhere}
+html[data-pt-legacy-table][data-pt-variant=m] .shell .main-content{padding-bottom:calc(42px + env(safe-area-inset-bottom,0px))}
+html[data-pt-legacy-table] .shell .summary-tile>strong{white-space:normal;overflow-wrap:anywhere}
