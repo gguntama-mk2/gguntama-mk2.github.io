@@ -345,7 +345,7 @@
   }
 
   // RankPeriod01: only fully covered periods and independently verified daily details.
-  const periodRankSources=new WeakMap();
+  const periodRankSources=new WeakMap(),historicalRankSource=new WeakMap();
   function rankPeriodMatches(scope,sources){
   const days=scope.periodDays;
   if(!Array.isArray(days)||!days.length||new Set(days).size!==days.length||sources.length!==days.length)return false;
@@ -381,14 +381,40 @@
   const status=known&&denominator<minimum?'INSUFFICIENT_SAMPLE':'NOT_PROVIDED';
   return {denominator,extension:{status:matchupReady?'AVAILABLE':'MATCHUP_LIMIT_REACHED'},metrics:{rank:distribution,usage:metric(usage,denominator,status),win:metric(win,denominator,status),matchup:metric(matchup,denominator,matchupReady?status:'NOT_PROVIDED')}};
 }
-  async function preparePeriodRankSources(doc){
+  // Incremental mobile merge: keep one day's result at a time, not a year's matchup arrays.
+  function rankPeriodMergeStreaming(scope,views,ranks,minimum){
+    const metric=(rows,sample_count,status='NOT_PROVIDED')=>({rows,sample_count,status:rows.length?'AVAILABLE_AGGREGATE':status});
+    const distribution=metric(scope.metrics.rank.rows.filter(row=>ranks.includes(row.id)),scope.metrics.rank.sample_count);
+    const empty=()=>({denominator:null,extension:null,metrics:{rank:distribution,usage:metric([],0),win:metric([],0),matchup:metric([],0)}});
+    const keys=['usage','win','matchup'],maps=Object.fromEntries(keys.map(k=>[k,new Map()]));
+    let count=0,denominator=0,known=true,matchupReady=true;
+    for(const view of views){
+      if(!view?.extension)return empty();
+      count++;
+      if(!Number.isSafeInteger(view.denominator)||view.denominator<0)known=false;else denominator+=view.denominator;
+      if(view.extension.status!=='AVAILABLE'){matchupReady=false;maps.matchup.clear();}
+      for(const key of keys){
+        if(key==='matchup'&&!matchupReady)continue;
+        for(const r of view.metrics[key].rows){const k=JSON.stringify(r.id),v=maps[key].get(k)||{id:r.id,n:0,wins:0,losses:0,days:0,partial:false};v.n+=key==='usage'?r.count:r.denominator;v.wins+=r.wins||0;v.losses+=r.losses||0;v.days++;v.partial=v.partial||!!r.partial;maps[key].set(k,v);}
+      }
+    }
+    if(!count)return empty();
+    if(!known)denominator=null;
+    const collect=key=>[...maps[key].values()].filter(v=>v.n>=minimum).map(v=>key==='usage'?{id:v.id,count:v.n,share:v.n/denominator,partial:v.partial||v.days!==count}:{id:v.id,denominator:v.n,wins:v.wins,losses:v.losses,win_rate:v.wins/v.n,partial:v.partial||v.days!==count});
+    const usage=known&&denominator>=minimum?collect('usage'):[],win=collect('win'),matchup=matchupReady?collect('matchup'):[];
+    const status=known&&denominator<minimum?'INSUFFICIENT_SAMPLE':'NOT_PROVIDED';
+    return {denominator,extension:{status:matchupReady?'AVAILABLE':'MATCHUP_LIMIT_REACHED'},metrics:{rank:distribution,usage:metric(usage,denominator,status),win:metric(win,denominator,status),matchup:metric(matchup,denominator,matchupReady?status:'NOT_PROVIDED')}};
+  }
+  async function preparePeriodRankSources(doc,live=()=>true){
     if(!doc.periodMeta||doc.periodMeta.kind==='day'||doc.periodMeta.missing.length)return;
     const dates=[...new Set(doc.scopes.flatMap(s=>s.periodDays))];
     const latest=dailyEndDay(pstate.latest);
     if(!dates.length||dates.some(d=>!archivedRankDays.has(d)&&d!==latest))return;
     const daily=new Map();
     for(let i=0;i<dates.length;i+=4){
+      if(!live())return;
       const batch=await Promise.all(dates.slice(i,i+4).map(async day=>[day,day===latest?pstate.latest:await readArchivedRankDay(day)]));
+      if(!live())return;
       for(const [day,doc] of batch)daily.set(day,doc);
     }
     for(const scope of doc.scopes){
@@ -403,12 +429,12 @@
     const cache=rankViews.get(scope);
     if(!cache.has(selectedRank)){
       const periodSources=periodRankSources.get(scope);
-      if(periodSources){const ranks=rankGroups.get(selectedRank),views=periodSources.map(({source,doc:daily})=>rankAggregate(source,source,acExtension(source,daily),ranks,daily.minimum_count));return rankCacheSet(cache,selectedRank,rankPeriodMerge(scope,views,ranks,doc.minimum_count),3);}
+      if(periodSources){const ranks=rankGroups.get(selectedRank),make=({source,doc:daily})=>rankAggregate(source,source,acExtension(source,daily),ranks,daily.minimum_count);const merged=mobile?rankPeriodMergeStreaming(scope,(function*(){for(const item of periodSources)yield make(item);})(),ranks,doc.minimum_count):rankPeriodMerge(scope,periodSources.map(make),ranks,doc.minimum_count);return rankCacheSet(cache,selectedRank,merged,3);}
       let source=scope,sourceDoc=doc,unavailable='NOT_PROVIDED';
       if(!scope.character_detail&&doc.periodMeta?.kind==='day'){
         const date=doc.periodMeta.anchor;
         const archived=rankDayArchive.get(date);
-        const snapshot=dailyEndDay(pstate.latest)===date?pstate.latest:archived;
+        const snapshot=dailyEndDay(pstate.latest)===date?pstate.latest:(mobile?historicalRankSource.get(doc)||archived:archived);
         const sameDay=snapshot?.scopes.find(item=>sameRankDay(scope,item));
         if(sameDay){source=sameDay;sourceDoc=snapshot;}
         else if(snapshot||rankDayFailures.has(date))unavailable='UNVERIFIED';
@@ -1251,13 +1277,14 @@
       pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       const doc=period7ToDoc(result);
       if(kind==='day'&&result.range.effectiveEnd!==dailyEndDay(pstate.latest)){
-        await readArchivedRankDay(result.range.effectiveEnd);
+        const archived=await readArchivedRankDay(result.range.effectiveEnd);
         pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
+        if(mobile&&archived)historicalRankSource.set(doc,archived);
       }
-      if(kind!=='day'){await preparePeriodRankSources(doc);pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));}
+      if(kind!=='day'){await preparePeriodRankSources(doc,()=>!mobile||seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));}
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
       if(kind==='day')$('period-date').value=result.range.effectiveEnd;
-      const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
+      const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||historicalRankSource.has(doc)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
       periodStatus('収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
       $('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
       refreshFreshness();return true;
