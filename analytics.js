@@ -276,6 +276,9 @@
   ]);
   let selectedRank='';
   const rankViews=new WeakMap();
+  // Mobile-only LRU: the active historical day is pinned; desktop caching is unchanged.
+  function rankCacheGet(cache,key){const value=cache.get(key);if(mobile&&cache.has(key)){cache.delete(key);cache.set(key,value);}return value;}
+  function rankCacheSet(cache,key,value,limit,pin=null){if(mobile&&cache.has(key))cache.delete(key);cache.set(key,value);if(mobile)for(const k of cache.keys()){if(cache.size<=limit)break;if(k!==key&&k!==pin)cache.delete(k);}return value;}
   const rankLabel=()=>selectedRank||'全段位';
   const rankMetric=(rows,sample_count,status='NOT_PROVIDED')=>({
     rows,sample_count,status:rows.length?'AVAILABLE_AGGREGATE':status,
@@ -285,7 +288,7 @@
     return status==='INSUFFICIENT_SAMPLE'?'母数不足':status==='NOT_PROVIDED'?'未提供':status==='UNVERIFIED'?'取得・検証不可':'未掲載（母数不足・未収録）';
   };
 
-  function rankAggregate(scope,source,extension,ranks,minimum,unavailable='NOT_PROVIDED'){
+  function rankAggregate(scope,source,extension,ranks,minimum,unavailable='NOT_PROVIDED',includeMatchup=true){
     const selected=new Set(ranks),raw=scope.metrics;
     // Player counts are last-observed ranks, separate from the rank at each match.
     const distribution=rankMetric(raw.rank.rows.filter(row=>selected.has(row.id)),raw.rank.sample_count);
@@ -314,7 +317,7 @@
         if(denominator!==null&&denominator>=minimum)usage.push({id,count,share:count/denominator,partial});
         win.push({id,denominator:count,wins,losses,win_rate:wins/count,partial});
       }
-      if(extension.status!=='AVAILABLE')continue;
+      if(!includeMatchup||extension.status!=='AVAILABLE')continue;
       const opponents=new Map(),residualRanks=new Set();
       for(const [rank,w,l] of rows){
         const matches=byRankPair.get(JSON.stringify([id,rank]))||[];
@@ -399,7 +402,7 @@
     const cache=rankViews.get(scope);
     if(!cache.has(selectedRank)){
       const periodSources=periodRankSources.get(scope);
-      if(periodSources){const ranks=rankGroups.get(selectedRank),views=periodSources.map(({source,doc:daily})=>rankAggregate(source,source,acExtension(source,daily),ranks,daily.minimum_count));cache.set(selectedRank,rankPeriodMerge(scope,views,ranks,doc.minimum_count));return cache.get(selectedRank);}
+      if(periodSources){const ranks=rankGroups.get(selectedRank),views=periodSources.map(({source,doc:daily})=>rankAggregate(source,source,acExtension(source,daily),ranks,daily.minimum_count));return rankCacheSet(cache,selectedRank,rankPeriodMerge(scope,views,ranks,doc.minimum_count),3);}
       let source=scope,sourceDoc=doc,unavailable='NOT_PROVIDED';
       if(!scope.character_detail&&doc.periodMeta?.kind==='day'){
         const date=doc.periodMeta.anchor;
@@ -409,9 +412,9 @@
         if(sameDay){source=sameDay;sourceDoc=snapshot;}
         else if(snapshot||rankDayFailures.has(date))unavailable='UNVERIFIED';
       }
-      cache.set(selectedRank,rankAggregate(scope,source,acExtension(source,sourceDoc),rankGroups.get(selectedRank),doc.minimum_count,unavailable));
+      rankCacheSet(cache,selectedRank,rankAggregate(scope,source,acExtension(source,sourceDoc),rankGroups.get(selectedRank),doc.minimum_count,unavailable),3);
     }
-    return cache.get(selectedRank);
+    return rankCacheGet(cache,selectedRank);
   }
 
   const publicationMark=row=>row?.partial?'（掲載分）':'';
@@ -507,13 +510,13 @@
   async function readArchivedRankDay(date){
     const expected=archivedRankDays.get(date);
     if(!expected)return null;
-    if(rankDayArchive.has(date))return rankDayArchive.get(date);
+    if(rankDayArchive.has(date))return rankCacheGet(rankDayArchive,date);
     if(rankDayRequests.has(date))return rankDayRequests.get(date);
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
     const request=periodRead(date+'.json',PERIOD_CAP,controller.signal,expected,false,'./wavu/rank-history/')
       .then(validate).then(doc=>{
         if(dailyEndDay(doc)!==date)throw Error('RANK_ARCHIVE_DAY');
-        rankDayArchive.set(date,doc);rankDayFailures.delete(date);return doc;
+        rankCacheSet(rankDayArchive,date,doc,12,active.doc?.periodMeta?.kind==='day'?active.doc.periodMeta.anchor:null);rankDayFailures.delete(date);return doc;
       }).catch(()=>{
         rankDayFailures.add(date);return null;
       }).finally(()=>{clearTimeout(timeout);rankDayRequests.delete(date);});
@@ -645,7 +648,7 @@
   let scatterScale='zoom',scatterW=760;
   function scatterRows(){const f=$('scatter-filter').value;return ordered(joined().filter(r=>r.u&&r.w&&(f==='all'||(f==='high'&&r.w.win_rate>.5)||(f==='low'&&r.w.win_rate<.5)||(f==='equal'&&r.w.win_rate===.5))),'usage');}
   function scatterElement(tag,attrs={},value){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=String(value);return n;}
-  function selectScatter(){const sel=$('scatter-select'),detail=$('scatter-detail'),svg=$('scatter-svg');detail.replaceChildren();const r=scatterRows().find(x=>x.id===sel.value);for(const point of svg.querySelectorAll('.scatter-point'))point.classList.toggle('selected',point.dataset.character===sel.value);svg.querySelector('.scatter-selected-label')?.remove();if(!r)return;detail.append(identity(r.id),metricText(r,'usage'),metricText(r,'win'));const selected=svg.querySelector('.scatter-point.selected');if(selected){selected.parentNode.append(selected);const x=Number(selected.getAttribute('cx')),y=Number(selected.getAttribute('cy')),far=x>scatterW-110;svg.append(scatterElement('text',{x:far?x-8:x+8,y:y<28?y+15:y-8,'text-anchor':far?'end':'start',class:'scatter-selected-label'},charName(r.id)));}}
+  function selectScatter(){const sel=$('scatter-select'),detail=$('scatter-detail'),svg=$('scatter-svg');detail.replaceChildren();const r=scatterRows().find(x=>x.id===sel.value);for(const point of svg.querySelectorAll('.scatter-point'))point.classList.toggle('selected',point.dataset.character===sel.value);svg.querySelector('.scatter-selected-label')?.remove();if(!r)return;detail.append(identity(r.id),metricText(r,'usage'),metricText(r,'win'));const selected=svg.querySelector('.scatter-point.selected');if(selected){selected.parentNode.append(selected);const x=Number(selected.getAttribute('cx')),y=Number(selected.getAttribute('cy')),far=x>scatterW-110;if(!mobile)svg.append(scatterElement('text',{x:far?x-8:x+8,y:y<28?y+15:y-8,'text-anchor':far?'end':'start',class:'scatter-selected-label'},charName(r.id)));}}
   function syncScatter(){const sel=$('scatter-select');sel.value=scatterRows().some(r=>r.id===chosen)?chosen:'';selectScatter();}
   function clearScatter(message){$('scatter-svg').replaceChildren();$('scatter-detail').replaceChildren();const sel=$('scatter-select');sel.replaceChildren(elt('option','','—'));sel.disabled=true;sel.hidden=true;setText('scatter-caption',message);setText('scatter-count','—');}
   let scatterNear=typeof IntersectionObserver!=='function',scatterPending=false;
@@ -665,11 +668,11 @@
     const cy=(top+bottom)/2;svg.append(scatterElement('line',{x1:left,y1:top,x2:left,y2:bottom,class:'scatter-axis'}),scatterElement('line',{x1:left,y1:bottom,x2:right,y2:bottom,class:'scatter-axis'}),scatterElement('text',{x:(left+right)/2,y:H-8,'text-anchor':'middle'},'使用率'),scatterElement('text',{x:12,y:cy,transform:`rotate(-90 12 ${cy})`,'text-anchor':'middle'},'勝率'));
     sel.replaceChildren();const none=elt('option','','（選択なし）');none.value='';sel.append(none);
     for(const r of rows){const option=elt('option','',charName(r.id));option.value=r.id;sel.append(option);const v=Number((r.w.win_rate*100).toFixed(2));const point=scatterElement('circle',{cx:X(100*r.u.share),cy:Y(100*r.w.win_rate),r:4,class:'scatter-point '+(v<50?'low':v===50?'equal':''),'data-character':r.id,tabindex:0,role:'button','aria-label':charName(r.id)+' 使用率 '+usageLabel(r.u)+' 勝率 '+pct(r.w.win_rate)+publicationMark(r.w)});point.append(scatterElement('title',{},charName(r.id)+' 使用率 '+usageLabel(r.u)+' ('+fmt(r.u.count)+'回) / 勝率 '+pct(r.w.win_rate)+publicationMark(r.w)+' (母数 '+fmt(r.w.denominator)+'回)'));const choose=()=>{if(enforceExpiry())setChosen(r.id);};point.addEventListener('click',choose);point.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});svg.append(point);}
-    sel.disabled=rows.length<2;sel.hidden=sel.disabled;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+(selectedRank?rankLabel():p.rank_scope)+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加回数 / 勝率軸 '+lo+'–'+hi+'%'+(selectedRank?' / 一部は掲載分（使用率は下限）':''));syncScatter();
+    sel.disabled=!mobile&&rows.length<2;sel.hidden=sel.disabled;setText('scatter-count',fmt(rows.length)+'キャラ');setText('scatter-caption',p.region+' / '+p.patch+' / '+(selectedRank?rankLabel():p.rank_scope)+' / '+jpTime(p.period_start)+' ～ '+jpTime(p.period_end)+' / 使用率母数 '+fmt(m.sample_count)+'参加回数 / 勝率軸 '+lo+'–'+hi+'%'+(selectedRank?' / 一部は掲載分（使用率は下限）':''));syncScatter();
   }
   // ---- data-driven conditions: 0 options = 未提供, 1 = info only, 2+ = pulldown of existing values only.
   const condDefs=[['patch','バージョン','filter-patch'],['region','地域','filter-region'],['rank_scope','保存スコープ','filter-rank']];
-  function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));active.scope=exact||cand[0]||active.scope;buildConditions();render();if(tstate.data)trendRender();}
+  function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));if(mobile&&active.scope!==(exact||cand[0]||active.scope))trendReset();active.scope=exact||cand[0]||active.scope;buildConditions();render();if(tstate.data)trendRender();}
   function buildConditions(){const box=$('conditions');box.replaceChildren();
     if(!active.scope)setText('global-rank-status','');
     for(const [k,label,id] of condDefs){const vs=active.doc?[...new Set(active.doc.scopes.map(x=>x.scope[k]))]:[];
@@ -1383,8 +1386,8 @@
       if(!source)return {day,view:null,missing:rankDayFailures.has(day)?'取得・検証不可':'未提供'};
       if(!rankTrendCache.has(source))rankTrendCache.set(source,new Map());
       const cache=rankTrendCache.get(source);
-      if(!cache.has(rank))cache.set(rank,rankAggregate(source,source,acExtension(source,doc),rankGroups.get(rank),doc.minimum_count));
-      return {day,view:cache.get(rank)};
+      if(!cache.has(rank))rankCacheSet(cache,rank,rankAggregate(source,source,acExtension(source,doc),rankGroups.get(rank),doc.minimum_count,'NOT_PROVIDED',!mobile),2);
+      return {day,view:rankCacheGet(cache,rank)};
     })));
     return period?entries:[...entries,{day:date,view:current}];
   }

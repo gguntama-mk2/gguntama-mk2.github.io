@@ -16,3 +16,19 @@ html[data-pt-variant=m] .rn-card[aria-label="期間推移・前期間比較"] .r
 html[data-pt-variant=m] .rn-card[aria-label="期間推移・前期間比較"] .rn-conds :is(#period-trend-char,#period-trend-load){box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px}
 html[data-pt-variant=m] #period-trend-body,html[data-pt-variant=m] #period-trend-status{min-width:0;overflow-wrap:anywhere}
 @media(min-width:600px){html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-pt-variant=m] .rn-card[aria-label="期間推移・前期間比較"] .rn-conds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* MobileRank02: scoped to GLOBAL matchup/scatter and rank-trend panels. */
+html[data-pt-variant=m] #card-matchup #matchup-list .matchup-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:4px 8px;align-items:center;min-height:52px}
+html[data-pt-variant=m] #card-matchup #matchup-list .matchup-row .character-identity{grid-column:1;grid-row:1;min-width:0;flex-wrap:wrap}
+html[data-pt-variant=m] #card-matchup #matchup-list .matchup-row .character-label{white-space:normal;overflow-wrap:anywhere}
+html[data-pt-variant=m] #card-matchup #matchup-list .matchup-row .matchup-count{grid-column:1/-1;grid-row:2;white-space:normal;overflow-wrap:anywhere;margin:0;font-size:12px;line-height:1.4}
+html[data-pt-variant=m] #card-matchup #matchup-list .matchup-row>:last-child{grid-column:2;grid-row:1;justify-self:end;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:right}
+html[data-pt-variant=m] #card-scatter .scatter-select-label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-pt-variant=m] #card-scatter :is(#scatter-select,#scatter-filter){min-height:44px;font-size:16px;min-width:0;max-width:100%;box-sizing:border-box}
+html[data-pt-variant=m] #card-scatter #scatter-select{width:100%}
+html[data-pt-variant=m] #card-scatter #scatter-svg .scatter-point{cursor:pointer}
+html[data-pt-variant=m] #card-scatter #scatter-svg .scatter-point:focus-visible{stroke:var(--accent,#f4c858);stroke-width:3}
+html[data-pt-variant=m] #card-scatter #scatter-detail{min-width:0;overflow-wrap:anywhere;flex-wrap:wrap}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid .ac-chart-label{fill:var(--text,#eef0f2)}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid .ac-chart-line{stroke:var(--accent,#f4c858)}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid .ac-chart-point{fill:var(--accent,#f4c858)}
+html[data-pt-variant=m] .rn-card[aria-label="期間推移・前期間比較"] #period-trend-load{background:var(--panel,#191c20);color:var(--text,#eef0f2);border:1px solid var(--accent,#f4c858);border-radius:8px}
