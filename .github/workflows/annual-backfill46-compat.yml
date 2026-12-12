@@ -1,0 +1,55 @@
+name: Annual Backfill46 real seed compatibility
+on:
+  pull_request:
+    paths:
+      - 'scripts/backfill46_merge.py'
+      - '.github/workflows/annual-backfill46-compat.yml'
+permissions:
+  contents: read
+jobs:
+  real-seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify real archive and run compatibility merge locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, importlib.util, json, pathlib, zipfile, subprocess
+          p=pathlib.Path('scripts/backfill46_merge.py')
+          spec=importlib.util.spec_from_file_location('compat',p)
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          seed=m.SEED.read_bytes()
+          assert hashlib.sha256(seed).hexdigest()=='48d780af9511cb8de4c623d397affe11345edcde8acac77b5277a82f3ae33934'
+          docs={}
+          with zipfile.ZipFile(m.SEED) as z:
+              assert z.testzip() is None
+              for n in z.namelist():
+                  if n.startswith('source-days/') and n.endswith('.json'):
+                      d=pathlib.PurePosixPath(n).stem
+                      assert d not in docs
+                      docs[d]=json.loads(z.read(n));m.validate_day(docs[d],d)
+          assert len(docs)==32 and sum(x['match_count'] for x in docs.values())==17994055
+          m.verify_generation04(docs,'2026-12-07','bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d')
+          print('REAL_SEED_BASE_4_OF_4_MATCH')
+          old=m.load(m.H/'index.json')
+          live=(m.LIVE/'index.json').read_bytes()
+          for path in sorted((m.H/'days').glob('*.json')):
+              assert path.stem not in docs
+              docs[path.stem]=m.load(path);m.validate_day(docs[path.stem],path.stem)
+          for anchor,gen in old['entries'].items():
+              m.verify_generation04(docs,anchor,gen)
+          print('REAL_CURRENT_GENERATIONS_MATCH='+str(len(old['entries'])*4))
+          m.main()
+          new=m.load(m.H/'index.json')
+          assert all(new['entries'].get(k)==v for k,v in old['entries'].items())
+          assert (m.LIVE/'index.json').read_bytes()==live and m.SEED.read_bytes()==seed
+          changed=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True).splitlines()
+          for row in changed:
+              assert row.startswith('?? wavu/history32/') or row==' M wavu/history32/index.json',row
+          print('REAL_SEED_COMPAT_PASS; LIVE_AND_SEED_UNCHANGED; NO_PUSH')
+          PY
