@@ -42,6 +42,15 @@ def aggregate(daydocs,anchor,kind,n):
    metrics[k]={'sample_count':q['sample_count'],'rows':[q['rows'][key] for key in sorted(q['rows'])]}
   scopes.append({'days':g['days'],'metrics':metrics,'patch':p})
  return {'available_days':len(present),'coverage_complete':len(present)==n,'day_boundary_jst':'22:20','first_day_jst':first.isoformat(),'last_day_jst':anchor,'match_count':sum(daydocs[d]['match_count'] for d in present),'missing_days':[d for d in cal if d not in daydocs],'note':NOTE,'period':kind,'requested_days':n,'schema':'project-t-period-compact/1','scopes':scopes}
+def verify_generation04(docs,anchor,gen):
+ check(isinstance(gen,str) and len(gen)==64 and all(x in '0123456789abcdef' for x in gen),'BASE_GENERATION_ID')
+ folder=H/'generations'/gen;mp=folder/'manifest.json';raw=mp.read_bytes()
+ check(sha(raw)==gen,'BASE_MANIFEST_HASH');m=json.loads(raw)
+ check(m.get('schema')=='project-t-period-generation/1' and m.get('as_of')==anchor and set(m.get('files',{}))=={k+'.json' for k in KINDS},'BASE_MANIFEST_SCOPE')
+ for k,n in KINDS.items():
+  name=k+'.json';b=(folder/name).read_bytes()
+  check(m['files'][name]=={'bytes':len(b),'sha256':sha(b)},'BASE_FILE_HASH')
+  check(enc(aggregate(docs,anchor,k,n))==b,'BASE_REBUILD_MISMATCH')
 def main():
  check(SEED.is_file(),'SEED_ARCHIVE_NOT_INSTALLED')
  docs={}
@@ -51,11 +60,12 @@ def main():
   for name in names:
    day=pathlib.PurePosixPath(name).stem;doc=json.loads(z.read(name));validate_day(doc,day);check(day not in docs,'DUPLICATE_SEED');docs[day]=doc
  check(sum(x['match_count'] for x in docs.values())==17994055 and max(docs)=='2026-12-07','SEED_BASELINE_MISMATCH')
- # Previously merged future days survive normal index retention.
+ verify_generation04(docs,'2026-12-07','bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d')
+ # Previously merged future days and verified historical additions survive normal index retention.
  for path in sorted((H/'days').glob('*.json')) if (H/'days').exists() else []:
   day=path.stem;doc=load(path);validate_day(doc,day);check(day not in docs,'DUPLICATE_ARCHIVE_DAY');docs[day]=doc
  live=load(LIVE/'index.json');idx=load(H/'index.json');check(live['schema']==idx['schema']=='project-t-period-index/1','INDEX_SCHEMA')
- check(idx['entries'].get('2026-12-07')=='bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d','BASE_GENERATION_CHANGED')
+ verify_generation04(docs,'2026-12-07',idx['entries'].get('2026-12-07'))
  # Preserve existing history and load normal published daily documents, not the Wavu API.
  newdays=[]
  for day,gen in sorted(live['entries'].items()):
