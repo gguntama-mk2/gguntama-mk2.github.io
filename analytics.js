@@ -340,12 +340,66 @@
         extension.status==='AVAILABLE'?status:'NOT_PROVIDED')}};
   }
 
+  // RankPeriod01: only fully covered periods and independently verified daily details.
+  const periodRankSources=new WeakMap();
+  function rankPeriodMatches(scope,sources){
+  const days=scope.periodDays;
+  if(!Array.isArray(days)||!days.length||new Set(days).size!==days.length||sources.length!==days.length)return false;
+  const seen=new Set();
+  for(const {day,source} of sources){
+    if(!days.includes(day)||seen.has(day)||!source||!['patch','region','rank_scope'].every(k=>source.scope[k]===scope.scope[k])||source.scope.period_end!==day+'T13:20:00Z')return false;
+    seen.add(day);
+  }
+  for(const key of ['rank','usage','win','matchup']){
+    const target=scope.metrics[key],dist=key==='rank'||key==='usage',counts=new Map();let sample=0;
+    if(!target)return false;
+    for(const {source} of sources){
+      const metric=source.metrics[key];if(!metric||!Number.isSafeInteger(metric.sample_count))return false;sample+=metric.sample_count;
+      for(const row of metric.rows){const id=JSON.stringify(row.id),n=dist?row.count:row.denominator,w=dist?0:Math.round(n*row.win_rate);if(!Number.isSafeInteger(n)||n<0||(!dist&&(!Number.isFinite(row.win_rate)||Math.abs(w/n-row.win_rate)>1e-8)))return false;const a=counts.get(id)||[0,0];a[0]+=n;a[1]+=w;counts.set(id,a);}
+    }
+    if(sample!==target.sample_count||counts.size!==target.rows.length)return false;
+    const targetSeen=new Set();
+    for(const row of target.rows){const id=JSON.stringify(row.id),n=dist?row.count:row.denominator,v=counts.get(id);if(targetSeen.has(id)||!v||v[0]!==n||(!dist&&Math.abs(v[1]/n-row.win_rate)>1e-8))return false;targetSeen.add(id);}
+  }
+  return true;
+}
+  function rankPeriodMerge(scope,views,ranks,minimum){
+  const metric=(rows,sample_count,status='NOT_PROVIDED')=>({rows,sample_count,status:rows.length?'AVAILABLE_AGGREGATE':status});
+  const distribution=metric(scope.metrics.rank.rows.filter(row=>ranks.includes(row.id)),scope.metrics.rank.sample_count);
+  if(!views.length||views.some(v=>!v?.extension))return {denominator:null,extension:null,metrics:{rank:distribution,usage:metric([],0),win:metric([],0),matchup:metric([],0)}};
+  const known=views.every(v=>Number.isSafeInteger(v.denominator)&&v.denominator>=0),denominator=known?views.reduce((sum,v)=>sum+v.denominator,0):null;
+  function collect(key){
+    const rows=new Map();for(const view of views)for(const r of view.metrics[key].rows){const k=JSON.stringify(r.id),v=rows.get(k)||{id:r.id,n:0,wins:0,losses:0,days:0,partial:false};v.n+=key==='usage'?r.count:r.denominator;v.wins+=r.wins||0;v.losses+=r.losses||0;v.days++;v.partial=v.partial||!!r.partial;rows.set(k,v);}
+    return [...rows.values()].filter(v=>v.n>=minimum).map(v=>key==='usage'?{id:v.id,count:v.n,share:v.n/denominator,partial:v.partial||v.days!==views.length}:{id:v.id,denominator:v.n,wins:v.wins,losses:v.losses,win_rate:v.wins/v.n,partial:v.partial||v.days!==views.length});
+  }
+  const matchupReady=views.every(v=>v.extension.status==='AVAILABLE');
+  const usage=known&&denominator>=minimum?collect('usage'):[],win=collect('win'),matchup=matchupReady?collect('matchup'):[];
+  const status=known&&denominator<minimum?'INSUFFICIENT_SAMPLE':'NOT_PROVIDED';
+  return {denominator,extension:{status:matchupReady?'AVAILABLE':'MATCHUP_LIMIT_REACHED'},metrics:{rank:distribution,usage:metric(usage,denominator,status),win:metric(win,denominator,status),matchup:metric(matchup,denominator,matchupReady?status:'NOT_PROVIDED')}};
+}
+  async function preparePeriodRankSources(doc){
+    if(!doc.periodMeta||doc.periodMeta.kind==='day'||doc.periodMeta.missing.length)return;
+    const dates=[...new Set(doc.scopes.flatMap(s=>s.periodDays))];
+    const latest=dailyEndDay(pstate.latest);
+    if(!dates.length||dates.some(d=>!archivedRankDays.has(d)&&d!==latest))return;
+    const daily=new Map();
+    for(let i=0;i<dates.length;i+=4){
+      const batch=await Promise.all(dates.slice(i,i+4).map(async day=>[day,day===latest?pstate.latest:await readArchivedRankDay(day)]));
+      for(const [day,doc] of batch)daily.set(day,doc);
+    }
+    for(const scope of doc.scopes){
+      const sources=scope.periodDays.map(day=>{const d=daily.get(day);return {day,doc:d,source:d?.scopes.find(s=>['patch','region','rank_scope'].every(k=>s.scope[k]===scope.scope[k]))};});
+      if(sources.every(x=>x.doc?.minimum_count===doc.minimum_count&&x.source&&acExtension(x.source,x.doc))&&rankPeriodMatches(scope,sources))periodRankSources.set(scope,sources);
+    }
+  }
   function rankView(){
     const scope=active.scope,doc=active.doc;
     if(!scope||!selectedRank)return scope;
     if(!rankViews.has(scope))rankViews.set(scope,new Map());
     const cache=rankViews.get(scope);
     if(!cache.has(selectedRank)){
+      const periodSources=periodRankSources.get(scope);
+      if(periodSources){const ranks=rankGroups.get(selectedRank),views=periodSources.map(({source,doc:daily})=>rankAggregate(source,source,acExtension(source,daily),ranks,daily.minimum_count));cache.set(selectedRank,rankPeriodMerge(scope,views,ranks,doc.minimum_count));return cache.get(selectedRank);}
       let source=scope,sourceDoc=doc,unavailable='NOT_PROVIDED';
       if(!scope.character_detail&&doc.periodMeta?.kind==='day'){
         const date=doc.periodMeta.anchor;
@@ -411,6 +465,29 @@
     ['2026-12-09',{bytes:615859,sha256:'146676fde208a86465d7d845331505c9fb884b76d68e187fc157e5cdfa936405'}],
     ['2026-12-11',{bytes:618984,sha256:'01eae8d6c906db0adf686c2ce4b03c10c04c41c32d342f37ea19202e574b01bc'}],
   ]);
+  function mergeRankHistoryIndex(value,pins,validDate){
+  const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const exact=(v,keys)=>isObject(v)&&Object.keys(v).sort().join(',')===keys;
+  if(!exact(value,'entries,schema')||value.schema!=='project-t-rank-history/1'||!isObject(value.entries)||Object.keys(value.entries).length>4096)return null;
+  const merged=new Map(pins);
+  for(const [day,entry] of Object.entries(value.entries)){
+    if(!validDate(day)||!exact(entry,'bytes,sha256')||!Number.isSafeInteger(entry.bytes)||entry.bytes<1||entry.bytes>2*1024*1024||typeof entry.sha256!=='string'||!/^[0-9a-f]{64}$/.test(entry.sha256))return null;
+    const prior=merged.get(day);
+    if(prior&&(prior.bytes!==entry.bytes||prior.sha256!==entry.sha256))return null;
+    merged.set(day,entry);
+  }
+  return merged;
+}
+  async function refreshRankHistoryIndex(signal){
+    try{
+      const value=await periodRead('index.json',INDEX_CAP,signal,null,false,'./wavu/rank-history/');
+      if(signal?.aborted)return false;
+      const merged=mergeRankHistoryIndex(value,archivedRankDays,pdate);
+      if(!merged)return false;
+      for(const [day,entry] of merged)archivedRankDays.set(day,entry);
+      return true;
+    }catch(_){return false;}
+  }
   const rankDayArchive=new Map(),rankDayRequests=new Map(),rankDayFailures=new Set();
   function sameRankDay(view,source){
     const fields=['period_start','period_end','patch','region','rank_scope'];
@@ -492,7 +569,7 @@
       const cards=elt('div','ac-metrics'),mark=publicationMark(record),missing=rankMissingText('win');
       cards.append(acMetric('勝利回数',record?fmt(record.wins)+mark:missing),acMetric('敗北回数',record?fmt(record.losses)+mark:missing));
       summary.append(cards);
-      const trend=acSection('日別推移・前日比'),plot=elt('div');
+      const trend=acSection(detailPeriodKind()==='day'?'日別推移・前日比':'期間内の日別推移'),plot=elt('div');
       trend.append(plot);host.replaceChildren(summary,trend);
       drawCharacterRankTrend(plot);return;
     }
@@ -1135,7 +1212,7 @@
       return {scope:{patch:e.patch,region:'地域情報なし（全件）',rank_scope:'全段位（期間内試合）',period_start:ptime(pshift(m.range.start,-1)),period_end:ptime(m.range.effectiveEnd)},metrics,periodDays:e.days};
     });
     pcheck(scopes.length>0&&m.ready);
-    return {minimum_count:30,match_count:m.matchCount,source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',observed:null,expires:null,history:[],scope_note:'公開済み日別掲載行のみ合算。未掲載・欠損は0ではありません。段位×キャラの交差集計は未収録のため非対応。'+m.warning,periodMeta:{kind:m.kind,anchor:m.range.effectiveEnd,first:m.range.start,days:m.elapsedDays,requestedDays:m.requestedDays,available:m.availableDays,missing:m.missingDays},scopes};
+    return {minimum_count:30,match_count:m.matchCount,source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',observed:null,expires:null,history:[],scope_note:'公開済み日別掲載行のみ合算。未掲載・欠損は0ではありません。段位×キャラは全収録日の日別詳細と一致する場合に限り提供。'+m.warning,periodMeta:{kind:m.kind,anchor:m.range.effectiveEnd,first:m.range.start,days:m.elapsedDays,requestedDays:m.requestedDays,available:m.availableDays,missing:m.missingDays},scopes};
   }
   // HistoricalDateFix02: one validated index and matching per-date roots.
   let historicalRoots={default:PERIOD_ROOT},historicalNote='';
@@ -1162,7 +1239,7 @@
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中…');
     const timer=setTimeout(()=>controller.abort(),60000);
     try{
-      let idx=pstate.index;if(!idx||reload){idx=await historicalIndex(controller.signal);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
+      let idx=pstate.index;if(!idx||reload){[idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
       pcheck(!!window.PT_PERIOD7&&!!window.PT_PERIOD7_ENGINE);
       const options=period7Options(kind,anchor||idx.latest);
       const roots=historicalRoots,merged=idx,archiveNote=historicalNote;
@@ -1173,9 +1250,10 @@
         await readArchivedRankDay(result.range.effectiveEnd);
         pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       }
+      if(kind!=='day'){await preparePeriodRankSources(doc);pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));}
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
       if(kind==='day')$('period-date').value=result.range.effectiveEnd;
-      const rankRecorded=kind==='day'&&(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest));
+      const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
       periodStatus('収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
       $('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
       refreshFreshness();return true;
@@ -1245,7 +1323,7 @@
     periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を確認中…':'最新日次集計未提供。保存日一覧を確認中…');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const idx=await historicalIndex(controller.signal);pcheck(!controller.signal.aborted);
+      const [idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(!controller.signal.aborted);
       periodDates(idx);pstate.index=idx;period7DefaultCalendar(idx.latest);refreshFreshness();
       periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。保存日を選択できます。':'最新日次集計未提供。保存済み期間を選択してください。');
     }catch(_){
@@ -1283,20 +1361,80 @@
   function trendCompare(v,patch,id){const n=PERIOD_DAYS[v.period],a=v.current.patches[patch],b=v.previous.patches[patch],x=trendValues(a,id),y=trendValues(b,id);const complete=v.current.days===n&&v.previous.days===n&&a?.days===n&&b?.days===n;return {complete:!!complete,matchDelta:complete?(a.sides-b.sides)/2:null,values:complete&&x?.days===n&&y?.days===n?{usage:x.usage-y.usage,win:x.win-y.win,ur:y.ur-x.ur,wr:y.wr-x.wr}:null};}
   const rankTrendUnavailable='この期間の段位別推移・前期間比較は未提供です。';
   const rankTrendCache=new WeakMap();
-  const rankTrendDay=()=>active.doc&&detailPeriodKind()==='day'&&rankView()?.extension?
-    active.scope.scope.period_end.slice(0,10):null;
-  async function rankTrendEntries(date,rank,scope,current){
-    const earlier=[...archivedRankDays.keys()].filter(day=>day>=pshift(date,-14)&&day<date);
-    const entries=await Promise.all(earlier.map(async day=>{
-      const doc=await readArchivedRankDay(day);
+  function rankTrendPlan(meta,scope,archiveDays,latest){
+  if(!meta||meta.kind==='day')return null;
+  const eligible=new Set(scope.periodDays||[]);
+  const known=[...new Set([...archiveDays,latest].filter(d=>d&&d>=meta.first&&d<=meta.anchor&&eligible.has(d)))].sort();
+  const span=(Date.parse(meta.anchor)-Date.parse(meta.first))/86400000+1;
+  if(!Number.isInteger(span)||span<1||span>366)return null;
+  const days=Array.from({length:span},(_,i)=>pshift(meta.first,i));
+  return {days,known,eligible};
+}
+  const rankTrendDay=()=>active.doc&&active.scope?(detailPeriodKind()==='day'?(rankView()?.extension?active.scope.scope.period_end.slice(0,10):null):active.doc.periodMeta?.anchor||null):null;
+  async function rankTrendEntries(date,rank,scope,current,meta,latestDoc){
+    const period=rankTrendPlan(meta,scope,[...archivedRankDays.keys()],dailyEndDay(latestDoc));
+    const known=[...archivedRankDays.keys()].filter(day=>day>=pshift(date,-14)&&day<date).sort();
+    const earlier=known.length?Array.from({length:(Date.parse(date)-Date.parse(known[0]))/86400000},(_,i)=>pshift(known[0],i)):[];
+    const entries=[],requested=period?period.days:earlier;
+    for(let i=0;i<requested.length;i+=4)entries.push(...await Promise.all(requested.slice(i,i+4).map(async day=>{
+      if(period&&!period.known.includes(day))return {day,view:null,missing:'未提供'};
+      const doc=period&&day===dailyEndDay(latestDoc)?latestDoc:await readArchivedRankDay(day);
       const source=doc?.scopes.find(item=>['patch','region','rank_scope'].every(key=>item.scope[key]===scope.scope[key]));
       if(!source)return {day,view:null,missing:rankDayFailures.has(day)?'取得・検証不可':'未提供'};
       if(!rankTrendCache.has(source))rankTrendCache.set(source,new Map());
       const cache=rankTrendCache.get(source);
       if(!cache.has(rank))cache.set(rank,rankAggregate(source,source,acExtension(source,doc),rankGroups.get(rank),doc.minimum_count));
       return {day,view:cache.get(rank)};
-    }));
-    return [...entries,{day:date,view:current}];
+    })));
+    return period?entries:[...entries,{day:date,view:current}];
+  }
+  function rankPeriodExact(entries,days,ranks,minimum){
+  if(!days.length||!ranks?.length||new Set(days).size!==days.length)return null;
+  const wanted=new Set(days),selected=new Set(ranks),seen=new Set(),totals=new Map();
+  let denominator=0;
+  for(const {day,view} of entries){
+    if(!wanted.has(day))continue;
+    if(seen.has(day)||!view?.extension||!Number.isSafeInteger(view.denominator)||view.denominator<0)return null;
+    const e=view.extension;
+    if(!['AVAILABLE','MATCHUP_LIMIT_REACHED','MATCHUP_SIZE_LIMIT'].includes(e.status))return null;
+    let covered=0;
+    for(const [id,rows] of e.byChar){
+      for(const [rank,w,l] of rows){
+        if(!selected.has(rank))continue;
+        if(!Number.isSafeInteger(w)||!Number.isSafeInteger(l)||w<0||l<0)return null;
+        const v=totals.get(id)||{w:0,l:0};v.w+=w;v.l+=l;totals.set(id,v);covered+=w+l;
+      }
+    }
+    if(covered!==view.denominator)return null;
+    denominator+=covered;seen.add(day);
+  }
+  if(seen.size!==days.length||!Number.isSafeInteger(denominator)||denominator<minimum)return null;
+  const rows=[...totals].map(([id,{w,l}])=>({id,w,n:w+l})).filter(r=>r.n>=minimum);
+  const standings=(compare)=>{
+    const sorted=[...rows].sort(compare),out=new Map();let rank=0;
+    sorted.forEach((row,i)=>{if(i===0||compare(sorted[i-1],row)!==0)rank=i+1;out.set(row.id,rank);});
+    return out;
+  };
+  const usage=standings((a,b)=>b.n-a.n);
+  const win=standings((a,b)=>{const x=BigInt(b.w)*BigInt(a.n)-BigInt(a.w)*BigInt(b.n);return x>0n?1:x<0n?-1:0;});
+  return new Map(rows.map(r=>[r.id,{share:r.n/denominator,win_rate:r.w/r.n,ur:usage.get(r.id),wr:win.get(r.id)}]));
+}
+  function rankPeriodCompare(current,previous,id){
+  const a=current?.get(id),b=previous?.get(id);
+  return a&&b?{usage:a.share-b.share,win:a.win_rate-b.win_rate,ur:b.ur-a.ur,wr:b.wr-a.wr}:null;
+}
+  async function rankTrendComparison(entries,date,rank,scope,doc,latestDoc){
+    const meta=doc.periodMeta,first=meta?.first||date,end=meta?.anchor||date;
+    const n=(Date.parse(end)-Date.parse(first))/86400000+1;
+    if(!Number.isInteger(n)||n<1||n>366)return null;
+    const days=Array.from({length:n},(_,i)=>pshift(first,i)),prior=days.map(d=>pshift(d,-n)),ranks=rankGroups.get(rank);
+    const current=rankPeriodExact(entries,days,ranks,doc.minimum_count);
+    if(!current)return null;
+    const latest=dailyEndDay(latestDoc);
+    if(prior.some(d=>d!==latest&&!archivedRankDays.has(d)))return null;
+    const old=await rankTrendEntries(prior.at(-1),rank,{...scope,periodDays:prior},null,{kind:'comparison',first:prior[0],anchor:prior.at(-1)},latestDoc);
+    const previous=rankPeriodExact(old,prior,ranks,doc.minimum_count);
+    return previous?{current,previous,first,end,previousFirst:prior[0],previousEnd:prior.at(-1)}:null;
   }
   function renderRankTrend(host,entries,id,rank){
     const notes=elt('p','rn-note');
@@ -1304,8 +1442,16 @@
       u:view?.metrics.usage.rows.find(row=>row.id===id),w:view?.metrics.win.rows.find(row=>row.id===id)}));
     const current=points.at(-1),previous=points.find(point=>point.day===pshift(current.day,-1));
     const delta=(a,b,key)=>!a||!b||a.partial||b.partial?'比較不可':((a[key]-b[key])*100).toFixed(2)+' pt';
-    notes.textContent=rank+' / '+charName(id)+' / 前日比　使用率 '+delta(current.u,previous?.u,'share')+
+    const meta=active.doc?.periodMeta;
+    notes.textContent=meta&&meta.kind!=='day'?
+      rank+' / '+charName(id)+' / 期間内の日別段位詳細 '+entries.filter(x=>x.view?.extension).length+'/'+meta.days+'日。未提供日は補完しません。':
+      rank+' / '+charName(id)+' / 前日比　使用率 '+delta(current.u,previous?.u,'share')+
       '・勝率 '+delta(current.w,previous?.w,'win_rate')+'。両日の完全な掲載値がある場合に比較します。';
+    const comparison=entries.comparison,result=rankPeriodCompare(comparison?.current,comparison?.previous,id);
+    const signed=v=>(v>0?'+':'')+v;
+    const change=elt('p','rn-note',result?
+      '同じ日数の直前期間 '+comparison.previousFirst+'～'+comparison.previousEnd+' との比較：使用率 '+signed((result.usage*100).toFixed(2))+' pt・勝率 '+signed((result.win*100).toFixed(2))+' pt・使用率順位 '+signed(result.ur)+'・勝率順位 '+signed(result.wr)+'（正は上昇。同率は同順位）':
+      '前期間比較・順位変動：比較不可（両期間の全日・全対象段位内訳の一致と最小母数が必要）。');
     const table=elt('div','ac-trend-table');
     for(const point of points){
       const row=elt('div','ac-trend-row');
@@ -1316,26 +1462,28 @@
     }
     const graphs=elt('div','ac-trend-grid');
     graphs.append(acTrendChart(points,'usage','使用率（非掲載を含む点は下限）'),acTrendChart(points,'win','勝率（掲載された勝敗）'));
-    host.replaceChildren(notes,graphs,table);
+    host.replaceChildren(notes,change,graphs,table);
   }
   async function drawCharacterRankTrend(host){
-    const date=rankTrendDay(),rank=selectedRank,id=characterId;
+    const date=rankTrendDay(),rank=selectedRank,id=characterId,scope=active.scope,doc=active.doc;
     if(!date){host.append(elt('p','ac-note',rankTrendUnavailable));return;}
     host.append(elt('p','ac-note','公開済みの日別段位データを確認中…'));
-    const entries=await rankTrendEntries(date,rank,active.scope,rankView());
-    if(!host.isConnected||!characterDialog?.open||characterId!==id||rank!==selectedRank)return;
-    if(entries.length<2){host.replaceChildren(elt('p','ac-note','同じ段位・バージョンの過去日データは未提供です。'));return;}
+    const entries=await rankTrendEntries(date,rank,scope,rankView(),doc.periodMeta,pstate.latest);
+    entries.comparison=await rankTrendComparison(entries,date,rank,scope,doc,pstate.latest);
+    if(!host.isConnected||!characterDialog?.open||characterId!==id||rank!==selectedRank||scope!==active.scope||doc!==active.doc)return;
+    if(!entries.some(x=>x.view?.extension)||(!doc.periodMeta||doc.periodMeta.kind==='day')&&entries.length<2){host.replaceChildren(elt('p','ac-note','同じ段位・バージョンの過去日データは未提供です。'));return;}
     renderRankTrend(host,entries,id,rank);
   }
   async function loadRankTrend(){
-    const date=rankTrendDay(),seq=++tstate.seq,rank=selectedRank;
+    const date=rankTrendDay(),seq=++tstate.seq,rank=selectedRank,scope=active.scope,doc=active.doc;
     if(!date){setText('period-trend-status',rankTrendUnavailable);return;}
     const button=$('period-trend-load');
     button.disabled=true;setText('period-trend-status','公開済みの日別段位データを確認中…');
-    const entries=await rankTrendEntries(date,rank,active.scope,rankView());
-    if(seq!==tstate.seq)return;
+    const entries=await rankTrendEntries(date,rank,scope,rankView(),doc.periodMeta,pstate.latest);
+    entries.comparison=await rankTrendComparison(entries,date,rank,scope,doc,pstate.latest);
+    if(seq!==tstate.seq||scope!==active.scope||doc!==active.doc)return;
     button.disabled=false;
-    if(entries.length<2){setText('period-trend-status','同じ段位・バージョンの過去日データは未提供です。');return;}
+    if(!entries.some(x=>x.view?.extension)||(!doc.periodMeta||doc.periodMeta.kind==='day')&&entries.length<2){setText('period-trend-status','同じ段位・バージョンの過去日データは未提供です。');return;}
     tstate.rankEntries=entries;setText('period-trend-status','公開済みの日別段位データを表示。欠測日は線で結びません。');trendRender();
   }
   function trendReset(){tstate.seq++;tstate.controller?.abort();tstate.data=null;tstate.rankEntries=null;const box=$('period-trend-body');if(box)box.replaceChildren();const status=$('period-trend-status');if(status)status.textContent=selectedRank&&!rankTrendDay()?rankTrendUnavailable:'推移を表示する場合のみ読み込みます。';const button=$('period-trend-load');if(button)button.disabled=false;}
