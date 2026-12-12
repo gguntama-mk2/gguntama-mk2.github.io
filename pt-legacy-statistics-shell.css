@@ -1,0 +1,27 @@
+/* Legacy table view: share Analytics theme tokens; keep original table geometry and JS. */
+@media not (forced-colors:active){
+html[data-pt-legacy-table][data-theme] .shell{
+ --sidebar:var(--ts-panel);--ink:var(--ts-text);--silver:var(--ts-text);--white:var(--ts-text);--subtle:var(--ts-sub);--focus:var(--ts-accent);
+ color:var(--ts-text);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.sidebar,.topbar,.summary-tile,.meta-bar,.data-panel,.info-panel,.notice,.panel-head){
+ background:var(--pt-neutral-card-bg);border-color:var(--ts-edge);color:var(--ts-text);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.private-pill,.state-tag,.top-status,.empty-symbol,.filters select,.search-wrap input,.mobile-tabs button,.table-wrap th){
+ background:var(--ts-panel);border-color:var(--ts-control-edge);color:var(--ts-text);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.sidebar nav button,.sidebar-group,.nav-glyph,.signal,.sidebar-bottom p,.crumb,.slash,.crumb-active,.eyebrow,.eyebrow span,h1 em,.page-intro,.notice p,.meta-label,.filters label,.filters select:disabled,.summary-tile>span,.summary-tile>small,.section-head p,.search-wrap,.empty-state p,.empty-code,.char-vs,.table-wrap td:nth-child(4),footer){
+ color:var(--ts-sub);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.summary-tile>strong,.rate-value,.meta-bar strong.status-unknown,.top-status[data-state=ready],.notice-symbol){
+ color:var(--ts-text);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.sidebar nav button[aria-pressed=true],.mobile-tabs button[aria-pressed=true],.sidebar nav button:hover,.table-wrap tbody tr:hover){
+ background:var(--ts-selected);color:var(--ts-text);border-color:var(--ts-accent);
+}
+html[data-pt-legacy-table][data-theme] .shell :is(.top-status[data-state=expired],.top-status[data-state=error]){color:var(--ts-negative);border-color:var(--ts-negative)}
+html[data-pt-legacy-table][data-theme] .shell :is(.table-wrap td,.sidebar-bottom,footer){border-color:var(--ts-line)}
+html[data-pt-legacy-table][data-theme] .shell .bar{background:var(--ts-line)}
+html[data-pt-legacy-table][data-theme] .shell .bar>span{background:linear-gradient(90deg,var(--ts-sub),var(--ts-accent))}
+}
+html[data-pt-legacy-table][data-pt-variant=m] .shell{min-width:0}
