@@ -16,3 +16,6 @@
 @media(max-width:760px){.ptj-nav{gap:3px;grid-template-columns:repeat(9,minmax(0,1fr))}}
 @media(forced-colors:active){.ptj-nav a{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important;text-shadow:none}.ptj-nav a::before{display:none}}
 .ptj-nav a,.ptj-nav a:hover{text-decoration:none!important;color:#f5f5f5!important;border-bottom:0!important}
+
+/* Information pages: keep PC grid, give narrow screens the shared three-column layout. */
+@media screen and (max-width:760px){.ptj-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ptj-nav a{min-height:44px;height:auto;font-size:clamp(11px,3vw,13px)}}
