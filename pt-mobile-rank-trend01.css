@@ -32,3 +32,19 @@ html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-g
 html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid .ac-chart-line{stroke:var(--accent,#f4c858)}
 html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .ac-trend-grid .ac-chart-point{fill:var(--accent,#f4c858)}
 html[data-pt-variant=m] .rn-card[aria-label="期間推移・前期間比較"] #period-trend-load{background:var(--panel,#191c20);color:var(--text,#eef0f2);border:1px solid var(--accent,#f4c858);border-radius:8px}
+/* MobileRank03: bounded trend detail and usable dialogs in short landscape viewports. */
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .pt-rank-trend-pager{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center;margin:8px 0;min-width:0}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .pt-rank-trend-pager button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:12px;color:var(--text,#eef0f2);background:var(--panel,#191c20);border:1px solid var(--line,#62676e);border-radius:6px}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .pt-rank-trend-pager button:disabled{opacity:.5}
+html[data-pt-variant=m] :is(#period-trend-body,#ac-character-dialog) .pt-rank-trend-pager span{font-size:11px;text-align:center;white-space:nowrap}
+html[data-pt-variant=m] #ac-character-dialog{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+html[data-pt-variant=m] #ac-character-dialog .ac-nav{min-width:0}
+html[data-pt-variant=m] #ac-character-dialog .ac-nav select{min-width:0;font-size:16px}
+html[data-pt-variant=m] #ac-character-dialog .ac-scroll{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+html[data-pt-variant=m] #ac-character-dialog .ac-row .ac-den{min-width:0;overflow-wrap:anywhere;white-space:normal}
+@media(orientation:landscape) and (max-height:480px){
+ html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog[open]{overflow-y:auto;overscroll-behavior:contain}
+ html[data-pt-variant=m][data-pt-standalone=analytics] #matrix-dialog .matrix-scroll{flex:1 0 140px;min-height:140px}
+ html[data-pt-variant=m] #ac-character-dialog .ac-header,html[data-pt-variant=m] #ac-character-dialog .ac-nav{padding-block:4px}
+ html[data-pt-variant=m] #ac-character-dialog .ac-header{padding-top:max(4px,env(safe-area-inset-top,0px))}
+}
