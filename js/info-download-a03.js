@@ -6,7 +6,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
     <h2>PROJECT T Recorder</h2>
     <p>PROJECT T Recorderは、TEKKEN 8の対戦を検出し、OBSと連携して録画・アップロード・VS履歴への登録を行うWindowsアプリです（無料）。</p>
     <div class="pt-actions">
-      <a class="pt-btn primary" href="https://github.com/gguntama-mk2/gguntama-mk2.github.io/releases/download/recorder-manual-v0.6.1/PROJECT_T_Recorder_Setup_0.6.1.exe" rel="noopener">ダウンロード（Windows用・無料）</a>
+      <a class="pt-btn primary" href="https://github.com/gguntama-mk2/gguntama-mk2.github.io/releases/download/recorder-manual-v0.6.3/PROJECT_T_Recorder_Setup_0.6.3.exe" rel="noopener">ダウンロード（Windows用・無料）</a>
       <button class="pt-btn" type="button" data-pt-go="guide">初回セットアップを見る</button>
     </div>
   </section>
@@ -54,7 +54,7 @@ const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+(window.PT_
 
   <section class="pt-sec">
     <h2>すでに使っている方の更新方法</h2>
-    <p>現在の手動配布版は0.6.1です。自動更新が参照する最新版は0.5.8のままです。録画機能の改善、動画ライブラリ、タイムライン、キャラクター・段位選択と対戦履歴のコンパクト化、ステータス詳細の右側パネル表示を含みます。旧版をご利用の方は、以下の手順で更新してください。</p>
+    <p>現在の手動配布版は0.6.3です。自動更新が参照する最新版は0.5.8のままです。OBS起動時のDLL競合、再戦・プラクティス移行時の録画制御、短時間の不要な動画の試合一覧表示を改善しました。動画ライブラリと既存の録画機能は引き続き利用できます。旧版をご利用の方は、以下の手順で更新してください。</p>
     <ol class="pt-steps">
       <li><div><b>録画・投稿・保存を終わらせる</b><span>録画中の試合や投稿中の動画、保存処理がないことを確認してください。</span></div></li>
       <li><div><b>OBS と Recorder を終了する</b><span>どちらかが起動していると、インストールは中止されます。</span></div></li>
