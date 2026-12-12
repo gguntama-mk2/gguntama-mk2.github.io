@@ -382,7 +382,11 @@
     const dates=[...new Set(doc.scopes.flatMap(s=>s.periodDays))];
     const latest=dailyEndDay(pstate.latest);
     if(!dates.length||dates.some(d=>!archivedRankDays.has(d)&&d!==latest))return;
-    const daily=new Map(await Promise.all(dates.map(async day=>[day,day===latest?pstate.latest:await readArchivedRankDay(day)])));
+    const daily=new Map();
+    for(let i=0;i<dates.length;i+=4){
+      const batch=await Promise.all(dates.slice(i,i+4).map(async day=>[day,day===latest?pstate.latest:await readArchivedRankDay(day)]));
+      for(const [day,doc] of batch)daily.set(day,doc);
+    }
     for(const scope of doc.scopes){
       const sources=scope.periodDays.map(day=>{const d=daily.get(day);return {day,doc:d,source:d?.scopes.find(s=>['patch','region','rank_scope'].every(k=>s.scope[k]===scope.scope[k]))};});
       if(sources.every(x=>x.doc?.minimum_count===doc.minimum_count&&x.source&&acExtension(x.source,x.doc))&&rankPeriodMatches(scope,sources))periodRankSources.set(scope,sources);
@@ -461,6 +465,29 @@
     ['2026-12-09',{bytes:615859,sha256:'146676fde208a86465d7d845331505c9fb884b76d68e187fc157e5cdfa936405'}],
     ['2026-12-11',{bytes:618984,sha256:'01eae8d6c906db0adf686c2ce4b03c10c04c41c32d342f37ea19202e574b01bc'}],
   ]);
+  function mergeRankHistoryIndex(value,pins,validDate){
+  const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const exact=(v,keys)=>isObject(v)&&Object.keys(v).sort().join(',')===keys;
+  if(!exact(value,'entries,schema')||value.schema!=='project-t-rank-history/1'||!isObject(value.entries)||Object.keys(value.entries).length>4096)return null;
+  const merged=new Map(pins);
+  for(const [day,entry] of Object.entries(value.entries)){
+    if(!validDate(day)||!exact(entry,'bytes,sha256')||!Number.isSafeInteger(entry.bytes)||entry.bytes<1||entry.bytes>2*1024*1024||typeof entry.sha256!=='string'||!/^[0-9a-f]{64}$/.test(entry.sha256))return null;
+    const prior=merged.get(day);
+    if(prior&&(prior.bytes!==entry.bytes||prior.sha256!==entry.sha256))return null;
+    merged.set(day,entry);
+  }
+  return merged;
+}
+  async function refreshRankHistoryIndex(signal){
+    try{
+      const value=await periodRead('index.json',INDEX_CAP,signal,null,false,'./wavu/rank-history/');
+      if(signal?.aborted)return false;
+      const merged=mergeRankHistoryIndex(value,archivedRankDays,pdate);
+      if(!merged)return false;
+      for(const [day,entry] of merged)archivedRankDays.set(day,entry);
+      return true;
+    }catch(_){return false;}
+  }
   const rankDayArchive=new Map(),rankDayRequests=new Map(),rankDayFailures=new Set();
   function sameRankDay(view,source){
     const fields=['period_start','period_end','patch','region','rank_scope'];
@@ -1212,7 +1239,7 @@
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中…');
     const timer=setTimeout(()=>controller.abort(),60000);
     try{
-      let idx=pstate.index;if(!idx||reload){idx=await historicalIndex(controller.signal);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
+      let idx=pstate.index;if(!idx||reload){[idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
       pcheck(!!window.PT_PERIOD7&&!!window.PT_PERIOD7_ENGINE);
       const options=period7Options(kind,anchor||idx.latest);
       const roots=historicalRoots,merged=idx,archiveNote=historicalNote;
@@ -1296,7 +1323,7 @@
     periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を確認中…':'最新日次集計未提供。保存日一覧を確認中…');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const idx=await historicalIndex(controller.signal);pcheck(!controller.signal.aborted);
+      const [idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(!controller.signal.aborted);
       periodDates(idx);pstate.index=idx;period7DefaultCalendar(idx.latest);refreshFreshness();
       periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。保存日を選択できます。':'最新日次集計未提供。保存済み期間を選択してください。');
     }catch(_){
