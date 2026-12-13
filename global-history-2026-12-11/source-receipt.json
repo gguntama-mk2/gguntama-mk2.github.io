@@ -1,0 +1,157 @@
+{
+  "schema": "pt-global-fixed-portable/1",
+  "source_commit": "8c54136951897fdf8b99be478acc61c50b7df140",
+  "days": 36,
+  "matches": 19977070,
+  "missing": 329,
+  "catalog_sha256": "cc4a347dc94ed58a4a5cdd6831c00c81c4e5bb039d76156b962322a7a9fcdcee",
+  "source_blobs": {
+    "2026-11-06": {
+      "manifest.json": "043e2b3d4cda25e5fa4bead0893c6ef6bd91d874",
+      "day.json": "8db6a8160902f39fc48eeac9cf5452af105dbc10"
+    },
+    "2026-11-07": {
+      "manifest.json": "c96f5aba1aed99419f05a8086d324a7dd916c5b7",
+      "day.json": "af79e17d7146439b9293ed29f0181f21d0564a64"
+    },
+    "2026-11-08": {
+      "manifest.json": "fb4069c59fa7a2f09db213119bfdb5269a8948dc",
+      "day.json": "095385af87a3c03dd9ce92ad1155c99d4baf738e"
+    },
+    "2026-11-09": {
+      "manifest.json": "0e274ec3a25b3f9e9df83698051522a45db61052",
+      "day.json": "e5cb4d70921184527718a45dba953693296eea36"
+    },
+    "2026-11-10": {
+      "manifest.json": "06f48cef1b68578db01e3d8526d423a5d3f55be2",
+      "day.json": "aa56430b31ef78244631399bfb464ea4052a144d"
+    },
+    "2026-11-11": {
+      "manifest.json": "8702da8a36423bcf50bcaf714fdecc0aacdd3454",
+      "day.json": "2bc4b1f5811cf7fa550ff580f3ab0be3c2496c38"
+    },
+    "2026-11-13": {
+      "manifest.json": "3fe1d5c8b91ea8fa69f8f7c9803298fb89ae4869",
+      "day.json": "cc8488dc804db7356e0675829aefba63156480b2"
+    },
+    "2026-11-14": {
+      "manifest.json": "0e8fb291615f76ae0ff7cc6f35f029813cbab3f0",
+      "day.json": "490657974f3b93b982ab8af6b3a45a9131b5a577"
+    },
+    "2026-11-15": {
+      "manifest.json": "7698d40d43226535df4cd4564fe36cfc9df0e5cb",
+      "day.json": "387d044a62727d1ce1f3f48393157bf516f9371b"
+    },
+    "2026-11-16": {
+      "manifest.json": "221e3abaa109d87b25d6051c9bf192a5a82efee0",
+      "day.json": "a16798e66bde8b37d929afc6ac7bc6c5df00bc8e"
+    },
+    "2026-11-17": {
+      "manifest.json": "7dbbfee8fdfb25cee7689ab168651f4a2860923b",
+      "day.json": "63d0e7b5b216cd9af17b957a1e61e20107cdea65"
+    },
+    "2026-11-18": {
+      "manifest.json": "acc566d4bb697a2d2df0faf10d9376bcd5d8f44f",
+      "day.json": "43bfd0e02096c4c8b111dc82f784790e78b169a8"
+    },
+    "2026-11-19": {
+      "manifest.json": "dc8f5bfbbed5ffa0233859f983d21397e4410a16",
+      "day.json": "427ba25ae82bf3d99e9ab8d7dccc524e4ca211eb"
+    },
+    "2026-11-21": {
+      "manifest.json": "0d2f0d458188c64e9eb798a5b4ebc4061a8c4175",
+      "day.json": "96b23c77a2fc9e6a9f050b15a82ccd42cec0d597"
+    },
+    "2026-11-22": {
+      "manifest.json": "094e01c7b11583f6884368b4bf9e7ca74f0fbbc1",
+      "day.json": "c57033de3096576ac20346da245a8a9da200670a"
+    },
+    "2026-11-23": {
+      "manifest.json": "a37bec0fbe5f5fddfef58eb3dd2990c9f5dd4606",
+      "day.json": "c86209587d9b18ab208da9e40bf1f1b507a54c91"
+    },
+    "2026-11-24": {
+      "manifest.json": "724c2894dad7d4ade9f143766f91b3f562eda008",
+      "day.json": "d88d3138da8b0d383724b88936c73f34d514ca79"
+    },
+    "2026-11-25": {
+      "manifest.json": "4588976c74fa43a59f511b68646c6157b2e49ed5",
+      "day.json": "19fe74e06644bf2818d9573de866b40916e1dbff"
+    },
+    "2026-11-26": {
+      "manifest.json": "275927ac15aa7431b411c352a8325503a4e10ba5",
+      "day.json": "308e9277194b57b27083d2a21d65010bbc6d8bfd"
+    },
+    "2026-11-27": {
+      "manifest.json": "5838d922cb49cc370009fe1429c993ebc5dcba10",
+      "day.json": "134bc7e3a7d3210f731f021b97457a4a7c2d02f5"
+    },
+    "2026-11-28": {
+      "manifest.json": "7cdd8ae31c9175462122a3284b781ca97d6a1650",
+      "day.json": "cf616394a36990b6a1eb3ef10ea33daa18f14a2c"
+    },
+    "2026-11-29": {
+      "manifest.json": "57aceb2765c608dd6258be886440e394727da718",
+      "day.json": "5dfdca42e7d6676d5350e7d39b40691702c68ff6"
+    },
+    "2026-11-30": {
+      "manifest.json": "644999d6f45a0dd88fc5e6c36c69483dcf9e728e",
+      "day.json": "aee2b123fbd9a5ccedf72238fe1b760b5114c030"
+    },
+    "2026-12-01": {
+      "manifest.json": "9c782c70553194cac88f66d181d10f84e002e306",
+      "day.json": "e2db456ff8a08877fc3cac34e88bc61d5f202824"
+    },
+    "2026-12-03": {
+      "manifest.json": "60db80ef0932d968d03ba7738e888828b1f5bb7b",
+      "day.json": "fd992f4590cc508472b23ff21aba5a290daa7b46"
+    },
+    "2026-12-04": {
+      "manifest.json": "32696b0367f1381e20d9b657b316097b59f37cab",
+      "day.json": "a33bd8146b32be74636a663a5777b96c1810b394"
+    },
+    "2026-12-05": {
+      "manifest.json": "8cd24e7feb0030a997746852a11789a910b92611",
+      "day.json": "5275cbead66f66937fe6a42f0ac2feee3891eaaa"
+    },
+    "2026-12-06": {
+      "manifest.json": "25b5931fb272b96a15674737845feb04c78c7952",
+      "day.json": "5db5ecfbeb43c4fbd55434caffe5d125c8ce8e79"
+    },
+    "2026-12-07": {
+      "manifest.json": "8b6099354f165270e57bcbe6f28d3bf44501a57b",
+      "day.json": "84b0654103dbfcdf5e034602e748fec9b13cd842"
+    },
+    "2026-12-08": {
+      "manifest.json": "10d489bd9eaaeac1184a829c9dcdf05174fda955",
+      "day.json": "f2df9258b9399b4618ded8d30fe7aab07fcdb18d"
+    },
+    "2026-12-09": {
+      "manifest.json": "b1e15b4b10c00319317d057903a4eae36516fe65",
+      "day.json": "e5b28f6eb70e9e4348f333206bd70a388bfe3918"
+    },
+    "2026-12-10": {
+      "manifest.json": "3edb9c50befaeb142be678e7342b931e2671ba91",
+      "day.json": "1aa14bbb7d740ba8d0a4173820a4f7e78339b63a"
+    },
+    "2026-12-11": {
+      "manifest.json": "41cdbfb512e3d199a184aa38a1cee0f3e64745cf",
+      "day.json": "e4b857ea820e14c483e554b8af7778ecb72537de"
+    },
+    "2026-11-03": {
+      "manifest.json": "3c2124bf7a1a4d58ced5221c5644411020b9c745",
+      "day.json": "04f79e162cc94e89f5df5c851bd2573910ad8490"
+    },
+    "2026-11-04": {
+      "manifest.json": "bfa7625332295b71ca418d88d9834a1c25a4eab0",
+      "day.json": "98948b375b4bd36354fb203afb66a4dc8c5f4389"
+    },
+    "2026-11-05": {
+      "manifest.json": "8dc58446e7d60c5eb6c8738775d01b959602f5dd",
+      "day.json": "2b11f10ee0b9efdd5f9187cec1a38fa650b703a4"
+    }
+  },
+  "day_files": 72,
+  "day_bytes": 2171930,
+  "scope": "READ_ONLY_PUBLIC_COMPACT"
+}

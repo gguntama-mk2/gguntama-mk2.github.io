@@ -1,5 +1,5 @@
 "use strict";
-const INDEX_PIN="1e38c80ad2831f5e1351f5ba24f1575c8eded9eded1de75e3cf729493be00897";const CAP=2097152;const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('ja-JP');const pct=(n,d)=>d?`${(100*n/d).toFixed(2)}%`:'—';const periods={day:1,week:7,month:30,year:365};const days=/^\d{4}-\d{2}-\d{2}$/;const hash=/^[a-f0-9]{64}$/;let idx,doc,seq=0,abort=null;
+const INDEX_PIN="cc4a347dc94ed58a4a5cdd6831c00c81c4e5bb039d76156b962322a7a9fcdcee";const CAP=2097152;const $=id=>document.getElementById(id);const fmt=n=>n.toLocaleString('ja-JP');const pct=(n,d)=>d?`${(100*n/d).toFixed(2)}%`:'—';const periods={day:1,week:7,month:30,year:365};const days=/^\d{4}-\d{2}-\d{2}$/;const hash=/^[a-f0-9]{64}$/;let idx,doc,seq=0,abort=null;
 function need(x){if(!x)throw Error('集計検証不一致')}
 async function read(path,pin,max,signal,bytes){need(hash.test(pin));const url=new URL(path,location.href);need(url.origin===location.origin);const r=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal});need(r.ok&&r.body);let n=0,parts=[];const reader=r.body.getReader();while(true){const v=await reader.read();if(v.done)break;n+=v.value.length;if(n>max){await reader.cancel();throw Error('容量上限')}parts.push(v.value)}need(bytes===undefined||n===bytes);const b=new Uint8Array(n);let offset=0;for(const p of parts){b.set(p,offset);offset+=p.length}const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');need(actual===pin);return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b))}
 function opts(el,items){el.replaceChildren();for(const [v,t] of items){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}}
@@ -32,7 +32,7 @@ async function load(){
 async function start(){
   try{
     idx=await read('catalog.json',INDEX_PIN,524288);
-    need(idx.schema==='pt-global-fixed-catalog/1'&&idx.as_of==='2026-12-11'&&Object.keys(idx.entries).length===36&&Object.keys(idx.roots).length===36&&Object.entries(idx.entries).every(([d,g])=>days.test(d)&&hash.test(g)&&['../wavu/periods/','../backfill-history/global-2026-12-06-bf28/','./recovered/'].includes(idx.roots[d])));
+    need(idx.schema==='pt-global-fixed-catalog/1'&&idx.as_of==='2026-12-11'&&Object.keys(idx.entries).length===36&&Object.keys(idx.roots).length===36&&Object.entries(idx.entries).every(([d,g])=>days.test(d)&&hash.test(g)&&idx.roots[d]==='./data/'));
     opts($('anchor'),Object.keys(idx.entries).sort().reverse().map(d=>[d,d]));$('anchor').value=idx.as_of;$('period').value='last365';$('anchor').disabled=false;$('period').disabled=false;
     $('anchor').addEventListener('change',load);$('period').addEventListener('change',load);$('patch').addEventListener('change',render);$('character').addEventListener('change',matchup);await load();
   }catch(e){$('status').textContent='保存日一覧の検証に失敗しました';}
