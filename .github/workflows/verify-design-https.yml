@@ -1,0 +1,42 @@
+name: Verify published design bytes (read only)
+on:
+  push:
+    branches: [verify/design-pages-20261213]
+permissions:
+  contents: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d19efd73113c7e755b009521f83d5c23bd541165
+          persist-credentials: false
+      - name: Compare actual production HTTPS against Git blobs
+        env:
+          PT_COMMIT: d19efd73113c7e755b009521f83d5c23bd541165
+        run: |
+          python3 - <<'PY'
+          import subprocess, urllib.request, hashlib, time
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['about.html','analytics-history-bf28.html','community-polls.html','js/20.js','js/lazy.js','jsp/19.js','jsp/lazy.js','live-m.html','live.html','m-analytics-history-bf28.html','m-community-polls.html','m-statistics.html','m-stats.html','m.html','match-stats.html','pc.html','privacy.html','pt-info-jump-mobile01.js','pt-jump-nav.css','pt-legacy-statistics-shell.css','pt-pc-nav19.css','sp.html','statistics.html','terms.html']
+          assert len(paths)==24, paths
+          def check(p):
+              exp=subprocess.check_output(['git','show','HEAD:'+p])
+              for n in range(2):
+                  try:
+                      with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=d19efd73',timeout=10) as r:
+                          got=r.read()
+                          if got==exp:
+                              return p, True, hashlib.sha256(got).hexdigest()
+                          err='SHA mismatch '+hashlib.sha256(got).hexdigest()
+                  except Exception as e: err=str(e)
+                  if n==0: time.sleep(2)
+              return p,False,err
+          with ThreadPoolExecutor(max_workers=6) as ex: results=list(ex.map(check,paths))
+          for p,ok,e in results: print('PASS' if ok else 'FAIL',p,e)
+          n=sum(x[1] for x in results)
+          print('SUMMARY',n,len(results))
+          assert n==len(results)
+          PY
