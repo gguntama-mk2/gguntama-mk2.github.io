@@ -93,6 +93,7 @@
       btn.type="button";btn.className="btn";
       btn.addEventListener("click",async()=>{
         if(busy)return;
+        if(!registryReady)return message("登録済み動画の一覧を更新してください。","error");
         const method=item.status==="published"?"unpublish":"publish";
         if(!confirm(item.move_name+"の動画を"+(method==="publish"?"公開":"非公開")+"にしますか？"))return;
         busy=true;btn.disabled=true;
