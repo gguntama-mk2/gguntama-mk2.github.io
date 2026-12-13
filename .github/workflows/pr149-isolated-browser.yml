@@ -1,0 +1,78 @@
+name: Isolated full-page design acceptance (PR149 only)
+on:
+  push:
+    branches: [fix/live-nav-independent-20261213]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d2d6ae511a74f394f31f2b0814e86f42a64bd9b2
+          persist-credentials: false
+      - name: Install Chromium in public standard runner
+        run: |
+          npm install --prefix /tmp/pt-ui --no-audit --no-fund playwright@1.51.1
+          /tmp/pt-ui/node_modules/.bin/playwright install chromium --with-deps
+      - name: Real full-page Chromium, local checkout only
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/pt-http.log 2>&1 &
+          cat >/tmp/pt-ui/verify.cjs <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const origin='http://127.0.0.1:8765';
+            const themes=['gold','navy','heat','steel','jade','dojo'];
+            const specs=[
+              ['pc.html#home',1440,900,10],['m.html?ptmobile=1#home',390,844,3],
+              ['sp.html',390,844,3],['live.html',1440,900,10],['live-m.html',390,844,3],
+              ['statistics.html',1440,900,10],['m-statistics.html',390,844,3],
+              ['match-stats.html?from=pc',1440,900,10],['match-stats.html?from=sp',390,844,3],
+              ['m-stats.html?from=sp&ptmobile=1',390,844,3],
+              ['community-polls.html',1440,900,10],['m-community-polls.html',390,844,3],
+              ['analytics-history-bf28.html',1440,900,10],['m-analytics-history-bf28.html',390,844,3]
+            ];
+            let pass=0,fail=0;
+            for(const [file,width,height,cols] of specs) for(const theme of themes){
+              const ctx=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,userAgent:width<600?'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36':undefined,serviceWorkers:'block'});
+              await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+              await ctx.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')||u.startsWith('data:')?r.continue():r.abort()});
+              const p=await ctx.newPage();
+              try{
+                const res=await p.goto(origin+'/'+file,{waitUntil:'domcontentloaded',timeout:20000});
+                if(!res||!res.ok())throw Error('page response');
+                await p.locator('nav.pagenav:visible,nav.a-nav:visible').first().waitFor({timeout:8000});
+                const actual=await p.evaluate(()=>{
+                  const nav=[...document.querySelectorAll('nav.pagenav,nav.a-nav')].find(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');
+                  if(!nav)return null;
+                  const g=getComputedStyle(nav), children=[...nav.children].filter(e=>e.getClientRects().length);
+                  const r=nav.getBoundingClientRect();
+                  return {theme:document.documentElement.dataset.theme,cols:g.gridTemplateColumns.split(/\s+/).filter(Boolean).length,count:children.length,overflow:nav.scrollWidth>nav.clientWidth+2||r.right>innerWidth+2||r.left< -2,location:location.pathname};
+                });
+                if(!actual||actual.cols!==cols||actual.overflow||actual.count<17||actual.theme!==theme)throw Error(JSON.stringify(actual));
+                const menu=p.locator('#a-menu:visible,#mnTab:visible').first();
+                if(await menu.count()){
+                  await menu.click({timeout:3000});
+                  if(await menu.getAttribute('aria-expanded')!=='true')throw Error('menu did not open');
+                }
+                pass++; console.log('PASS',file,theme,JSON.stringify(actual));
+              }catch(e){fail++;console.log('FAIL',file,theme,String(e));}
+              finally{await ctx.close();}
+            }
+            for(const file of ['about.html','terms.html','privacy.html'])for(const width of [1440,390]){
+              const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600,userAgent:width<600?'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/134.0.0.0 Mobile Safari/537.36':undefined});
+              await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
+              const p=await ctx.newPage();
+              try{await p.goto(origin+'/'+file,{waitUntil:'load',timeout:20000});
+                const x=await p.locator('.ptj-nav').evaluate(n=>({cols:getComputedStyle(n).gridTemplateColumns.split(/\s+/).length,live:n.querySelector('a[href^="live"]')?.getAttribute('href'),overflow:n.scrollWidth>n.clientWidth+2}));
+                if(x.cols!==(width<600?3:10)||x.overflow||x.live!==(width<600?'live-m.html':'live.html'))throw Error(JSON.stringify(x));
+                pass++;console.log('PASS',file,width,JSON.stringify(x));
+              }catch(e){fail++;console.log('FAIL',file,width,String(e));}finally{await ctx.close();}
+            }
+            await browser.close();console.log('SUMMARY',pass,fail);if(fail)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/pt-ui/verify.cjs
