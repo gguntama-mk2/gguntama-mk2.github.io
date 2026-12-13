@@ -1,0 +1,47 @@
+name: Combo punish production HTTPS
+on:
+  push:
+    branches: [verify/combo-https42-20261213]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ef3b85ab3c863076c8bf082b2445ea78970b59cb
+          persist-credentials: false
+      - name: Require exact successful deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            result=$(gh api repos/gguntama-mk2/gguntama-mk2.github.io/actions/runs/49076813750 --jq '.head_sha+" "+.status+" "+(.conclusion//"pending")')
+            case "$result" in
+              "ef3b85ab3c863076c8bf082b2445ea78970b59cb completed success") exit 0;;
+              "ef3b85ab3c863076c8bf082b2445ea78970b59cb completed "*) exit 1;;
+              "ef3b85ab3c863076c8bf082b2445ea78970b59cb "*) sleep 5;;
+              *) exit 1;;
+            esac
+          done
+          exit 1
+      - name: Read only twelve published assets
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['pc.html','m.html','sp.html','js/lazy-split41.js','jsp/lazy-split41.js','js/combo-style39.js','jsp/combo-style39.js','js/punish-style39.js','jsp/punish-style39.js','pt-combo-runtime39.js','pt-punish-runtime39.js','pt-combo-data39.js']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=ef3b85ab',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e:return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=4) as ex:results=list(ex.map(check,paths))
+          for p,ok,h in results:print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results);print('SUMMARY',n,len(paths));assert n==len(paths)
+          PY
