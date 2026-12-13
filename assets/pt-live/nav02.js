@@ -9,3 +9,52 @@ window.addEventListener('click',e=>{
  window.MN?.close();window.location.assign(target);
 },true);
 })();
+
+
+/* PROJECT T Community Polls: public navigation only. No API, authentication or voting changes. */
+(function installPollNav(w){
+  'use strict';
+  const d=w.document, page=w.location.pathname.split('/').pop();
+  const pages=new Set(['pc.html','sp.html','m.html','match-stats.html','m-stats.html','analytics.html','m-analytics.html','statistics.html','m-statistics.html','analytics-history-bf28.html','m-analytics-history-bf28.html','live.html','live-m.html','community-polls.html','m-community-polls.html','about.html','terms.html','privacy.html']);
+  if(!pages.has(page)||w.__PT_POLL_NAV01)return;
+  w.__PT_POLL_NAV01=true;
+  const selector='nav.pagenav,nav.mn-links,nav.a-nav,nav.ptj-nav';
+  function target(live){
+    const href=live.getAttribute('href')||live.getAttribute('data-pt-live-link')||live.getAttribute('data-menu-href');
+    const mobile=href==='live-m.html'||page==='sp.html'||page==='m.html'||page.startsWith('m-')||page==='live-m.html'||(page==='match-stats.html'&&/(?:^\?|&)from=sp(?:&|$)/.test(w.location.search));
+    return mobile?'m-community-polls.html':'community-polls.html';
+  }
+  function mount(){
+    for(const nav of d.querySelectorAll(selector)){
+      if(nav.querySelector('[data-pt-poll-nav]'))continue;
+      const live=nav.querySelector(':scope > button[data-go="live"],:scope > a[href="live.html"],:scope > a[href="live-m.html"]');
+      if(!live)continue;
+      const to=target(live), link=live.cloneNode(true);
+      link.removeAttribute('id');link.removeAttribute('aria-current');link.removeAttribute('data-pt-live-link');
+      link.setAttribute('data-pt-poll-nav',to);link.setAttribute('aria-label','みんなの統計');
+      if(link.tagName==='A')link.setAttribute('href',to);
+      else{
+        link.setAttribute('type','button');link.setAttribute('data-go','community-polls');
+        if(link.hasAttribute('data-menu-href'))link.setAttribute('data-menu-href',to);
+      }
+      const label=link.querySelector('.a-nav-label,.ptM32-label,b');
+      if(label)label.textContent='みんなの統計';else link.textContent='みんなの統計';
+      const en=link.querySelector('.en');if(en)en.textContent='Community Polls';
+      const icon=link.querySelector('svg path');if(icon)icon.setAttribute('d','M4 20V12h4v8 M10 20V4h4v16 M16 20V8h4v12');
+      if(page===to)link.setAttribute('aria-current','page');
+      live.insertAdjacentElement('afterend',link);
+    }
+  }
+  w.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0)return;
+    const b=e.target?.closest?.('button[data-pt-poll-nav]');
+    if(!b||!b.closest(selector)||b.disabled||b.getAttribute('aria-disabled')==='true')return;
+    const to=b.getAttribute('data-pt-poll-nav');
+    if(to!=='community-polls.html'&&to!=='m-community-polls.html')return;
+    e.preventDefault();e.stopImmediatePropagation();
+    w.MN?.close();const dialog=b.closest('dialog[open]');if(dialog)dialog.close();
+    if(page!==to)w.location.assign(to);
+  },true);
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+  w.addEventListener('pageshow',mount);
+})(window);
