@@ -1,0 +1,1 @@
+/* MTitleIcon01: only non-character title elements. */header.top .gtitle{gap:6px}header.top .gtitle::before{content:"";display:block;width:26px;height:26px;flex:0 0 26px;background:url("a/8ed60d4990db.svg") center/contain no-repeat}

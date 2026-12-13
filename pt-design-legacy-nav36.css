@@ -1,0 +1,1 @@
+html body > nav.pagenav.pagenav{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;min-width:0} html body > nav.pagenav.pagenav>button{min-width:0;min-height:44px;font-size:clamp(10px,3vw,13px);white-space:normal;overflow-wrap:anywhere}
