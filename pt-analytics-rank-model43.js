@@ -4,7 +4,7 @@ const rankMetric=(rows,sample_count,status='NOT_PROVIDED')=>({
     rows,sample_count,status:rows.length?'AVAILABLE_AGGREGATE':status,
   });
   
-function rankAggregate(scope,source,extension,ranks,minimum,unavailable='NOT_PROVIDED'){
+function rankAggregate(scope,source,extension,ranks,minimum,unavailable='NOT_PROVIDED',includeMatchup=true){
     const selected=new Set(ranks),raw=scope.metrics;
     // Player counts are last-observed ranks, separate from the rank at each match.
     const distribution=rankMetric(raw.rank.rows.filter(row=>selected.has(row.id)),raw.rank.sample_count);
@@ -33,7 +33,7 @@ function rankAggregate(scope,source,extension,ranks,minimum,unavailable='NOT_PRO
         if(denominator!==null&&denominator>=minimum)usage.push({id,count,share:count/denominator,partial});
         win.push({id,denominator:count,wins,losses,win_rate:wins/count,partial});
       }
-      if(extension.status!=='AVAILABLE')continue;
+      if(!includeMatchup||extension.status!=='AVAILABLE')continue;
       const opponents=new Map(),residualRanks=new Set();
       for(const [rank,w,l] of rows){
         const matches=byRankPair.get(JSON.stringify([id,rank]))||[];
@@ -95,6 +95,30 @@ function rankPeriodMatches(scope,sources){
   const status=known&&denominator<minimum?'INSUFFICIENT_SAMPLE':'NOT_PROVIDED';
   return {denominator,extension:{status:matchupReady?'AVAILABLE':'MATCHUP_LIMIT_REACHED'},metrics:{rank:distribution,usage:metric(usage,denominator,status),win:metric(win,denominator,status),matchup:metric(matchup,denominator,matchupReady?status:'NOT_PROVIDED')}};
 }
+  // Incremental mobile merge: keep one day's result at a time, not a year's matchup arrays.
+  function rankPeriodMergeStreaming(scope,views,ranks,minimum){
+    const metric=(rows,sample_count,status='NOT_PROVIDED')=>({rows,sample_count,status:rows.length?'AVAILABLE_AGGREGATE':status});
+    const distribution=metric(scope.metrics.rank.rows.filter(row=>ranks.includes(row.id)),scope.metrics.rank.sample_count);
+    const empty=()=>({denominator:null,extension:null,metrics:{rank:distribution,usage:metric([],0),win:metric([],0),matchup:metric([],0)}});
+    const keys=['usage','win','matchup'],maps=Object.fromEntries(keys.map(k=>[k,new Map()]));
+    let count=0,denominator=0,known=true,matchupReady=true;
+    for(const view of views){
+      if(!view?.extension)return empty();
+      count++;
+      if(!Number.isSafeInteger(view.denominator)||view.denominator<0)known=false;else denominator+=view.denominator;
+      if(view.extension.status!=='AVAILABLE'){matchupReady=false;maps.matchup.clear();}
+      for(const key of keys){
+        if(key==='matchup'&&!matchupReady)continue;
+        for(const r of view.metrics[key].rows){const k=JSON.stringify(r.id),v=maps[key].get(k)||{id:r.id,n:0,wins:0,losses:0,days:0,partial:false};v.n+=key==='usage'?r.count:r.denominator;v.wins+=r.wins||0;v.losses+=r.losses||0;v.days++;v.partial=v.partial||!!r.partial;maps[key].set(k,v);}
+      }
+    }
+    if(!count)return empty();
+    if(!known)denominator=null;
+    const collect=key=>[...maps[key].values()].filter(v=>v.n>=minimum).map(v=>key==='usage'?{id:v.id,count:v.n,share:v.n/denominator,partial:v.partial||v.days!==count}:{id:v.id,denominator:v.n,wins:v.wins,losses:v.losses,win_rate:v.wins/v.n,partial:v.partial||v.days!==count});
+    const usage=known&&denominator>=minimum?collect('usage'):[],win=collect('win'),matchup=matchupReady?collect('matchup'):[];
+    const status=known&&denominator<minimum?'INSUFFICIENT_SAMPLE':'NOT_PROVIDED';
+    return {denominator,extension:{status:matchupReady?'AVAILABLE':'MATCHUP_LIMIT_REACHED'},metrics:{rank:distribution,usage:metric(usage,denominator,status),win:metric(win,denominator,status),matchup:metric(matchup,denominator,matchupReady?status:'NOT_PROVIDED')}};
+  }
   
-return Object.freeze({rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge});
+return Object.freeze({rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge,rankPeriodMergeStreaming});
 })();
