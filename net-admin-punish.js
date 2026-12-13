@@ -1,7 +1,7 @@
 /* PN06：管理者ページ「確定反撃表」> 自キャラ確反表(NET)の編集（隔離・実API接続なし）。
    ・タブを開く(mount)まで通信・読込なし。DOMは textContent / createElement のみ。
    ・組み込み(NET原本)は不変。保存するのは原本との差(上書き)だけ。k<0（技表外）は保持・取り外しのみ、新規追加は不可。
-   ・発生Fだけでは「確認済み」にしない。原本にある行＝既存、原本に無い技＝管理者確認が付くまで下書きのみ（公開不可）。 */
+   ・管理者の明示的な選択・保存を優先する。発生Fは参考表示のみ。技IDの同一性と権限の検証は維持する。 */
 (function () {
   "use strict";
   var C = window.PTCore, MIN_F = C.MIN_F, MAX_F = C.MAX_F, STD = C.STD, SHOW = 6;
@@ -283,13 +283,13 @@
       if (issues.errors.length || issues.unverified.length) {
         var localIssues = h("ul", { class: "pn-inline-errors", "data-act": "slot-errors" });
         issues.errors.forEach(function(msg) { localIssues.appendChild(h("li", { class: "pn-input-error", text: msg })); });
-        if (issues.unverified.length) localIssues.appendChild(h("li", { class: "pn-input-warning", text: "保存時に技表と発生を照合する技：" + issues.unverified.length + "件" }));
+        if (issues.unverified.length) localIssues.appendChild(h("li", { class: "pn-input-warning", text: "保存時に管理者の登録を反映する技：" + issues.unverified.length + "件" }));
         row.appendChild(localIssues);
       }
       if (issues.errors.length) { row.setAttribute("data-invalid", "true"); sel.setAttribute("aria-invalid", "true"); }
       ui.main.appendChild(row);
     });
-    var v = pageValidation; ui.errs.replaceChildren(); C.publishHolds(S.edit, c.builtin, c.policy).forEach(function (x) { ui.errs.appendChild(h("li", { class: "pn-hold", "data-hold": x.code, text: "【保留】" + C.HOLD_TEXT[x.code] })); }); if (c.effective && (c.effective.suspended || c.effective.stopped)) ui.errs.appendChild(h("li", { class: "pn-hold", "data-suspended": "1", text: "【停止中】公開済みの設定は、保留解除の承認が失効したため停止し、検証済みの旧版の表示に戻しています。旧版が確認できない場合は表示を停止します（設定自体は消えていません）" })); if (!c.has_net) ui.errs.appendChild(h("li", { class: "pn-hint", "data-netless": "1", text: "このキャラには組み込みの確反表がありません。公開後は標準枠と追加した枠だけが対象になります。" })); v.errors.forEach(function (e) { ui.errs.appendChild(h("li", { text: e })); }); if (v.unverified.length) ui.errs.appendChild(h("li", { class: "pn-warn", text: "保存時に技表と発生を照合する技が " + v.unverified.length + " 件あります。技表変更がある場合は選び直してください。" }));
+    var v = pageValidation; ui.errs.replaceChildren(); C.publishHolds(S.edit, c.builtin, c.policy).forEach(function (x) { ui.errs.appendChild(h("li", { class: "pn-hold", "data-hold": x.code, text: "【保留】" + C.HOLD_TEXT[x.code] })); }); if (c.effective && (c.effective.suspended || c.effective.stopped)) ui.errs.appendChild(h("li", { class: "pn-hold", "data-suspended": "1", text: "【停止中】公開済みの設定は、保留解除の承認が失効したため停止し、検証済みの旧版の表示に戻しています。旧版が確認できない場合は表示を停止します（設定自体は消えていません）" })); if (!c.has_net) ui.errs.appendChild(h("li", { class: "pn-hint", "data-netless": "1", text: "このキャラには組み込みの確反表がありません。公開後は標準枠と追加した枠だけが対象になります。" })); v.errors.forEach(function (e) { ui.errs.appendChild(h("li", { text: e })); }); if (v.unverified.length) ui.errs.appendChild(h("li", { class: "pn-warn", text: "保存時に管理者の登録を反映する技が " + v.unverified.length + " 件あります。技IDの同一性に問題がある場合のみ選び直してください。" }));
     syncBar();
   }
   function syncBar() { var v = validation();ui.bar.querySelectorAll("button").forEach(function (b) { b.disabled = frozen() && b !== ui.confirm; }); ui.save.disabled = !!v.errors.length || frozen() || !S.cur; if (S.cur && S.cur.blocked) ui.bar.querySelectorAll("button").forEach(function (b) { if (["下書き保存", "プレビュー", "公開", "登録技を一括確認"].indexOf(b.textContent) >= 0) b.disabled = true; }); if (ui.unpubBtn) ui.unpubBtn.disabled = ui.unpubBtn.disabled || !(S.cur && S.cur.published);
@@ -322,8 +322,8 @@
       if(orderSelect.value==="name") all.sort(function(a,b){return String(a.name).localeCompare(String(b.name),"ja")||a.k-b.k;});
       resultCount.textContent=all.length+"件の候補";
       all.forEach(function(m,i){var over=startupFrame(m)>f,dup=chosen[m.k];
-        var li=h("li",{id:"pn-picker-option-"+i,"data-active":"false"}),btn=h("button",{type:"button","data-k":String(m.k),disabled:!!dup||over,text:m.name+"（"+m.command+"・発生"+m.startup+"）"+(dup?" 登録済み":"")+(over?" ⚠発生がこの枠より遅い":""),onclick:function(){
-          if(!valid() || dup || over) return; var current=slotOf(slot);
+        var li=h("li",{id:"pn-picker-option-"+i,"data-active":"false"}),btn=h("button",{type:"button","data-k":String(m.k),disabled:!!dup,text:m.name+"（"+m.command+"・発生"+m.startup+"）"+(dup?" 登録済み":"")+(over?"（発生は参考値）":""),onclick:function(){
+          if(!valid() || dup) return; var current=slotOf(slot);
           if(!current || current.mode!=="manual" || current.moves.some(function(x,index){return index!==replacement&&x.k===m.k;})) return;
           if(replacement === undefined && current.moves.length>=C.MAX_MOVES) return note("技が多すぎます（"+C.MAX_MOVES+"件まで）","err");
           if(edit(function(){
@@ -460,7 +460,7 @@
     var rows=clone(slots), byId=new Map(c.char.moves.map(function(m){return [m.k,m];}));
     if(!Array.isArray(rows))return rows;
     rows.forEach(function(slot){if(!slot||!Array.isArray(slot.moves))return;slot.moves.forEach(function(m){
-      if(m && m.raw===undefined && !m.review && byId.has(m.k) && startupFrame(byId.get(m.k))<=C.frameOf(slot.slot_id))m.att=true;
+      if(m && m.raw===undefined && !m.review && byId.has(m.k))m.att=true;
     });});
     return rows;
   }
@@ -473,7 +473,7 @@
     var v=C.validateSlots(desired,c.char.moves,c.builtin);
     if(v.errors.length)return note("入力エラーがあるため保存できません。編集は保持しています。","err");
     if(publishAfter){var changed=new Set(C.overrides(desired,c.builtin).map(function(s){return s.slot_id;}));
-      if(v.unverified.some(function(m){return changed.has(m.slot);}))return note("変更した技の発生・技表を確認し、該当技を選び直してください。編集は保持しています。","err");
+      if(v.unverified.some(function(m){return changed.has(m.slot);}))return note("技IDの同一性を確認できない技があります。該当技を選び直してください。編集は保持しています。","err");
       var holds=C.publishHolds(desired,c.builtin,c.policy);if(holds.length)return note(C.HOLD_TEXT[holds[0].code],"err");}
     var op=null,kind=null,receipt=null,latest=null;
     ++S.readSeq;S.busy=true;render();note(publishAfter?"公開中…":"下書き保存中…");

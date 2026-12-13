@@ -1,0 +1,98 @@
+name: Public pinned-base crypto compatibility
+on:
+  push:
+    branches:
+      - 'security/pc-m-hardening01-20261213'
+    paths:
+      - '.github/workflows/security-public-crypto-compat.yml'
+permissions:
+  contents: read
+jobs:
+  crypto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Acquire exact public dependencies for offline compatibility
+        shell: bash
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          mkdir "$dir/wheels"
+          printf '%s\n' \
+            'cffi==2.1.1 --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf' \
+            'pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e' > "$dir/common.lock"
+          cp "$dir/common.lock" "$dir/old.lock"
+          cp "$dir/common.lock" "$dir/new.lock"
+          printf '%s\n' 'cryptography==45.0.7 --hash=sha256:b6a0e535baec27b528cb07a119f321ac024592388c5681a5ced167ae98e9fff3' >> "$dir/old.lock"
+          printf '%s\n' 'cryptography==51.0.1 --hash=sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54' > "$dir/new-wheel.lock"
+          cat "$dir/new-wheel.lock" >> "$dir/new.lock"
+          for lock in old new-wheel; do
+            python -m pip --isolated --disable-pip-version-check download --no-cache-dir --no-deps --only-binary=:all: --index-url https://pypi.org/simple --platform manylinux_2_34_x86_64 --platform manylinux2014_x86_64 --implementation cp --python-version 3.12 --abi cp312 --abi abi3 --require-hashes -r "$dir/$lock.lock" -d "$dir/wheels"
+          done
+          test "$(find "$dir/wheels" -maxdepth 1 -type f | wc -l)" -eq 4
+          cat > "$dir/probe.py" <<'PY'
+          # Generic public-library interoperability test; no application code or credentials.
+          import base64, hashlib, json, sys
+          from pathlib import Path
+          import cryptography
+          from cryptography.fernet import Fernet, InvalidToken
+          from cryptography.exceptions import InvalidSignature
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+          from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+          mode, expected, name = sys.argv[1:4]
+          assert cryptography.__version__ == expected
+          assert sys.version_info[:2] == (3, 12)
+          message = "Public synthetic interoperability / 日本語".encode()
+          derived = base64.urlsafe_b64encode(hashlib.sha256(b"public-synthetic-input").digest())
+          fixture = Path(name)
+          if mode == "make":
+              key = Fernet.generate_key()
+              signer = Ed25519PrivateKey.generate()
+              data = [expected, key.decode(), Fernet(key).encrypt(message).decode(),
+                      Fernet(derived).encrypt(message).decode(),
+                      signer.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(),
+                      signer.sign(message).hex()]
+              fixture.write_text(json.dumps(data), encoding="utf-8")
+          else:
+              producer, key, token, derived_token, public, signature = json.loads(fixture.read_text())
+              assert producer == sys.argv[4]
+              cipher = Fernet(key.encode())
+              assert cipher.decrypt(token.encode()) == message
+              assert Fernet(derived).decrypt(derived_token.encode()) == message
+              verifier = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public))
+              verifier.verify(bytes.fromhex(signature), message)
+              damaged = bytearray(base64.urlsafe_b64decode(token))
+              damaged[-1] ^= 1
+              try:
+                  cipher.decrypt(base64.urlsafe_b64encode(damaged))
+              except InvalidToken:
+                  pass
+              else:
+                  raise AssertionError("Tampered token accepted")
+              try:
+                  verifier.verify(bytes.fromhex(signature), message + b"!")
+              except InvalidSignature:
+                  pass
+              else:
+                  raise AssertionError("Tampered signature accepted")
+              print("CRYPTO_COMPAT=5/5 producer=" + producer + " consumer=" + expected)
+          PY
+          image='docker.io/library/python:3.12-slim@sha256:a0e2dd78cc679ddfffea960fe45ecfcff9ac2f68d67917a0edfcde5c2100151b'
+          docker pull --platform linux/amd64 "$image"
+          docker run --rm --platform linux/amd64 --network none --mount "type=bind,source=$dir,target=/inputs,readonly" "$image" sh -eu -c '
+            python -V
+            for v in old new; do
+              python -m venv "/tmp/$v"
+              "/tmp/$v/bin/python" -m pip --disable-pip-version-check install --no-index --no-cache-dir --find-links=/inputs/wheels --require-hashes -r "/inputs/$v.lock"
+              "/tmp/$v/bin/python" -m pip check
+            done
+            /tmp/old/bin/python /inputs/probe.py make 45.0.7 /tmp/old.json
+            /tmp/new/bin/python /inputs/probe.py make 51.0.1 /tmp/new.json
+            /tmp/new/bin/python /inputs/probe.py verify 51.0.1 /tmp/old.json 45.0.7
+            /tmp/old/bin/python /inputs/probe.py verify 45.0.7 /tmp/new.json 51.0.1
+            echo PINNED_BASE_CRYPTO_COMPAT_10_OF_10
+          '
