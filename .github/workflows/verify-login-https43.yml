@@ -1,0 +1,32 @@
+name: Login separation production HTTPS
+on:
+  push:
+    branches: [verify/login-https43-20261213]
+permissions:
+  contents: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e1591ee2db29954faaa6d9138fa95a208ef123ab
+          persist-credentials: false
+      - name: Compare seven published static assets
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['pc.html','m.html','sp.html','js/lazy-split43.js','jsp/lazy-split43.js','pt-login-runtime42.js','pt-login-style42.js']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=e1591ee2',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e:return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=3) as ex:results=list(ex.map(check,paths))
+          for p,ok,h in results:print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results);print('SUMMARY',n,len(paths));assert n==len(paths)
+          PY
