@@ -1,0 +1,4 @@
+/* M community polls heading only: reuse PC's existing Dela Gothic One glyph supplements. */
+@font-face{font-family:"PT Poll Title Supplement";font-style:normal;font-weight:400;font-display:block;src:url("assets/pt-poll-heading/dela-gothic-one-100-400-normal.woff2") format("woff2");unicode-range:U+7D71}
+@font-face{font-family:"PT Poll Title Supplement";font-style:normal;font-weight:400;font-display:block;src:url("assets/pt-poll-heading/dela-gothic-one-112-400-normal.woff2") format("woff2");unicode-range:U+8A08}
+html[data-pt-variant="m"] .a-top .a-brand{font-family:"PT Poll Title Supplement","Dela Gothic One","Dela Gothic One Kanji","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;}
