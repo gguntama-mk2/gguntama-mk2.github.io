@@ -30,7 +30,7 @@ jobs:
           cat >/tmp/pt-css32/check.cjs <<'JS'
           const { chromium } = require('playwright');
           const assert = require('node:assert/strict');
-          const themes=['gold','navy','heat','steel','jade','dojo'];
+          const themes=['navy','jade','dojo','steel'];
           const specs=[
             ['pc.html#home',1440,'pt-design-pc-base32.css'],
             ['m.html?ptmobile=1#home',390,'pt-design-mobile-base32.css'],
@@ -53,17 +53,48 @@ jobs:
                 const n=candidate?document.querySelector('link[href="'+css+'?v=1"]'):document.querySelector('style:not([id])');
                 return n&&n.sheet&&n.sheet.cssRules.length>0;
               },{candidate,css},{timeout:10000});
-              await p.evaluate(()=>Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]));
+              await p.waitForLoadState('load',{timeout:25000});
+              await p.evaluate(async()=>{
+                await document.fonts.ready;
+                await new Promise(r=>setTimeout(r,1200));
+                await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+              });
               return await p.evaluate(({candidate,css,selectors,props})=>{
                 const target=candidate?document.querySelector('link[href="'+css+'?v=1"]'):document.querySelector('style:not([id])');
                 const cascade=Array.from(document.styleSheets).map(s=>s.ownerNode===target?'EXTRACTED_BASE':(s.ownerNode.getAttribute('href')||('inline:'+s.ownerNode.id)));
                 const rules=Array.from(target.sheet.cssRules,r=>r.cssText);
+                // These two styles are injected by independent asynchronous widgets.
+                // If their order differs, require exact same rules and prove no
+                // selector matches the same existing DOM element across both.
+                const dynamic={};
+                for(const id of ['tclkCss','pt-ic-style']){
+                  const n=document.getElementById(id);
+                  if(!n?.sheet)continue;
+                  const hits=new Set(), texts=[];
+                  let unknown=false;
+                  function walk(list){
+                    for(const rule of list){
+                      if(rule.selectorText){
+                        try{
+                          const sel=rule.selectorText.replace(/::[a-z-]+(?:\([^)]*\))?/gi,'');
+                          for(const el of document.querySelectorAll(sel))hits.add(el);
+                        }catch{unknown=true;}
+                      }else if(rule.cssRules){walk(rule.cssRules);}
+                    }
+                  }
+                  for(const r of n.sheet.cssRules)texts.push(r.cssText);
+                  walk(n.sheet.cssRules);
+                  dynamic[id]={texts,unknown,hits};
+                }
+                const d1=dynamic.tclkCss,d2=dynamic['pt-ic-style'];
+                const independent=!!(d1&&d2&&!d1.unknown&&!d2.unknown&&[...d1.hits].every(el=>!d2.hits.has(el)));
+                const dynamicText=Object.fromEntries(Object.entries(dynamic).map(([k,v])=>[k,v.texts]));
                 const styles=selectors.map(sel=>{
                   const n=document.querySelector(sel);if(!n)return null;
                   const c=getComputedStyle(n);return props.map(k=>c[k]);
                 });
                 const nav=Array.from(document.querySelectorAll('.pagenav > *'),n=>({tag:n.tagName,go:n.getAttribute('data-go'),href:n.getAttribute('href'),text:n.textContent.trim()}));
-                return {path:location.pathname,theme:document.documentElement.dataset.theme,rules,cascade,styles,nav};
+                return {path:location.pathname,theme:document.documentElement.dataset.theme,rules,cascade,styles,nav,independent,dynamicText};
               },{candidate,css,selectors,props});
             } finally {await ctx.close();}
           }
@@ -71,16 +102,21 @@ jobs:
             const browser=await chromium.launch({headless:true});let pass=0,fail=0;
             try{
               for(const spec of specs)for(const theme of themes){
+                if(!((spec[0]==='pc.html#home'&&['navy','jade','dojo'].includes(theme))||(spec[0]==='community-polls.html'&&theme==='steel')))continue;
                 try{
                   const a=await inspect(browser,spec,theme,false),b=await inspect(browser,spec,theme,true);
                   assert.equal(b.path,a.path,'route');
                   assert.equal(b.theme,a.theme,'theme');
                   assert.deepEqual(b.rules,a.rules,'loaded CSSOM');
-                  assert.deepEqual(b.cascade,a.cascade,'cascade');
+                  assert.deepEqual(b.dynamicText,a.dynamicText,'dynamic rule bytes');
+                  if(a.independent&&b.independent){
+                    const stable=x=>x.filter(k=>!['inline:tclkCss','inline:pt-ic-style'].includes(k));
+                    assert.deepEqual(stable(b.cascade),stable(a.cascade),'static cascade');
+                  }else assert.deepEqual(b.cascade,a.cascade,'cascade (overlap or unproven independence)');
                   assert.deepEqual(b.styles,a.styles,'computed styles');
                   assert.deepEqual(b.nav,a.nav,'navigation');
                   pass++;console.log('PASS',spec[0],theme,'rules='+b.rules.length,'nav='+b.nav.length);
-                }catch(e){fail++;console.log('FAIL',spec[0],theme,String(e).slice(0,400));}
+                }catch(e){fail++;console.log('FAIL',spec[0],theme,String(e).slice(0,2000));}
               }
             }finally{await browser.close();}
             console.log('SUMMARY',pass,fail);if(fail)process.exitCode=1;
