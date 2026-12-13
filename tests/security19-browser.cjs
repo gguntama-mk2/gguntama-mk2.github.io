@@ -134,11 +134,14 @@ async function remaining(browser, origin, file, width) {
              document.documentElement.hasAttribute('data-pt-m30-pending')||
              !view||view.getBoundingClientRect().width<=0||getComputedStyle(view).display==='none') return false;
           if(route==='sheet'){
-            if(!window.PTMoveMedia||!view.querySelector('input[type="search"]'))return false;
-            if(document.getElementById('charName'))return !!document.getElementById('charName').textContent.trim();
-            const card=view.querySelector('#list article.card[data-i]');
-            return !!card && card.getBoundingClientRect().width>0 && !!card.textContent.trim() &&
-              !!card.querySelector('button');
+            if(!window.PTMoveMedia)return false;
+            if(document.getElementById('charName'))return !!view.querySelector('input[type="search"]') &&
+              !!document.getElementById('charName').textContent.trim();
+            const list=view.querySelector('#t02List'),search=view.querySelector('#t02Search');
+            const card=list?.querySelector('article.move-card[data-i]');
+            return !!search && search.getBoundingClientRect().width>0 && !!card &&
+              card.getBoundingClientRect().width>0 && !!card.querySelector('.nt')?.textContent.trim() &&
+              !!card.querySelector('button.head');
           }
           const el=document.getElementById(host), content=el?.shadowRoot||el;
           if(!content||!content.textContent.trim()||!content.querySelector('button,a,input,h1,h2,h3,p,table,div'))return false;
@@ -147,7 +150,26 @@ async function remaining(browser, origin, file, width) {
         assert.equal(new URL(page.url()).pathname,'/'+file);
         assert.equal(await page.locator('[data-pt-lazy-notice="1"]').count(),0);
         console.log('PASS '+file+' '+route+' isolated route render');
-      } catch(err) {failed++;console.error('FAIL '+file+' '+route+' '+err.message.split('\n')[0]);}
+      } catch(err) {
+        failed++;
+        console.error('FAIL '+file+' '+route+' '+err.message.split('\n')[0]);
+        if(route==='sheet'){
+          try {
+            const info=await page.evaluate(()=>{
+              const v=document.getElementById('viewSheet');
+              const inspect=sel=>{const e=document.querySelector(sel);return e?{count:document.querySelectorAll(sel).length,
+                width:Math.round(e.getBoundingClientRect().width),display:getComputedStyle(e).display}:null;};
+              return {page:window.pageNow?.(),pageAttr:document.documentElement.dataset.page,
+                pending:document.documentElement.dataset.ptM30Pending||null,media:!!window.PTMoveMedia,
+                view:v?.className||'',native:inspect('#list article.card[data-i]'),
+                list:inspect('#t02List'),search:inspect('#t02Search'),card:inspect('#t02List article.move-card[data-i]'),
+                alternate:inspect('#ptM22-pane details.ptM22-card[data-i]'),
+                status:document.querySelector('#viewSheet .sp-status')?.textContent.slice(0,200)||null};
+            });
+            console.error('SHEET_DIAGNOSTIC '+file+' '+JSON.stringify(info));
+          }catch(_){}
+        }
+      }
       finally {await page.close();}
     }
   } finally {await context.close();}
