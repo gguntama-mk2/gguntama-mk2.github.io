@@ -1,0 +1,47 @@
+name: Calendar independent production HTTPS
+on:
+  push:
+    branches: [verify/calendar-https41-20261213]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 262a931016daa51caf8d1b1e2f388728e88ef240
+          persist-credentials: false
+      - name: Require exact successful deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            result=$(gh api repos/gguntama-mk2/gguntama-mk2.github.io/actions/runs/49075898570 --jq '.head_sha+" "+.status+" "+(.conclusion//"pending")')
+            case "$result" in
+              "262a931016daa51caf8d1b1e2f388728e88ef240 completed success") exit 0;;
+              "262a931016daa51caf8d1b1e2f388728e88ef240 completed "*) exit 1;;
+              "262a931016daa51caf8d1b1e2f388728e88ef240 "*) sleep 5;;
+              *) exit 1;;
+            esac
+          done
+          exit 1
+      - name: Read only seven changed static assets
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['pc.html','m.html','sp.html','js/lazy-calendar40.js','jsp/lazy-calendar40.js','pt-calendar-model40.js','pt-calendar-runtime40.js']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=262a9310',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e:return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=3) as ex:results=list(ex.map(check,paths))
+          for p,ok,h in results:print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results);print('SUMMARY',n,len(paths));assert n==len(paths)
+          PY
