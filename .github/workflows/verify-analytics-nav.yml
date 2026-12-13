@@ -1,0 +1,52 @@
+name: Remaining analytics navigation acceptance (isolated)
+on:
+  push:
+    branches: [verify/analytics-nav-20261213]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 848eaff644c3b5246d6180add9080ea55cf96408
+          persist-credentials: false
+      - run: |
+          npm install --prefix /tmp/pt-nav --no-audit --no-fund playwright@1.51.1
+          /tmp/pt-nav/node_modules/.bin/playwright install chromium --with-deps
+      - name: Test only the two remaining analytics pages
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/pt-http.log 2>&1 &
+          cat >/tmp/pt-nav/check.cjs <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const origin='http://127.0.0.1:8765';
+            let pass=0,fail=0;
+            for(const [file,live,width,cols] of [['analytics.html','live.html',1440,10],['m-analytics.html','live-m.html',390,3]])for(const theme of ['gold','navy','heat','steel','jade','dojo']){
+              const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+              await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+              await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('data:')?r.continue():r.abort());
+              const p=await ctx.newPage();
+              try{
+                await p.goto(origin+'/'+file,{waitUntil:'domcontentloaded',timeout:20000});
+                const a=p.locator('#a-nav a[href="'+live+'"]');
+                await a.waitFor({state:'visible',timeout:5000});
+                const v=await p.locator('#a-nav').evaluate(n=>({cols:getComputedStyle(n).gridTemplateColumns.split(/\s+/).length,count:n.children.length,theme:document.documentElement.dataset.theme,overflow:n.scrollWidth>n.clientWidth+2||n.getBoundingClientRect().right>innerWidth+2}));
+                if(v.cols!==cols||v.count!==19||v.theme!==theme||v.overflow)throw Error(JSON.stringify(v));
+                await Promise.all([p.waitForURL(origin+'/'+live,{timeout:5000}),a.click()]);
+                await p.goto(origin+'/'+file,{waitUntil:'domcontentloaded'});
+                await p.locator('#a-menu').click({timeout:5000});
+                const m=p.locator('#a-menu-dialog button[data-menu-href="'+live+'"]');
+                await m.waitFor({state:'visible',timeout:5000});
+                await Promise.all([p.waitForURL(origin+'/'+live,{timeout:5000}),m.click()]);
+                pass++;console.log('PASS',file,theme,JSON.stringify(v),'both LIVE routes');
+              }catch(e){fail++;console.log('FAIL',file,theme,String(e));}
+              finally{await ctx.close();}
+            }
+            await browser.close();console.log('SUMMARY',pass,fail);if(fail)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/pt-nav/check.cjs
