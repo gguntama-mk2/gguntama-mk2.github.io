@@ -8,6 +8,7 @@ const root = process.cwd();
 const loginOnly = process.argv.includes('--login-only');
 const remainingOnly = process.argv.includes('--remaining-only');
 const mobileSheetOnly = process.argv.includes('--mobile-sheet-only');
+const iconsOnly = process.argv.includes('--icons-only');
 const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
@@ -78,6 +79,32 @@ async function check(browser, origin, file, width, skin) {
     assert.equal(computed.anchor,'none');
     assert(computed.visible,'combo search is not visible');
     console.log('PASS '+file+' combo shadow CSS and drag rule');
+    if (iconsOnly) {
+      await page.waitForFunction(() => {
+        const root=document.getElementById('cbHost')?.shadowRoot;
+        return !!root?.querySelector('link[href*="pt-combo-icons-security25.css"]')?.sheet;
+      },null,{timeout:15000});
+      const icons=await page.evaluate(()=>{
+        const root=document.getElementById('cbHost').shadowRoot;
+        const sheet=root.querySelector('link[href*="pt-combo-icons-security25.css"]').sheet;
+        const rules=Array.from(sheet.cssRules).filter(r=>r.style?.backgroundImage);
+        const results=rules.map(rule=>{
+          const sample=document.createElement('span');
+          sample.className='ci '+rule.selectorText.slice(1);
+          root.append(sample);
+          const style=getComputedStyle(sample);
+          const result={background:style.backgroundImage,display:style.display};
+          sample.remove();
+          return result;
+        });
+        return {count:rules.length,valid:results.filter(x=>x.background.includes('/a/')&&x.display==='inline-block').length};
+      });
+      assert.equal(icons.count,32);
+      assert.equal(icons.valid,32);
+      assert(seen.has('/pt-combo-icons-security25.css'));
+      console.log('PASS '+file+' 32/32 external command icon CSS rules');
+      return;
+    }
     }
     await page.goto(origin+'/'+file+'?security19=login#login',{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForFunction(() => {
