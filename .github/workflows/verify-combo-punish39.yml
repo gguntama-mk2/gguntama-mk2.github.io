@@ -1,0 +1,90 @@
+name: Combo punish separation39 differential
+on:
+  push:
+    branches: [verify/combo-punish39-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f5ec51baba918ede49173e2e2bf10ecebe20e75
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 04a59ed93ca5157e69a8b4174e38b5f4bdf0e29a
+          path: candidate
+          persist-credentials: false
+      - name: Exact source and data parity
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const get=(dir,path)=>fs.readFileSync(dir+'/'+path,'utf8');
+          const data=get('candidate','pt-combo-data39.js');
+          const specs=[['js/16.js','js/combo-style39.js','pt-combo-runtime39.js','CB'],['jsp/15.js','jsp/combo-style39.js','pt-combo-runtime39.js','CB'],['js/18.js','js/punish-style39.js','pt-punish-runtime39.js','PN'],['jsp/17.js','jsp/punish-style39.js','pt-punish-runtime39.js','PN']];
+          for(const [original,style,runtime,kind] of specs){
+            const old=get('original',original),decl=get('candidate',style).replace(/\n$/,'').replace('const PT_'+kind+'_CSS39=','const '+kind+'_CSS=');
+            const ui=get('candidate',runtime),replacement='const '+kind+'_CSS=PT_'+kind+'_CSS39;';
+            assert.equal(ui.split(replacement).length,2);
+            assert.equal((kind==='CB'?data:'')+ui.replace(replacement,decl),old);
+            console.log('SOURCE_PASS',original);
+          }
+          const catalog=vm.runInNewContext(data+';({COMBOS,COMBOS_NEXT,COMBOS_REV,COMBO_VIDEOS})');
+          const count=Object.values(catalog.COMBOS).reduce((n,v)=>n+v.length,0);
+          assert(count>0);
+          for(const p of ['js/16.js','jsp/15.js','js/18.js','jsp/17.js','js/lazy.js','jsp/lazy.js'])assert.equal(get('candidate',p),get('original',p));
+          console.log('CATALOG_COUNT',Object.keys(catalog.COMBOS).length,count);
+          console.log('SOURCE_SUMMARY',4,4,'legacy',6,6);
+          JS
+      - name: Local Chromium compare shadow styles, controls and route changes
+        run: |
+          npm install --prefix /tmp/pt39 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt39/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt39-original.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt39-candidate.log 2>&1 &
+          cat >/tmp/pt39/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          async function visit(browser,[file,width,theme],candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{const u=r.request().url();if(!u.startsWith(origin+'/'))return r.abort();const path=new URL(u).pathname;return path.startsWith('/wavu/')||path.startsWith('/api/')?r.abort():r.continue()});
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:30000});
+              await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-pt-m30-pending')&&typeof window.setPage==='function'&&typeof window.PT_LAZY_PRELOAD==='function',null,{timeout:15000});
+              const snaps=[];
+              for(const [route,host,global,input] of [['combo','cbHost','CB','cb-q'],['punish','pnHost','PN','pn-q'],['combo','cbHost','CB','cb-q']]){
+                await p.evaluate(r=>window.setPage(r),route);
+                await p.waitForFunction(({route,host,global,input})=>document.documentElement.dataset.page===route&&window[global]&&document.getElementById(host)?.shadowRoot?.getElementById(input),{route,host,global,input},{timeout:20000});
+                await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                const snap=()=>p.evaluate(({route,host,input})=>{
+                  const root=document.getElementById(host).shadowRoot,style=root.querySelector('style');
+                  if(!style||!style.sheet)throw Error('shadow stylesheet unavailable');
+                  const node=root.getElementById(input);
+                  const controls=[...root.querySelectorAll('button[id],input[id],select[id]')].map(n=>[n.id,n.tagName,n.getAttribute('type'),n.getAttribute('aria-label'),n.getAttribute('placeholder')]);
+                  return {route,theme:document.documentElement.dataset.theme,css:style.textContent,rules:[...style.sheet.cssRules].map(r=>r.cssText),controls,inputValue:node.value,comboCount:Object.values(COMBOS).reduce((n,v)=>n+v.length,0),matches:route==='combo'?CB.ids('bryan','LPRPLP'):null};
+                },{route,host,input});
+                const before=await snap();
+                assert(before.comboCount>0);assert(before.rules.length>10);assert(before.controls.some(x=>x[0]===input));
+                await p.evaluate(id=>{const r=document.getElementById(id.startsWith('cb-')?'cbHost':'pnHost').shadowRoot,n=r.getElementById(id);n.value='__PT39_NO_MATCH__';n.dispatchEvent(new Event('input',{bubbles:true}));},input);
+                const searched=await snap();assert.equal(searched.inputValue,'__PT39_NO_MATCH__');
+                await p.evaluate(id=>{const r=document.getElementById(id.startsWith('cb-')?'cbHost':'pnHost').shadowRoot,n=r.getElementById(id);n.value='';n.dispatchEvent(new Event('input',{bubbles:true}));},input);
+                snaps.push({before,searched});
+              }
+              const loaded=await p.evaluate(()=>[...document.scripts].map(s=>new URL(s.src,location.href).pathname).filter(x=>/split39|pt-combo-(data|runtime)39|pt-punish-runtime39|(?:combo|punish)-style39/.test(x)));
+              if(candidate){assert.equal(loaded.filter(x=>x.endsWith('/pt-combo-data39.js')).length,1);assert.equal(loaded.filter(x=>x.endsWith('/pt-combo-runtime39.js')).length,1);assert.equal(loaded.filter(x=>x.endsWith('/pt-punish-runtime39.js')).length,1);}
+              return snaps;
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [f,w] of [['pc.html#combo',1440],['m.html?ptmobile=1#combo',390],['sp.html#combo',390]])for(const t of ['gold','navy','heat','steel','jade','dojo']){
+              const spec=[f,w,t];try{const a=await visit(browser,spec,false),b=await visit(browser,spec,true);assert.deepEqual(b,a);pass++;console.log('BROWSER_PASS',...spec)}catch(e){fail++;console.log('BROWSER_FAIL',...spec,String(e).slice(0,900))}
+            }
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt39/check.cjs
