@@ -1,0 +1,11 @@
+
+/* PC VS statistics: stack independent panels and trend charts only. */
+html:not([data-ver="sp"]) main.grid {
+  grid-template-columns: minmax(0,1fr);
+}
+html:not([data-ver="sp"]) main.grid > section {
+  grid-column: 1 / -1;
+}
+html:not([data-ver="sp"]) main.grid #secTrend #trend {
+  grid-template-columns: minmax(0,1fr);
+}
