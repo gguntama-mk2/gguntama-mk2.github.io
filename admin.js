@@ -745,6 +745,17 @@
       var old=base[i], next=local[i], fields=new Map(Object.entries(clone(row)));
       new Set([...Object.keys(old),...Object.keys(next)]).forEach(function(key){
         if(key==="k"||sheetSame(old[key],next[key]))return;
+        // Answer columns are independent fields, not one atomic object.
+        if(key==="a"&&next.a&&typeof next.a==="object"&&!Array.isArray(next.a)&&
+           (old.a===undefined||(old.a&&typeof old.a==="object"&&!Array.isArray(old.a)))&&
+           (row.a===undefined||(row.a&&typeof row.a==="object"&&!Array.isArray(row.a)))){
+          var before=old.a||{}, answers=new Map(Object.entries(clone(row.a||{})));
+          new Set([...Object.keys(before),...Object.keys(next.a)]).forEach(function(col){
+            if(sheetSame(before[col],next.a[col]))return;
+            if(Object.prototype.hasOwnProperty.call(next.a,col))answers.set(col,clone(next.a[col]));else answers.delete(col);
+          });
+          fields.set(key,Object.fromEntries(answers));return;
+        }
         if(Object.prototype.hasOwnProperty.call(next,key))fields.set(key,clone(next[key]));else fields.delete(key);
       });
       return Object.fromEntries(fields);

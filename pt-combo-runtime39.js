@@ -385,7 +385,7 @@ function a02Reverse(cid,id,key){
   if(request!==a02Request||current!==cid||window.pageNow()!=="sheet")return;
   if(!activeOf(cid).some(x=>String(x.id)===id&&starterKey(x.n)===key))return;
   const rows=a02Targets(cid,id,window.CB.linker(cid,true));
-  if(rows.length===1){const row=rows[0];row.scrollIntoView({block:"center"});const trigger=row.querySelector('button.head, td.name .nm .nt[tabindex="0"]');if(trigger&&a02Visible(trigger)){try{trigger.focus({preventScroll:true});}catch(e){}}return;}
+  if(rows.length===1){const row=rows[0];row.scrollIntoView({block:"center"});const trigger=row.querySelector('button.head, td.name .nm .nt[tabindex="0"]')||row.querySelector('td.name .nm .nt');if(trigger&&a02Visible(trigger)){if(!trigger.hasAttribute("tabindex")&&trigger.tagName!=="BUTTON")trigger.tabIndex=-1;try{trigger.focus({preventScroll:true});}catch(e){}}return;}
   if(++tries<30){setTimeout(tick,100);return;}
   window.alert(rows.length>1?"同じ始動条件の技が複数表示されています。技表から選んでください。":"表示中の技表で始動技を特定できません。キャラ・検索・絞り込みをご確認ください。");
  };setTimeout(tick,100);
