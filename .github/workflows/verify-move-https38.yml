@@ -1,0 +1,32 @@
+name: Move model38 production HTTPS
+on:
+  push:
+    branches: [verify/move-https38-20261213]
+permissions:
+  contents: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f5ec51baba918ede49173e2e2bf10ecebe20e75
+          persist-credentials: false
+      - name: Compare six published static files
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['pc.html','m.html','sp.html','js/14-model38.js','jsp/13-model38.js','pt-move-number-model38.js']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=7f5ec51b',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e:return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=3) as ex:results=list(ex.map(check,paths))
+          for p,ok,h in results:print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results);print('SUMMARY',n,len(paths));assert n==len(paths)
+          PY
