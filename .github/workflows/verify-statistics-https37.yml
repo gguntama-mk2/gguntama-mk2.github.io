@@ -1,0 +1,50 @@
+name: Separation37 production HTTPS
+on:
+  push:
+    branches: [verify/statistics-https37-20261213]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fa109ba0acc5a323273cb037b5c71ba976e757ed
+          persist-credentials: false
+      - name: Require successful Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            result=$(gh api repos/gguntama-mk2/gguntama-mk2.github.io/actions/runs/49073581127 --jq '.head_sha+" "+.status+" "+(.conclusion//"pending")')
+            echo "$result"
+            case "$result" in
+              "fa109ba0acc5a323273cb037b5c71ba976e757ed completed success") exit 0;;
+              "fa109ba0acc5a323273cb037b5c71ba976e757ed completed "*) exit 1;;
+              "fa109ba0acc5a323273cb037b5c71ba976e757ed "*) sleep 5;;
+              *) exit 1;;
+            esac
+          done
+          exit 1
+      - name: Read only eight changed static paths
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['statistics.js','statistics.html','m-statistics.html','match-stats.html','m-stats.html','pt-statistics-model37.js','pt-design-match-stats37.css','pt-match-stats-nav37.js']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=fa109ba0',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e:return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=4) as ex:results=list(ex.map(check,paths))
+          for p,ok,h in results:print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results)
+          print('SUMMARY',n,len(paths))
+          assert n==len(paths)
+          PY
