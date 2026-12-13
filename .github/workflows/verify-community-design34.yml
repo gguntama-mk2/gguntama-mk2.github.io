@@ -1,0 +1,94 @@
+name: Community presentation 34 differential
+on:
+  push:
+    branches: [verify/community-design34-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1cec484889f1eeba2d185a2c3e0dd5a48259f1f4
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e46aa9cafffa29c3d92f1ecad55751b71a6da7bc
+          path: candidate
+          persist-credentials: false
+      - name: Install Chromium
+        run: |
+          npm install --prefix /tmp/pt-community34 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt-community34/node_modules/.bin/playwright install chromium --with-deps
+      - name: Compare CSSOM and player and tournament navigation
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt-original.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt-candidate.log 2>&1 &
+          cat >/tmp/pt-community34/check.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const themes=['gold','navy','heat','steel','jade','dojo'];
+          const pages=[['pc.html#home',1440],['m.html?ptmobile=1#home',390],['sp.html#home',390]];
+          const css=['pt-design-player-panel34.css','pt-design-tournament-panel34.css','pt-design-roster-overlay34.css'];
+          async function inspect(browser,[file,width],theme,candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('data:')?r.continue():r.abort());
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:30000});
+              await p.evaluate(()=>document.fonts.ready);
+              await p.waitForFunction(()=>document.documentElement.dataset.page==='home'&&!!document.querySelector('.pagenav [data-go="players"]'),{},{timeout:15000});
+              const initial=await p.evaluate(({candidate,css})=>{
+                const inline=Array.from(document.querySelectorAll('head style:not([id])'));
+                const targets=candidate?css.map(c=>document.querySelector('link[href="'+c+'?v=1"]')):inline.slice(1,4);
+                if(targets.length!==3||targets.some(n=>!n?.sheet))throw Error('missing CSS');
+                const sheets=Array.from(document.styleSheets);
+                return {
+                  rules:targets.map(n=>Array.from(n.sheet.cssRules,r=>r.cssText)),
+                  positions:targets.map(n=>sheets.indexOf(n.sheet)),
+                  theme:document.documentElement.dataset.theme,
+                  nav:[...document.querySelectorAll('.pagenav > *')].map(n=>[n.tagName,n.getAttribute('data-go'),n.getAttribute('href'),n.textContent.trim()]),
+                };
+              },{candidate,css});
+              const states=[];
+              for(const state of ['players','tournaments','home']){
+                await p.locator('.pagenav [data-go="'+state+'"]').click({timeout:15000});
+                await p.waitForFunction(s=>document.documentElement.dataset.page===s,state,{timeout:15000});
+                await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+                states.push(await p.evaluate(()=>{
+                  const selectors=['#viewPlayers','#viewTournaments','#ptgPlayers','#ptgTournaments'];
+                  return {page:document.documentElement.dataset.page,panels:selectors.map(sel=>{
+                    const n=document.querySelector(sel);if(!n)return null;
+                    const c=getComputedStyle(n);return [c.display,c.visibility,c.position,c.boxSizing];
+                  })};
+                }));
+              }
+              assert.notEqual(states[0].panels[0][0],'none','players hidden');
+              assert.equal(states[0].panels[1][0],'none','tournaments not hidden');
+              assert.notEqual(states[1].panels[1][0],'none','tournaments hidden');
+              assert.equal(states[1].panels[0][0],'none','players not hidden');
+              assert.equal(states[2].panels[0][0],'none','players remain visible');
+              assert.equal(states[2].panels[1][0],'none','tournaments remain visible');
+              return {...initial,states};
+            } finally{await ctx.close();}
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});let pass=0,fail=0;
+            try{
+              for(const page of pages)for(const theme of themes){
+                try{
+                  const a=await inspect(browser,page,theme,false),b=await inspect(browser,page,theme,true);
+                  assert.deepEqual(b,a);
+                  pass++;console.log('PASS',page[0],theme,'CSS='+b.rules.map(x=>x.length).join(','),'players/tournaments/home');
+                }catch(e){fail++;console.log('FAIL',page[0],theme,String(e).slice(0,1800));}
+              }
+            }finally{await browser.close();}
+            console.log('SUMMARY',pass,fail);if(fail)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/pt-community34/check.cjs
