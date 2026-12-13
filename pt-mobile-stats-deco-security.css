@@ -1,4 +1,4 @@
-#ptDeco[data-pt-m17-deco]{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+html #ptDeco[data-pt-m17-deco]{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
 html[data-page="stage"] #ptDeco[data-pt-m17-deco],html[data-page="glossary"] #ptDeco[data-pt-m17-deco],html[data-page="gallery"] #ptDeco[data-pt-m17-deco],html[data-page="vs"] #ptDeco[data-pt-m17-deco],html[data-page="stats"] #ptDeco[data-pt-m17-deco],html[data-page="players"] #ptDeco[data-pt-m17-deco],html[data-page="tournaments"] #ptDeco[data-pt-m17-deco],html[data-page="login"] #ptDeco[data-pt-m17-deco],html[data-page="privacy"] #ptDeco[data-pt-m17-deco],html[data-page="price"] #ptDeco[data-pt-m17-deco],html[data-page="download"] #ptDeco[data-pt-m17-deco],html[data-page="guide"] #ptDeco[data-pt-m17-deco]{display:block}
 #ptDeco[data-pt-m17-deco] .s{position:absolute;left:0;top:0;display:block;width:var(--sz,40px);height:var(--sz,40px);opacity:.26;will-change:transform}
 #ptDeco[data-pt-m17-deco] .s svg{display:block;width:100%;height:100%;overflow:visible}
