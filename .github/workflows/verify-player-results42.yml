@@ -1,0 +1,81 @@
+name: Player results model42 acceptance
+on:
+  push:
+    branches: [verify/player-results42-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ef3b85ab3c863076c8bf082b2445ea78970b59cb
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e275cc84969953636a5cc8e5023f98077a98e2bc
+          path: candidate
+          persist-credentials: false
+      - name: Model parity and exact source reconstruction
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+          const old=fs.readFileSync('original/js/community-core-light01.js','utf8'),ui=fs.readFileSync('candidate/js/community-core-results42.js','utf8'),model=fs.readFileSync('candidate/pt-player-results-model42.js','utf8');
+          const a=old.indexOf('function safeEventIdentity('),b=old.indexOf('function records(id)',a),c=old.indexOf('function buildResultIndex(){',b),d=old.indexOf('function resultsChanged(){',c);
+          const identity=old.slice(a,b),index=old.slice(c,d),wrap="function buildResultIndex(){\n  return PTPlayerResults42.buildResultIndex([['community',DATA.tournaments],['history',PT_DRAFT?[]:historyView?.available()||[]]],linkedPlayer,byId);\n}\n";
+          assert.equal(ui.replace(wrap,index).replace(old.slice(b,c),identity+old.slice(b,c)),old);
+          const runOld=vm.runInNewContext('(groups,linkedPlayer,byId)=>{const DATA={tournaments:groups[0][1]},PT_DRAFT=false,historyView={available:()=>groups[1][1]};'+identity+index+'return buildResultIndex();}',{URL});
+          const api=vm.runInNewContext(model+';PTPlayerResults42',{URL});
+          const oldIdentity=vm.runInNewContext(identity+';safeEventIdentity',{URL});
+          let n=0;for(const url of ['https://start.gg/tournament/test/event/main','https://www.start.gg/tournament/Test/event/Main/standings','https://start.gg/tournament/test','https://start.gg.evil.invalid/tournament/test/event/main','https://u@start.gg/tournament/test/event/main','https://start.gg:444/tournament/test/event/main','http://start.gg/tournament/test/event/main','https://esportsearnings.com/tournaments/123-event','https://challonge.com/test/standings','https://example.invalid/',null,'bad']){assert.equal(api.safeEventIdentity(url),oldIdentity(url));n++}
+          const player=(id,rank,end)=>({playerId:id,rank,rankEnd:end}),t=(id,name,date,placements,source)=>({id,name,date,placements,source});
+          const url='https://start.gg/tournament/test/event/main';
+          const a1=t('a','Synthetic event','2026-12-10',[player('p',1),player('q',5,8)],url);
+          const a2=t('b','Synthetic event','2026-12-10',[player('p',2)],'https://www.start.gg/tournament/test/event/main/standings');
+          const a3=t('c','Ｓｙｎｔｈｅｔｉｃ event','2026-12-10',[player('p',1)],'');
+          const cases=[[[],[]],[[a1],[]],[[a1],[a2]],[[a1],[a3]],[[a2,a1],[]],[[t('d','Unknown player','2026-11-01',[player('missing',1)],'')],[]],[[t('e','Duplicate','2026-11-01',[player('p',1),player('p',1)],'')],[]],[[t('f','Conflict','2026-11-01',[player('p',1),player('p',2)],'')],[]],[[t('g','Invalid','2026-11-01',[player('p',0),player('q',5,3)],'')],[]],[[t('h','Later edition','2026-12-11',[player('p',2)],''),a1],[]],[[t('i','Missing date',null,[player('p',1)],'')],[a1]],[[],[a1]]];
+          const normalize=m=>JSON.stringify([...m.entries()]);
+          for(const [community,history] of cases){const groups=[['community',community],['history',history]],link=(kind,t,row)=>row.playerId,ids=new Map([['p',{}],['q',{}]]);assert.equal(normalize(api.buildResultIndex(groups,link,ids)),normalize(runOld(groups,link,ids)));n++}
+          console.log('MODEL_SUMMARY',n,0,'inverse PASS');
+          JS
+      - name: PC M SP player result display
+        run: |
+          npm install --prefix /tmp/pt42 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt42/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt42-old.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt42-new.log 2>&1 &
+          cat >/tmp/pt42/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('assert/strict');
+          async function visit(browser,file,width,theme,candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')&&!new URL(u).pathname.startsWith('/wavu/')&&!new URL(u).pathname.startsWith('/api/')?r.continue():r.abort()});
+            const p=await ctx.newPage();try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              await p.waitForFunction(()=>!!document.getElementById('ptgGlobalSearch')&&document.querySelectorAll('#ptgRegionGrid button').length>0,null,{timeout:15000});
+              const input=p.locator('#ptgGlobalSearch');await input.fill('a');
+              await p.waitForFunction(()=>document.querySelectorAll('#ptgGlobalResults [data-player]').length>0,null,{timeout:7000});
+              const cards=await p.locator('#ptgGlobalResults [data-player]').evaluateAll(ns=>ns.map(n=>[n.dataset.player,n.textContent]));
+              await p.locator('#ptgGlobalResults [data-player]').first().click();
+              await p.waitForFunction(()=>!!document.getElementById('ptgTournamentRecord'),null,{timeout:7000});
+              const record=await p.locator('#ptgTournamentRecord').evaluate(n=>n.innerText);
+              if(await p.locator('#ptgTournamentRecord [data-result-year]').count()){
+                const select=p.locator('#ptgTournamentRecord [data-result-year]');const opts=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));
+                if(opts.length>1)await select.selectOption(opts[1]);
+              }
+              const filtered=await p.locator('#ptgTournamentRecord').evaluate(n=>n.innerText);
+              await p.keyboard.press('Escape');
+              return {cards,record,filtered};
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [file,width] of [['pc.html#players',1440],['m.html?ptmobile=1#players',390],['sp.html#players',390]])for(const theme of ['gold','navy','heat','steel','jade','dojo']){
+              try{assert.deepEqual(await visit(browser,file,width,theme,true),await visit(browser,file,width,theme,false));pass++;console.log('BROWSER_PASS',file,theme)}catch(e){fail++;console.log('BROWSER_FAIL',file,theme,String(e).slice(0,700))}
+            }
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt42/check.cjs
