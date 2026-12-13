@@ -1,0 +1,67 @@
+name: Login presentation43 read-only acceptance
+on:
+  push:
+    branches: [verify/login-presentation43-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 639d2b1c15fed0b4197b95a7a5901fc01ab83abf
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 41cccfb3056ca337006797a670cea74b16b09411
+          path: candidate
+          persist-credentials: false
+      - name: Exact source inverse
+        run: |
+          node <<'JS'
+          const fs=require('fs'),assert=require('assert/strict');
+          const style=fs.readFileSync('candidate/pt-login-style42.js','utf8').replace(/\n$/,'').replace('const PT_LOGIN_CSS42=','const CSS=');
+          const runtime=fs.readFileSync('candidate/pt-login-runtime42.js','utf8');
+          assert.equal(runtime.split('const CSS=PT_LOGIN_CSS42;').length,2);
+          for(const p of ['js/25.js','jsp/24.js']){
+            const old=fs.readFileSync('original/'+p,'utf8');assert.equal(runtime.replace('const CSS=PT_LOGIN_CSS42;',style),old);assert.equal(fs.readFileSync('candidate/'+p,'utf8'),old);console.log('SOURCE_PASS',p);
+          }
+          console.log('SOURCE_SUMMARY',2,2);
+          JS
+      - name: Browser read-only synthetic login responses
+        run: |
+          npm install --prefix /tmp/pt43 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt43/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt43-old.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt43-new.log 2>&1 &
+          cat >/tmp/pt43/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('assert/strict');
+          async function visit(browser,file,width,theme,status,candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            let writes=0;
+            await ctx.route('**/*',r=>{
+              const u=r.request().url(),path=new URL(u).pathname,method=r.request().method();
+              if(method!=='GET'&&method!=='HEAD'){writes++;return r.abort();}
+              if(path==='/api/v1/me')return r.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'},body:'{}'});
+              return u.startsWith(origin+'/')&&!path.startsWith('/wavu/')&&!path.startsWith('/api/')?r.continue():r.abort();
+            });
+            const p=await ctx.newPage();try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              const expected=status===401?'未ログイン':'接続できません';
+              await p.waitForFunction(label=>document.getElementById('lgHost')?.shadowRoot?.querySelector('#lg-status span')?.textContent===label,expected,{timeout:10000});
+              const result=await p.evaluate(()=>{const r=document.getElementById('lgHost').shadowRoot,s=r.querySelector('style');return {css:s.textContent,rules:[...s.sheet.cssRules].map(x=>x.cssText),controls:[...r.querySelectorAll('button[id],a[id],input[id]')].map(n=>[n.id,n.tagName,n.textContent.trim(),n.hidden,n.disabled??null,n.getAttribute('type')]),status:r.getElementById('lg-status').innerText,title:r.getElementById('lg-title').innerText,login:r.getElementById('lg-login-actions').hidden,session:r.getElementById('lg-session-actions').hidden,retry:r.getElementById('lg-auth-retry').hidden,error:r.getElementById('lg-error').innerText};});
+              assert.equal(result.login,status!==401);assert.equal(result.session,true);assert.equal(writes,0);return result;
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [file,width] of [['pc.html#login',1440],['m.html?ptmobile=1#login',390],['sp.html#login',390]])for(const [theme,status] of [['gold',401],['navy',503],['heat',401],['steel',503],['jade',401],['dojo',503]]){
+              try{assert.deepEqual(await visit(browser,file,width,theme,status,true),await visit(browser,file,width,theme,status,false));pass++;console.log('BROWSER_PASS',file,theme,status)}catch(e){fail++;console.log('BROWSER_FAIL',file,theme,status,String(e).slice(0,700))}
+            }
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt43/check.cjs
