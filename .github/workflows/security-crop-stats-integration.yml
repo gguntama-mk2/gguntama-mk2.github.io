@@ -1,0 +1,23 @@
+name: Security isolated real-page crop and stats integration
+on:
+  push:
+    branches: ['test/security-px-stats-integration-20261213']
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install public standard runner dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Candidate page integration with synthetic API responses
+        run: node tests/security-crop-stats-integration.cjs
