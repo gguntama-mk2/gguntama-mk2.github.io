@@ -1,0 +1,56 @@
+name: Integrated annual and mobile rank model44
+on:
+  push:
+    branches: [verify/analytics-integrated44-20261213]
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 06cd3c598c5153de8d99c2a308e4ca60390341bd
+          path: mobile
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c3391388cb573173eac0d8e51a4fb23d48a35d53
+          path: annual
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5ca82be6017c1c513c1b7f6fcd8d849f74841636
+          path: candidate
+          persist-credentials: false
+      - name: Changed functions only and exact integrated inverse
+        run: |
+          node --check candidate/analytics.js
+          node --check candidate/pt-analytics-rank-model43.js
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const read=(root,p)=>fs.readFileSync(root+'/'+p,'utf8');
+          const annual=read('annual','analytics.js'),mobile=read('mobile','analytics.js'),marker='    // Annual recovered days use immutable day-only generations; existing roots win.\n',end='    pcheck(!signal.aborted);historicalRoots=roots;historicalNote=note;';
+          const block=annual.slice(annual.indexOf(marker),annual.indexOf(end,annual.indexOf(marker)));
+          assert.equal(block.split('\n').length-1,13);
+          const old=mobile.replace(end,block+end),ui=read('candidate','analytics.js'),model=read('candidate','pt-analytics-rank-model43.js');
+          const parts=[['const rankMetric=','const rankMissingText='],['function rankAggregate(','// RankPeriod01:'],['function rankPeriodMatches(','async function preparePeriodRankSources(']].map(([a,b])=>old.slice(old.indexOf(a),old.indexOf(b,old.indexOf(a))));
+          let inverse=ui;parts.forEach((p,i)=>inverse=inverse.replace(i===0?'const {rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge,rankPeriodMergeStreaming}=PTAnalyticsRankModel43;\n  ':'/* rank-model43:'+i+' */\n  ',p));assert.equal(inverse,old);
+          const api='({rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge,rankPeriodMergeStreaming})';
+          const a=vm.runInNewContext(parts.join('\n')+'\n;'+api),b=vm.runInNewContext(model+'\n;PTAnalyticsRankModel43');
+          const norm=x=>JSON.stringify(x,(k,v)=>Object.prototype.toString.call(v)==='[object Map]'?[...v]:v);
+          const metric=(rows,sample_count)=>({rows,sample_count,status:'AVAILABLE_AGGREGATE'});
+          const scope={metrics:{rank:metric([{id:'r1',count:10}],10),usage:metric([],120)}};
+          const ext={status:'AVAILABLE',rt:new Map([['r1',60],['r2',60]]),rankSum:new Map([['r1',60],['r2',60]]),byChar:new Map([['a',[['r1',20,10],['r2',10,20]]],['b',[['r1',10,20],['r2',20,10]]]]),byRankPair:new Map([[JSON.stringify(['a','r1']),[['b',20,10]]],[JSON.stringify(['a','r2']),[['b',10,20]]]]),totals:new Map([['a',[30,30]],['b',[30,30]]])};
+          let pass=0;function check(k,...args){const x=a[k](...args),y=b[k](...args);assert.equal(norm(y),norm(x),k);pass++;return y}
+          for(const r of [['r1'],['r1','r2']])for(const min of [1,30,61]){const v=check('rankAggregate',scope,scope,ext,r,min,'NOT_PROVIDED',false);assert.equal(v.metrics.matchup.rows.length,0)}
+          const v=b.rankAggregate(scope,scope,ext,['r1'],1),limited=b.rankAggregate(scope,scope,{...ext,status:'MATCHUP_LIMIT_REACHED'},['r1'],1);
+          for(const views of [[],[v],[v,v],[v,limited],[limited,v],[{...v,denominator:null}],[{...v,extension:null}]])for(const min of [1,30,100]){
+            const gen=function*(){yield* views};const x=a.rankPeriodMergeStreaming(scope,gen(),['r1'],min),y=b.rankPeriodMergeStreaming(scope,gen(),['r1'],min);
+            assert.equal(norm(y),norm(x));assert.equal(norm(y),norm(b.rankPeriodMerge(scope,views,['r1'],min)));pass++;
+          }
+          assert.equal(read('candidate','pt-mobile-rank-trend01.css'),read('mobile','pt-mobile-rank-trend01.css'));
+          for(const p of ['analytics.html','m-analytics.html']){const html=read('candidate',p);const m=html.indexOf('src="pt-analytics-rank-model43.js?v=44"'),n=html.indexOf('src="analytics.js?');assert(m>=0&&n>m);assert.equal((html.match(/src="pt-analytics-rank-model43.js/g)||[]).length,1)}
+          console.log('MODEL_SUMMARY',pass,0,'integrated inverse PASS, mobile CSS MATCH, ordered dependencies 2/2');
+          JS
