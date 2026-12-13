@@ -23,7 +23,7 @@ var COLS = [{id:"command",label:"コマンド"},{id:"hit",label:"ヒット時"}]
 var INFO_TAGS = [{id:"test",label:"テストタグ",full:"テスト"}];
 function moveInfo(){return {tags:[]};}
 var PTIcons = {catalog:[{id:"homing",label:"ホーミング",cmd:true},{id:"tornado",label:"トルネード",cmd:false}], autoSplit:function(){return {c:[],g:[],a:[]};}};
-</script></body></html>`;
+</script><script src="/pt-admin-preview-data02.js"></script></body></html>`;
 const entries = [
   { character_id:"alisa",move_name:"リードジャブ",site_k:0,status:"published",media:{video:"/videos/example.mp4"}},
   { character_id:"bryan",move_name:"ストップビット",site_k:1,status:"draft",media:{} }
