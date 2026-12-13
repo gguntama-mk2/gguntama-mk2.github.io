@@ -291,7 +291,7 @@
       try {
         if (new URLSearchParams(W.location.search).get("ptadminload") === token &&
             W.document.readyState !== "loading" &&
-            W.eval("typeof COLS !== 'undefined' && typeof INFO_TAGS !== 'undefined' && typeof CHARACTERS !== 'undefined' && typeof moveInfo === 'function'") === true) return true;
+            W.PTAdminPreviewData && W.PTAdminPreviewData.ready() === true) return true;
       } catch (_) {}
       if (Date.now() - t0 > 60000) throw new Error("プレビューの初期化が時間切れになりました");
       await baseDelay(100);
@@ -314,10 +314,8 @@
     }
   }
   async function readBaseSnapshot(W, my) {
-    var J = function (expr) { return JSON.parse(W.eval("JSON.stringify(" + expr + ")")); };
-    var cols = J("COLS.map(function(c){return {id:c.id,label:c.label}})"),
-        tags = J("INFO_TAGS.map(function(t){return {id:t.id,label:t.label,full:t.full}})"),
-        meta = J("CHARACTERS.map(function(c){return {id:c.id,en:c.en,name:c.name,n:c.n}})");
+    var metadata = W.PTAdminPreviewData.metadata();
+    var cols = metadata.cols, tags = metadata.tags, meta = metadata.characters;
     var manifest = await readBaseJSON("checksheet-base.json", my), entries = manifest && manifest.characters;
     if (!manifest || manifest.algo !== "sha256-canon-v1" || !entries || !meta.length ||
         Object.keys(entries).length !== meta.length || new Set(meta.map(function(c){return c.id;})).size !== meta.length) throw new Error("技データ一覧と照合用の識別情報（ハッシュの台帳）が一致しません。");
@@ -381,9 +379,10 @@
       await new Promise(function (ok) { setTimeout(ok, 2000); });
       if (my !== baseSeq) return;
       try {
-        if (W.eval("typeof COMBOS !== 'undefined'") === true) {
+        var previewCombos = W.PTAdminPreviewData.combos();
+        if (previewCombos) {
           var chars = S.chars.map(function (c) { return { id: c.id, name: c.name }; });
-          window.PTAdminComboVideos.updateData({ characters: chars, combos: JSON.parse(W.eval("JSON.stringify(COMBOS)")), rev: JSON.parse(W.eval("JSON.stringify(typeof COMBOS_REV === 'number' ? COMBOS_REV : 0)")) });
+          window.PTAdminComboVideos.updateData({ characters: chars, combos: previewCombos.combos, rev: previewCombos.rev });
           comboNote(""); return;
         }
       } catch (e) {}
@@ -405,7 +404,7 @@
       // Optional tabs must not interrupt a successfully loaded sheet.
       if (S.tab === "media" || S.tab === "icons") loadOverlays();
       try { window.PTAdminPxImages.updateCharacters(S.chars); } catch(e){console.error("[admin] px",e);}
-      try { window.PTAdminComboVideos.updateData({characters:S.chars.map(function(c){return {id:c.id,name:c.name};}),combos:JSON.parse(W.eval("JSON.stringify(COMBOS)")),rev:JSON.parse(W.eval("JSON.stringify(typeof COMBOS_REV === 'number' ? COMBOS_REV : 0)"))}); comboNote(""); }
+      try { var previewCombos = W.PTAdminPreviewData.combos(); if (!previewCombos) throw new Error("Combos pending"); window.PTAdminComboVideos.updateData({characters:S.chars.map(function(c){return {id:c.id,name:c.name};}),combos:previewCombos.combos,rev:previewCombos.rev}); comboNote(""); }
       catch(e){ try { window.PTAdminComboVideos.updateData({characters:S.chars,combos:{},rev:0}); lateCombos(W,my); } catch(x){console.error("[admin] combo",x);} }
       D.charPicker.disabled=false;
       renderChars();
