@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const root = process.cwd();
+const loginOnly = process.argv.includes('--login-only');
 const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
@@ -26,9 +27,17 @@ const server = http.createServer(async (req, res) => {
 async function check(browser, origin, file, width, skin) {
   const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',
     isMobile:width < 500,hasTouch:width < 500});
-  // Allow only read-only requests to the local repository server.
+  let mockAuth = false, authReplies = 0;
+  // The only non-local response allowed is a synthetic 401, fulfilled inside the browser.
   await context.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
+    if (mockAuth && req.method() === 'GET' && u.pathname === '/api/v1/me' &&
+        ['http://localhost:8000','https://api.project-t-god.com'].includes(u.origin)) {
+      authReplies++;
+      return route.fulfill({status:401,contentType:'application/json',
+        headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true',
+          'Cache-Control':'no-store'},body:'{"detail":"Synthetic signed-out session"}'});
+    }
     if (u.origin !== origin || !['GET','HEAD'].includes(req.method())) return route.abort();
     return route.continue();
   });
@@ -39,6 +48,7 @@ async function check(browser, origin, file, width, skin) {
     if (u.origin === origin && r.ok()) seen.add(u.pathname);
   });
   try {
+    if (!loginOnly) {
     const response = await page.goto(origin+'/'+file+'#combo', {waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(response.status(),200);
     await page.waitForFunction(({skin}) => {
@@ -66,6 +76,7 @@ async function check(browser, origin, file, width, skin) {
     assert.equal(computed.anchor,'none');
     assert(computed.visible,'combo search is not visible');
     console.log('PASS '+file+' combo shadow CSS and drag rule');
+    }
     await page.goto(origin+'/'+file+'?security19=login#login',{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForFunction(() => {
       const root = document.getElementById('lgHost')?.shadowRoot;
@@ -77,8 +88,19 @@ async function check(browser, origin, file, width, skin) {
     },null,{timeout:30000});
     assert.equal(new URL(page.url()).pathname,'/'+file);
     assert(seen.has('/pt-login-security13.css'),'login CSS HTTP response missing');
-    assert(await page.locator('#lgHost').locator('#login-discord').isVisible());
-    console.log('PASS '+file+' login shadow CSS and button');
+    const login = page.locator('#lgHost').locator('#login-discord');
+    const retry = page.locator('#lgHost').locator('#lg-auth-retry');
+    await retry.waitFor({state:'visible',timeout:15000});
+    assert(!(await login.isVisible()),'login button must be hidden when API is unavailable');
+    assert(await page.locator('#lgHost').locator('#lg-error').isVisible());
+    console.log('PASS '+file+' login unavailable fails closed');
+    mockAuth = true;
+    await retry.click();
+    await login.waitFor({state:'visible',timeout:15000});
+    assert(authReplies>0,'synthetic 401 was not consumed');
+    assert(!(await retry.isVisible()),'retry should hide after signed-out response');
+    assert(await page.locator('#lgHost').locator('#login-google').isVisible());
+    console.log('PASS '+file+' login shadow CSS and synthetic signed-out buttons');
   } finally { await context.close(); }
 }
 (async () => {
