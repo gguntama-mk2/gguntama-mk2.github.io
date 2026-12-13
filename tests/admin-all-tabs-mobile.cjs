@@ -23,7 +23,7 @@ var COLS = [{id:"command",label:"コマンド"},{id:"hit",label:"ヒット時"}]
 var INFO_TAGS = [{id:"test",label:"テストタグ",full:"テスト"}];
 function moveInfo(){return {tags:[]};}
 var PTIcons = {catalog:[{id:"homing",label:"ホーミング",cmd:true},{id:"tornado",label:"トルネード",cmd:false}], autoSplit:function(){return {c:[],g:[],a:[]};}};
-</script></body></html>`;
+</script><script src="/pt-admin-preview-data02.js"></script></body></html>`;
 const entries = [
   { character_id:"alisa",move_name:"リードジャブ",site_k:0,status:"published",media:{video:"/videos/example.mp4"}},
   { character_id:"bryan",move_name:"ストップビット",site_k:1,status:"draft",media:{} }
@@ -34,7 +34,7 @@ const server = http.createServer(async (req,res)=>{
   if(pathname === "/pc.html" || pathname === "/sp.html"){
     res.writeHead(200,{"Content-Type":"text/html;charset=utf-8"});res.end(preview);return;
   }
-  if(/^\/(admin\.html|admin\.js|admin-move-icons\.js|admin-move-media\.js|admin-cloud-analysis\.js|net-current\.css|pt-ui-characters\.js)$/.test(pathname)){
+  if(/^\/(admin\.html|admin\.js|admin-move-icons\.js|admin-move-media\.js|admin-cloud-analysis\.js|net-current\.css|pt-ui-characters\.js|pt-admin-preview-data02\.js)$/.test(pathname)){
     const body = await fs.readFile(path.join(process.cwd(), pathname.slice(1)));
     res.writeHead(200,{"Content-Type":pathname.endsWith(".html")?"text/html;charset=utf-8":pathname.endsWith(".css")?"text/css;charset=utf-8":"text/javascript;charset=utf-8"});res.end(body);return;
   }
