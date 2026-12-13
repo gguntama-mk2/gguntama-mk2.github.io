@@ -1,0 +1,116 @@
+name: Statistics model and VS separation37
+on:
+  push:
+    branches: [verify/statistics-model37-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1461b0ce538a163618f992d2be2a4635d4ab0735
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f3cb439213728ba5acdb8e479302458c96bb4575
+          path: candidate
+          persist-credentials: false
+      - name: Model differential
+        run: |
+          cat >/tmp/model37.cjs <<'JS'
+          const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+          const old=fs.readFileSync('original/statistics.js','utf8');
+          const a=old.indexOf('function onlyString('),b=old.indexOf('function formatNum('),c=old.indexOf('function validRow('),d=old.indexOf('function populateFilters(');
+          const original=vm.runInNewContext("const keys=['rank','usage','win','matchup'];"+old.slice(a,b)+old.slice(c,d)+";({validate,countMetric})");
+          const candidate=vm.runInNewContext(fs.readFileSync('candidate/pt-statistics-model37.js','utf8')+';PTStatisticsModel37');
+          const metric=(rows,n)=>({status:'AVAILABLE_AGGREGATE',rows,sample_count:n,definition:'isolated test'});
+          const fixture=()=>({schema:'project-t-wavu-public/1',publication:'PUBLIC_AGGREGATE',source:'Wavu Wank (PROJECT T独自集計)',source_url:'https://wank.wavu.wiki/api',scope_note:'synthetic fixture only',minimum_count:30,match_count:60,requests:1,observed:'2026-12-12T14:00:00Z',expires:'2099-01-01T00:00:00Z',scopes:[{scope:{region:'GLOBAL',rank_scope:'ALL',patch:'TEST',period_start:'2026-12-11T13:20:00Z',period_end:'2026-12-12T13:20:00Z'},metrics:{rank:metric([{id:'Test rank',count:120,share:1}],120),usage:metric([{id:'Test A',count:60,share:.5},{id:'Test B',count:60,share:.5}],120),win:metric([{id:'Test A',denominator:60,win_rate:.5}],120),matchup:metric([{id:['Test A','Test B'],denominator:60,win_rate:.5}],120)}}]});
+          fs.writeFileSync('/tmp/stat37-fixture.json',JSON.stringify(fixture()));
+          const cases=[
+            ['valid public',x=>{},true],['valid private',x=>{x.schema='project-t-wavu-aggregate/1';x.publication='PRIVATE_REVIEW'},true],
+            ['valid 24h',x=>{x.requests=124},true],['expired but valid',x=>{x.expires='2026-12-12T15:00:00Z'},true],
+            ['invalid source',x=>{x.source='synthetic'},false],['personal identifiers',x=>{x.scopes[0].polaris_id='fixture'},false],
+            ['bad min',x=>{x.minimum_count=29},false],['low denominator',x=>{x.scopes[0].metrics.win.rows[0].denominator=29},false],
+            ['bad sample',x=>{x.scopes[0].metrics.usage.sample_count=121},false],['bad share',x=>{x.scopes[0].metrics.usage.rows[0].share=.8},false],
+            ['bad rate',x=>{x.scopes[0].metrics.win.rows[0].win_rate=1.1},false],['bad requests',x=>{x.requests=125},false],
+            ['bad date',x=>{x.scopes[0].scope.period_start='bad'},false],['bad pair',x=>{x.scopes[0].metrics.matchup.rows[0].id=['a']},false],
+            ['bad publication',x=>{x.publication='PRIVATE_REVIEW'},false],['bad total',x=>{x.match_count=59},false],
+            ['missing metric',x=>{delete x.scopes[0].metrics.win},false],['invalid expiry',x=>{x.expires=x.observed},false]
+          ];
+          const result=(api,x)=>{try{return {ok:true,result:JSON.parse(JSON.stringify(api.validate(x)))}}catch(e){return {ok:false,error:e.message}}};
+          for(const [name,edit,ok] of cases){const x=fixture();edit(x);const p=result(original,x),q=result(candidate,x);assert.deepEqual(q,p,name);assert.equal(q.ok,ok,name);console.log('MODEL_PASS',name)}
+          console.log('MODEL_SUMMARY',cases.length,cases.length)
+          JS
+          node /tmp/model37.cjs
+      - name: Chromium isolated browser
+        run: |
+          npm install --prefix /tmp/pt37 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt37/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt37-original.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt37-candidate.log 2>&1 &
+          cat >/tmp/pt37/check.cjs <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+          const fixture=JSON.parse(fs.readFileSync('/tmp/stat37-fixture.json','utf8'));
+          async function visit(browser,spec,candidate){
+            const [file,width,mode,theme]=spec,origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{
+              const url=r.request().url();if(!url.startsWith(origin+'/'))return r.abort();
+              const path=new URL(url).pathname;
+              if(path==='/wavu/stats-snapshot.json'&&mode.startsWith('stats')){
+                const data=JSON.parse(JSON.stringify(fixture));
+                if(mode==='stats-invalid')data.minimum_count=29;
+                if(mode==='stats-expired')data.expires='2026-12-12T15:00:00Z';
+                return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
+              }
+              if(path.startsWith('/wavu/'))return r.abort();
+              return r.continue();
+            });
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              await p.evaluate(()=>document.fonts.ready);
+              if(mode.startsWith('stats')){
+                await p.waitForFunction(()=>['ready','expired','error'].includes(document.getElementById('dataset-status')?.dataset.state),null,{timeout:12000});
+                const rows=[];
+                for(const key of ['rank','usage','win','matchup']){
+                  await p.evaluate(k=>document.querySelector('[data-metric="'+k+'"]').click(),key);
+                  rows.push(await p.evaluate(()=>({state:document.getElementById('dataset-status').dataset.state,rows:document.getElementById('data-rows').innerText,empty:document.getElementById('empty-state').hidden,primary:document.getElementById('tile-primary').textContent})));
+                }
+                if(mode==='stats-valid'){assert(rows.every(x=>x.state==='ready'&&x.empty===true));assert(rows.every(x=>x.rows.includes('Test')));}
+                else assert(rows.every(x=>x.rows===''&&x.primary==='—'));
+                if(mode==='stats-valid'){
+                  await p.locator('#search').fill('no-matching-fixture');
+                  assert.equal(await p.locator('#data-rows').innerText(),'');
+                }
+                return rows;
+              }
+              await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-pt-m30-pending'),null,{timeout:12000});
+              const v=await p.evaluate(candidate=>{
+                const node=candidate?document.querySelector('link[href="pt-design-match-stats37.css?v=1"]'):[...document.querySelectorAll('head style')].find(s=>s.textContent.includes(':root{--bg: #1a1c2c'));
+                if(!node?.sheet)throw Error('missing CSS');
+                const nav=[...document.querySelectorAll('nav.pagenav button[data-go]')].map(b=>[b.dataset.go,b.textContent.trim()]);
+                return {rules:[...node.sheet.cssRules].map(r=>r.cssText),nav,theme:document.documentElement.dataset.theme};
+              },candidate);
+              const target=width<600?'m-analytics.html':'analytics.html';
+              const btn=p.locator('nav.pagenav button[data-go="analytics"]:visible').first();
+              await Promise.all([p.waitForURL(u=>u.pathname==='/'+target,{timeout:12000}),btn.click({timeout:12000})]);
+              return {...v,destination:new URL(p.url()).pathname};
+            }finally{await ctx.close()}
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});let pass=0,fail=0;
+            const specs=[];
+            for(const [f,w] of [['statistics.html',1440],['m-statistics.html',390]])for(const m of ['stats-valid','stats-invalid','stats-expired'])specs.push([f,w,m,'gold']);
+            for(const [f,w] of [['match-stats.html',1440],['match-stats.html?from=sp',390],['m-stats.html?ptmobile=1',390]])for(const t of ['gold','navy','heat','steel','jade','dojo'])specs.push([f,w,'vs',t]);
+            try{for(const spec of specs){try{const a=await visit(browser,spec,false),b=await visit(browser,spec,true);assert.deepEqual(b,a);pass++;console.log('BROWSER_PASS',...spec)}catch(e){fail++;console.log('BROWSER_FAIL',...spec,String(e).slice(0,1200))}}}
+            finally{await browser.close()}
+            console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt37/check.cjs
