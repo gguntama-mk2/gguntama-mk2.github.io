@@ -1,0 +1,94 @@
+name: Presentation36 CSS and navigation differential
+on:
+  push:
+    branches: [verify/presentation-nav36-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a568e845a0dac74cf0b63a9ecb2361d93c09fe2
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 808343c939f11bda088449206c1a2cdad4d2e27d
+          path: candidate
+          persist-credentials: false
+      - name: Install Chromium
+        run: |
+          npm install --prefix /tmp/pt36 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt36/node_modules/.bin/playwright install chromium --with-deps
+      - name: Compare newly separated CSS and navigate
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt36-original.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt36-candidate.log 2>&1 &
+          cat >/tmp/pt36/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          const themes=['gold','navy','heat','steel','jade','dojo'];
+          const standalone=[['ptAlign04','standalone-align'],['ptVsSingleColumn01','standalone-column'],['ptVsCompactWidth01','standalone-width'],['ptPollPC','standalone-poll']];
+          const specs=[
+            ['pc.html#home',1440,[['ptHeaderLayout','header-pc'],['import','import-pc'],['ptVsGo','vs-pc']],'analytics.html'],
+            ['m.html?ptmobile=1#home',390,[['import','import-mobile'],['ptVsGo','vs-mobile'],['title','title-mobile']],'m-analytics.html'],
+            ['sp.html#home',390,[['import','import-mobile'],['ptVsGo','vs-mobile'],['ptLegacyMobileNav3','legacy-nav']],'m-analytics.html'],
+            ['live.html',1440,standalone,null],['community-polls.html',1440,standalone,null]
+          ];
+          async function inspect(browser,spec,theme,candidate,menu){
+            const [file,width,styles,target]=spec,origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            // Disallow all external traffic and all Wavu paths, including local data loads.
+            await ctx.route('**/*',r=>{
+              const url=r.request().url();
+              return (url.startsWith(origin+'/')&&!new URL(url).pathname.startsWith('/wavu/'))||url.startsWith('data:')?r.continue():r.abort();
+            });
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              await p.evaluate(()=>document.fonts.ready);
+              await p.waitForFunction(()=>!!document.querySelector('.pagenav')&&!document.documentElement.hasAttribute('data-pt-m30-pending'),{},{timeout:15000});
+              const out=await p.evaluate(({styles,candidate})=>{
+                const head=[...document.querySelectorAll('head style,head link[rel="stylesheet"]')];
+                const rules=styles.map(([id,name])=>{
+                  let n;
+                  if(candidate)n=document.querySelector('link[href="pt-design-'+name+'36.css?v=1"]');
+                  else if(id==='import'||id==='title')n=[...document.querySelectorAll('head style:not([id])')].find(x=>x.textContent.startsWith(id==='import'?'.ptg-modal .ptg-import-label':'/* MTitleIcon01:'));
+                  else n=document.getElementById(id);
+                  if(!n?.sheet)throw Error('missing stylesheet '+name);
+                  if(id!=='import'&&id!=='title'&&n.id!==id)throw Error('ID changed');
+                  return {position:head.indexOf(n),rules:[...n.sheet.cssRules].map(r=>r.cssText)};
+                });
+                const nav=[...document.querySelectorAll('.pagenav > *')].map(n=>[n.tagName,n.getAttribute('data-go'),n.getAttribute('href'),n.textContent.trim()]);
+                const props=['display','gridTemplateColumns','gap','fontFamily','fontSize','color','backgroundColor','borderRadius','padding','boxSizing','alignItems','justifyContent'];
+                const sel=['html','body','.titlebar','.pagenav','.pagenav > :first-child','.vsgo-btn','main.grid','header.top .gtitle'];
+                return {rules,nav,theme:document.documentElement.dataset.theme,styles:sel.map(s=>{const n=document.querySelector(s);if(!n)return null;const c=getComputedStyle(n);return props.map(k=>c[k])})};
+              },{styles,candidate});
+              if(target){
+                if(menu)await p.locator('#mnTab').click({timeout:12000});
+                const button=p.locator((menu?'nav.mn-links':'nav.pagenav')+' > button[data-go="analytics"]');
+                await Promise.all([p.waitForURL(u=>u.pathname==='/'+target,{timeout:12000}),button.click({timeout:12000})]);
+                out.destination=new URL(p.url()).pathname;
+              }
+              return out;
+            }finally{await ctx.close()}
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true});let pass=0,fail=0;
+            try{
+              for(const spec of specs)for(const theme of themes){
+                const menu=spec[3]&&['navy','steel','dojo'].includes(theme);
+                try{
+                  const a=await inspect(browser,spec,theme,false,menu),b=await inspect(browser,spec,theme,true,menu);
+                  assert.deepEqual(b,a);
+                  pass++;console.log('PASS',spec[0],theme,'CSS='+b.rules.map(x=>x.rules.length).join(','),b.destination||'standalone',menu?'menu':'top');
+                }catch(e){fail++;console.log('FAIL',spec[0],theme,String(e).slice(0,1200))}
+              }
+            }finally{await browser.close()}
+            console.log('SUMMARY',pass,fail);if(fail)process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/pt36/check.cjs
