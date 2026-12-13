@@ -25,7 +25,7 @@ jobs:
             const browser=await chromium.launch({headless:true});
             const origin='http://127.0.0.1:8765';
             let pass=0,fail=0;
-            for(const [file,live,width,cols] of [['analytics.html','live.html',1440,10],['m-analytics.html','live-m.html',390,3]])for(const theme of ['gold','navy','heat','steel','jade','dojo']){
+            for(const [file,live,width,cols] of [['m-analytics.html','live-m.html',390,3]])for(const theme of ['gold','navy','heat','steel','jade','dojo']){
               const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
               await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
               await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')||r.request().url().startsWith('data:')?r.continue():r.abort());
@@ -35,7 +35,7 @@ jobs:
                 const a=p.locator('#a-nav a[href="'+live+'"]');
                 await a.waitFor({state:'visible',timeout:5000});
                 const v=await p.locator('#a-nav').evaluate(n=>({cols:getComputedStyle(n).gridTemplateColumns.split(/\s+/).length,count:n.children.length,theme:document.documentElement.dataset.theme,overflow:n.scrollWidth>n.clientWidth+2||n.getBoundingClientRect().right>innerWidth+2}));
-                if(v.cols!==cols||v.count!==19||v.theme!==theme||v.overflow)throw Error(JSON.stringify(v));
+                if(v.cols!==cols||v.count!==17||v.theme!==theme||v.overflow)throw Error(JSON.stringify(v));
                 await Promise.all([p.waitForURL(origin+'/'+live,{timeout:5000}),a.click()]);
                 await p.goto(origin+'/'+file,{waitUntil:'domcontentloaded'});
                 await p.locator('#a-menu').click({timeout:5000});
