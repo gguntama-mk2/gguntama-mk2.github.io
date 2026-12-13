@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
 const root = process.cwd();
 const loginOnly = process.argv.includes('--login-only');
 const remainingOnly = process.argv.includes('--remaining-only');
+const mobileSheetOnly = process.argv.includes('--mobile-sheet-only');
 const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
@@ -121,7 +122,7 @@ async function remaining(browser, origin, file, width) {
   });
   let failed=0;
   try {
-    for (const [route,host,mod] of routes) {
+    for (const [route,host,mod] of (mobileSheetOnly ? routes.filter(r=>r[0]==='sheet') : routes)) {
       const page=await context.newPage();
       try {
         const response=await page.goto(origin+'/'+file+'#'+route,
@@ -132,8 +133,13 @@ async function remaining(browser, origin, file, width) {
           if(typeof window.pageNow!=='function'||window.pageNow()!==route||
              document.documentElement.hasAttribute('data-pt-m30-pending')||
              !view||view.getBoundingClientRect().width<=0||getComputedStyle(view).display==='none') return false;
-          if(route==='sheet')return !!window.PTMoveMedia && !!view.querySelector('input[type="search"]') &&
-            !!document.getElementById('charName')?.textContent.trim();
+          if(route==='sheet'){
+            if(!window.PTMoveMedia||!view.querySelector('input[type="search"]'))return false;
+            if(document.getElementById('charName'))return !!document.getElementById('charName').textContent.trim();
+            const card=view.querySelector('#list article.card[data-i]');
+            return !!card && card.getBoundingClientRect().width>0 && !!card.textContent.trim() &&
+              !!card.querySelector('button');
+          }
           const el=document.getElementById(host), content=el?.shadowRoot||el;
           if(!content||!content.textContent.trim()||!content.querySelector('button,a,input,h1,h2,h3,p,table,div'))return false;
           return !mod||typeof window[mod]?.show==='function';
@@ -157,8 +163,9 @@ async function remaining(browser, origin, file, width) {
     browser=await chromium.launch({headless:true});
     console.log('Chromium '+browser.version());
     const variants=[['pc.html',1366,'pc'],['m.html',390,'mobile'],['sp.html',390,'mobile']];
-    if (remainingOnly) {
-      const results=await Promise.all(variants.map(([file,width])=>remaining(browser,origin,file,width)));
+    if (remainingOnly || mobileSheetOnly) {
+      const selected=mobileSheetOnly?variants.filter(([file])=>file!=='pc.html'):variants;
+      const results=await Promise.all(selected.map(([file,width])=>remaining(browser,origin,file,width)));
       failed=results.reduce((a,b)=>a+b,0);
     } else for (const [file,width,skin] of variants) {
       try { await check(browser,origin,file,width,skin); }
