@@ -1,0 +1,10 @@
+/* PROJECT T: 19 public navigation items, PC only. Keep native M and legacy SP layouts. */
+html:not([data-ver="sp"]) body .titlebar > nav.pagenav.pagenav {
+  grid-template-columns:repeat(10,minmax(0,1fr)) !important;
+}
+html[data-pt-variant="pc"] .a-nav {
+  grid-template-columns:repeat(10,minmax(0,1fr));
+}
+@media screen and (min-width:761px) {
+  .ptj-nav {grid-template-columns:repeat(10,minmax(0,1fr))}
+}
