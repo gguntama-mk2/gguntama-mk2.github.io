@@ -178,7 +178,9 @@ const miniHtml=d=>{const st=SORT.mini;if(!d.ranks.length)return '<p class="miss"
  const rows=sortRows(d.ranks,(x,k)=>k==='rank'?x.rank:k==='rate'?x.rate:x[k],st,(x,y)=>y.rank-x.rank);
  return '<table class="tbl mini"><thead><tr>'+th('mini','rank','相手の段位',st,'nm')+[['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['rate','勝率']].map(([k,l])=>th('mini',k,l,st)).join('')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td class="nm">'+esc(x.rank_name)+'</td><td>'+x.wins+'</td><td>'+x.losses+'</td><td>'+x.draws+'</td><td>'+x.unknown+'</td><td>'+pct(x.rate)+'</td></tr>').join('')+'</tbody></table>'};
 function oppCard(own,opp,ex){const m=ex.mat.get(own+'|'+opp);if(!m)return '<div class="opp none"><div class="opph">'+lab(opp)+'<span>未対戦</span></div></div>';
- const d=ex.det.get(own+'|'+opp),r=d.rounds,rk=own+','+opp;
+ const d=ex.det.get(own+'|'+opp),rk=own+','+opp;
+ if(!d)return '<div class="opp"><div class="opph">'+lab(opp)+'<span>対戦 <b>'+m.total+'</b></span><span>勝 <b>'+m.wins+'</b> ／ 敗 <b>'+m.losses+'</b> ／ 分 <b>'+m.draws+'</b>'+(m.unknown?' ／ 未確定 '+m.unknown:'')+'</span><span>勝率 <b>'+pct(m.rate)+'</b></span>'+bar(m)+'</div><p class="miss">詳細内訳は未提供です（鉄拳力・ラウンド・段位）。</p><div class="act"><button type="button" class="btn" data-pair="'+rk+'">この組み合わせで対戦履歴を絞り込む</button></div></div>';
+ const r=d.rounds;
  const rounds=r.n?'自分 <b>'+f2(r.self_avg)+'</b> ／ 相手 <b>'+f2(r.opponent_avg)+'</b>、ラウンド取得率 <b>'+pct(r.rate)+'</b>（有効 '+r.n+'件／対戦 '+m.total+'件）':'<span class="miss">記録なし（有効 0件／対戦 '+m.total+'件）</span>';
  return '<div class="opp"><div class="opph">'+lab(opp)+'<span>対戦 <b>'+m.total+'</b></span><span>勝 <b>'+m.wins+'</b> ／ 敗 <b>'+m.losses+'</b> ／ 分 <b>'+m.draws+'</b>'+(m.unknown?' ／ 未確定 '+m.unknown:'')+'</span><span>勝率 <b>'+pct(m.rate)+'</b></span>'+bar(m)+'</div>'
  +'<div class="oppn"><div>鉄拳力（自分）：'+pw(d.power_self,m)+'</div><div>鉄拳力（相手）：'+pw(d.power_opponent,m)+'</div><div>取得ラウンド：'+rounds+'</div></div>'
