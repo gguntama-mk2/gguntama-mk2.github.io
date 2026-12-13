@@ -6,6 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const root = process.cwd();
 const loginOnly = process.argv.includes('--login-only');
+const remainingOnly = process.argv.includes('--remaining-only');
 const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
@@ -103,6 +104,50 @@ async function check(browser, origin, file, width, skin) {
     console.log('PASS '+file+' login shadow CSS and synthetic signed-out buttons');
   } finally { await context.close(); }
 }
+const routes = [
+  ['home','hoHost','HO'],['sheet',null,null],['punish','pnHost','PN'],
+  ['glossary','glHost','GL'],['update','updHost',null],
+  ['players','ptgPlayers',null],['tournaments','ptgTournaments',null],
+  ['stage','sgHost','SG'],['gallery','gaHost','GA'],['vs','vsHost','VS'],
+  ['privacy','prHost','PR'],['price','pcHost','PC'],['download','dlHost','DL'],
+  ['guide','gdHost','GD'],
+];
+async function remaining(browser, origin, file, width) {
+  const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',
+    isMobile:width<500,hasTouch:width<500});
+  await context.route('**/*', route => {
+    const req=route.request(), u=new URL(req.url());
+    return u.origin===origin && ['GET','HEAD'].includes(req.method()) ? route.continue() : route.abort();
+  });
+  let failed=0;
+  try {
+    for (const [route,host,mod] of routes) {
+      const page=await context.newPage();
+      try {
+        const response=await page.goto(origin+'/'+file+'#'+route,
+          {waitUntil:'domcontentloaded',timeout:20000});
+        assert.equal(response.status(),200);
+        await page.waitForFunction(({route,host,mod})=>{
+          const view=document.getElementById('view'+route[0].toUpperCase()+route.slice(1));
+          if(typeof window.pageNow!=='function'||window.pageNow()!==route||
+             document.documentElement.hasAttribute('data-pt-m30-pending')||
+             !view||view.getBoundingClientRect().width<=0||getComputedStyle(view).display==='none') return false;
+          if(route==='sheet')return !!window.PTMoveMedia && !!view.querySelector('input[type="search"]') &&
+            !!document.getElementById('charName')?.textContent.trim();
+          const el=document.getElementById(host), content=el?.shadowRoot||el;
+          if(!content||!content.textContent.trim()||!content.querySelector('button,a,input,h1,h2,h3,p,table,div'))return false;
+          return !mod||typeof window[mod]?.show==='function';
+        },{route,host,mod},{timeout:15000});
+        assert.equal(new URL(page.url()).pathname,'/'+file);
+        assert.equal(await page.locator('[data-pt-lazy-notice="1"]').count(),0);
+        console.log('PASS '+file+' '+route+' isolated route render');
+      } catch(err) {failed++;console.error('FAIL '+file+' '+route+' '+err.message.split('\n')[0]);}
+      finally {await page.close();}
+    }
+  } finally {await context.close();}
+  return failed;
+}
+
 (async () => {
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   const origin='http://127.0.0.1:'+server.address().port;
@@ -111,7 +156,11 @@ async function check(browser, origin, file, width, skin) {
   try {
     browser=await chromium.launch({headless:true});
     console.log('Chromium '+browser.version());
-    for (const [file,width,skin] of [['pc.html',1366,'pc'],['m.html',390,'mobile'],['sp.html',390,'mobile']]) {
+    const variants=[['pc.html',1366,'pc'],['m.html',390,'mobile'],['sp.html',390,'mobile']];
+    if (remainingOnly) {
+      const results=await Promise.all(variants.map(([file,width])=>remaining(browser,origin,file,width)));
+      failed=results.reduce((a,b)=>a+b,0);
+    } else for (const [file,width,skin] of variants) {
       try { await check(browser,origin,file,width,skin); }
       catch(err) { failed++; console.error('FAIL '+file+' '+err.message); }
     }

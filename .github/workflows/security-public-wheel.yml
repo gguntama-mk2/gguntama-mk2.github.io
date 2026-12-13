@@ -1,0 +1,30 @@
+name: Public dependency wheel verification
+on:
+  push:
+    branches:
+      - 'security/pc-m-hardening01-20261213'
+    paths:
+      - '.github/workflows/security-public-wheel.yml'
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch exact public Linux wheel and verify publisher checksum
+        shell: bash
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' 'cryptography==51.0.1 --hash=sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54' > "$dir/requirements.txt"
+          python -m pip --isolated --disable-pip-version-check download --no-cache-dir --no-deps --only-binary=:all: --index-url https://pypi.org/simple --platform manylinux_2_34_x86_64 --implementation cp --python-version 3.12 --abi abi3 --require-hashes -r "$dir/requirements.txt" -d "$dir"
+          file="$dir/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl"
+          printf '%s  %s\n' '17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54' "$file" | sha256sum --strict -c -
+          python -m zipfile -t "$file"
+          stat -c 'WHEEL_BYTES=%s' "$file"
+          echo PUBLIC_WHEEL_SHA256_MATCH

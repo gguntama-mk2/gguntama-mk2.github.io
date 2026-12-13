@@ -23,5 +23,5 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Isolated PC M SP browser acceptance
-        run: node tests/security19-browser.cjs --login-only
+      - name: Isolated remaining PC M SP browser routes
+        run: node tests/security19-browser.cjs --remaining-only
