@@ -1,0 +1,7 @@
+#ptDeco[data-pt-m17-deco]{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+html[data-page="stage"] #ptDeco[data-pt-m17-deco],html[data-page="glossary"] #ptDeco[data-pt-m17-deco],html[data-page="gallery"] #ptDeco[data-pt-m17-deco],html[data-page="vs"] #ptDeco[data-pt-m17-deco],html[data-page="stats"] #ptDeco[data-pt-m17-deco],html[data-page="players"] #ptDeco[data-pt-m17-deco],html[data-page="tournaments"] #ptDeco[data-pt-m17-deco],html[data-page="login"] #ptDeco[data-pt-m17-deco],html[data-page="privacy"] #ptDeco[data-pt-m17-deco],html[data-page="price"] #ptDeco[data-pt-m17-deco],html[data-page="download"] #ptDeco[data-pt-m17-deco],html[data-page="guide"] #ptDeco[data-pt-m17-deco]{display:block}
+#ptDeco[data-pt-m17-deco] .s{position:absolute;left:0;top:0;display:block;width:var(--sz,40px);height:var(--sz,40px);opacity:.26;will-change:transform}
+#ptDeco[data-pt-m17-deco] .s svg{display:block;width:100%;height:100%;overflow:visible}
+#ptDeco[data-pt-m17-deco] .k1{color:var(--accent)}#ptDeco[data-pt-m17-deco] .k2{color:#ffd34e}#ptDeco[data-pt-m17-deco] .k3{color:#4fd8ff}#ptDeco[data-pt-m17-deco] .k4{color:#ff7eb6}#ptDeco[data-pt-m17-deco] .k5{color:#7ae8b0}
+@media (prefers-reduced-motion: reduce){#ptDeco[data-pt-m17-deco] .s{will-change:auto}}
+@media(forced-colors:active){html[data-pt-standalone] #ptDeco[data-pt-m17-deco]{display:none}}
