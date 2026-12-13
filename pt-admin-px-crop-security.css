@@ -1,0 +1,4 @@
+.pt-px-crop-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:12px;overflow:auto}
+.pt-px-crop-dialog{background:var(--panel,#242740);color:var(--text,#e9eaf4);border:1px solid var(--line,#3a3e63);border-radius:12px;padding:14px;max-width:100%;display:grid;gap:10px}
+.pt-px-crop-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pt-px-crop-canvas{max-width:100%;background:#000;border-radius:8px;touch-action:none;cursor:grab}
