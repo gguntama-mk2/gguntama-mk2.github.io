@@ -1,0 +1,75 @@
+name: Move number model38 differential
+on:
+  push:
+    branches: [verify/move-model38-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fa109ba0acc5a323273cb037b5c71ba976e757ed
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 945d9dfcb7dbd0fde3f09be817c646a4748d75ad
+          path: candidate
+          persist-credentials: false
+      - name: Pure model parity
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+          const a=fs.readFileSync('original/js/14.js','utf8'),b=fs.readFileSync('original/jsp/13.js','utf8'),m=fs.readFileSync('candidate/pt-move-number-model38.js','utf8');
+          const split=x=>[x.indexOf('const NUM_COLS='),x.indexOf('const NF={')];
+          for(const [raw,path] of [[a,'js/14-model38.js'],[b,'jsp/13-model38.js']]){
+            const [s,e]=split(raw),v=fs.readFileSync('candidate/'+path,'utf8');assert.equal(raw.slice(s,e),m);assert.equal(v.slice(0,s)+m+v.slice(s),raw);
+          }
+          const api=x=>vm.runInNewContext(x+';({numClean,numFrame,numSum,moveNums,parseNumInput})');
+          const old=api(a.slice(...split(a))),now=api(m);
+          const input=[null,undefined,'','１２Ｆ','＋１０','−１３','±0','立ち途中','10,20×2','10(削り),20','－５，１２','  +42f  ','1.5','D','１０＊３','-7F','０','１２、４'];
+          let pass=0;
+          for(const x of input)for(const f of ['numClean','numFrame','numSum','parseNumInput']){assert.equal(now[f](x),old[f](x));pass++;}
+          for(const a of [{},{startup:'１０',damage:'10,20×2',guard:'−13',hit:'+4',counter:'D'},{wall:'ヒット：壁やられ(強)\nカウンター：壁やられ(中)'},{wall:'ガード：壁やられ(強)',chip:'5×2'}])for(const wallTable of [true,false])for(const off of [[],['guard','wall','damage']]){
+            const args=[{a,off},{wallTable}];assert.equal(JSON.stringify(now.moveNums(...args)),JSON.stringify(old.moveNums(...args)));pass++;
+          }
+          console.log('MODEL_SUMMARY',pass,0);
+          JS
+      - name: Actual page differential
+        run: |
+          npm install --prefix /tmp/pt38 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt38/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt38-original.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt38-candidate.log 2>&1 &
+          cat >/tmp/pt38/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('node:assert/strict');
+          async function visit(browser,[file,width,theme],candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{const u=r.request().url();return u.startsWith(origin+'/')&&!new URL(u).pathname.startsWith('/wavu/')?r.continue():r.abort()});
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:30000});
+              await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-pt-m30-pending')&&typeof moveNums==='function'&&typeof renderTable==='function',{},{timeout:15000});
+              await p.waitForFunction(()=>document.querySelectorAll('#body tr,#list article.card').length>10,null,{timeout:20000});
+              const snapshot=()=>p.evaluate(()=>({theme:document.documentElement.dataset.theme,page:document.documentElement.dataset.page,rows:[...document.querySelectorAll('#body tr,#list article.card')].slice(0,30).map(n=>[n.dataset.k,n.dataset.i,n.textContent]),count:document.querySelectorAll('#body tr,#list article.card').length,model:moveNums({a:{startup:'１２',damage:'10,20×2',guard:'−１３'}},{wallTable:true}),input:parseNumInput('＋１２Ｆ')}));
+              const a=await snapshot();assert(a.count>10);
+              await p.evaluate(()=>{const n=document.getElementById('q');n.value='__PT38_NO_MATCH__';n.dispatchEvent(new Event('input',{bubbles:true}))});
+              await p.waitForTimeout(500);
+              const b=await snapshot();
+              await p.evaluate(()=>{const n=document.getElementById('q');n.value='';n.dispatchEvent(new Event('input',{bubbles:true}))});
+              await p.waitForTimeout(500);
+              const c=await snapshot();
+              assert.equal(c.count,a.count);
+              return {a,b,c};
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [f,w] of [['pc.html#sheet',1440],['m.html?ptmobile=1#sheet',390],['sp.html#sheet',390]])for(const t of ['gold','navy','heat','steel','jade','dojo']){const spec=[f,w,t];try{const a=await visit(browser,spec,false),b=await visit(browser,spec,true);assert.deepEqual(b,a);pass++;console.log('BROWSER_PASS',...spec)}catch(e){fail++;console.log('BROWSER_FAIL',...spec,String(e).slice(0,500))}}
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/pt38/check.cjs
