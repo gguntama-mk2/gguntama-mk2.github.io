@@ -94,10 +94,10 @@
       return new Promise(function (done, fail) {
         var iw = bm.width || bm.naturalWidth, ih = bm.height || bm.naturalHeight, k0 = Math.max(W / iw, H / ih);
         var z = 1, cx = iw / 2, cy = ih / 2, dispW = Math.min(720, Math.max(240, window.innerWidth - 56)), ds = dispW / W, dispH = Math.round(H * ds);
-        var back = make("div"); back.style.cssText = "position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:12px;overflow:auto";
+        var back = make("div"); back.classList.add("pt-px-crop-overlay");
         var box = make("div"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
-        box.style.cssText = "background:var(--panel,#242740);color:var(--text,#e9eaf4);border:1px solid var(--line,#3a3e63);border-radius:12px;padding:14px;max-width:100%;display:grid;gap:10px";
-        var cv = make("canvas"); cv.width = Math.round(W * ds); cv.height = dispH; cv.style.cssText = "width:" + cv.width + "px;height:" + dispH + "px;max-width:100%;background:#000;border-radius:8px;touch-action:none;cursor:grab";
+        box.classList.add("pt-px-crop-dialog");
+        var cv = make("canvas"); cv.width = Math.round(W * ds); cv.height = dispH; cv.classList.add("pt-px-crop-canvas"); cv.style.width = cv.width + "px"; cv.style.height = dispH + "px";
         var g = cv.getContext("2d");
         function clamp() { var k = k0 * z, hw = W / k / 2, hh = H / k / 2; cx = Math.min(iw - hw, Math.max(hw, cx)); cy = Math.min(ih - hh, Math.max(hh, cy)); }
         function draw(ctx, sc) { var k = k0 * z * sc; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W * sc, H * sc); ctx.imageSmoothingQuality = "high"; ctx.drawImage(bm, 0, 0, iw, ih, W * sc / 2 - cx * k, H * sc / 2 - cy * k, iw * k, ih * k); }
@@ -115,7 +115,7 @@
         });
         function up(e) { ptrs.delete(e.pointerId); pinch0 = null; if (!ptrs.size) cv.style.cursor = "grab"; }
         cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-        var row = make("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+        var row = make("div"); row.classList.add("pt-px-crop-actions");
         var ok = make("button", "この範囲で決定", "btn primary"), no = make("button", "キャンセル", "btn"), rs = make("button", "リセット", "btn"); ok.type = no.type = rs.type = "button";
         var closed = false, encoding = false, prev = document.activeElement;
         function close(v, error) { if (closed) return; closed = true; document.removeEventListener("keydown", onKey, true); back.remove(); if (prev && prev.isConnected && prev.focus) prev.focus(); if (error) fail(error); else done(v); }
