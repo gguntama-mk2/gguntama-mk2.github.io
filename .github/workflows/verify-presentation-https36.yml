@@ -1,0 +1,50 @@
+name: Presentation36 production HTTPS
+on:
+  push:
+    branches: [verify/presentation-https36-20261213]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1461b0ce538a163618f992d2be2a4635d4ab0735
+          persist-credentials: false
+      - name: Require successful deployment of exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            result=$(gh api repos/gguntama-mk2/gguntama-mk2.github.io/actions/runs/49072905395 --jq '.head_sha+" "+.status+" "+(.conclusion//"pending")')
+            echo "$result"
+            case "$result" in
+              "1461b0ce538a163618f992d2be2a4635d4ab0735 completed success") exit 0;;
+              "1461b0ce538a163618f992d2be2a4635d4ab0735 completed "*) exit 1;;
+              "1461b0ce538a163618f992d2be2a4635d4ab0735 "*) sleep 5;;
+              *) exit 1;;
+            esac
+          done
+          exit 1
+      - name: Verify only 17 changed static assets
+        run: |
+          python3 - <<'PY'
+          import subprocess,urllib.request,hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['community-polls.html','live.html','m.html','pc.html','sp.html','pt-analytics-nav36.js']+['pt-design-'+n+'36.css' for n in ['header-pc','import-pc','vs-pc','import-mobile','vs-mobile','title-mobile','legacy-nav','standalone-align','standalone-column','standalone-width','standalone-poll']]
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=1461b0ce',timeout=20) as r:
+                      got=r.read()
+                      return p,r.status==200 and expected==got,hashlib.sha256(got).hexdigest()
+              except Exception as e: return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=4) as ex: results=list(ex.map(check,paths))
+          for p,ok,h in results: print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results)
+          print('SUMMARY',n,len(paths))
+          assert n==len(paths)
+          PY
