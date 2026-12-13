@@ -1,0 +1,60 @@
+name: Independent calendar loader41
+on:
+  push:
+    branches: [verify/calendar-independent41-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f5ec51baba918ede49173e2e2bf10ecebe20e75
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f8b4e71b9f9b454494cf26a936b96d1b601c683e
+          path: candidate
+          persist-credentials: false
+      - name: Local calendar navigation differential
+        run: |
+          npm install --prefix /tmp/pt40 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt40/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt40-old.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt40-new.log 2>&1 &
+          cat >/tmp/pt40/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('assert/strict');
+          async function visit(browser,file,width,theme,candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{
+              const u=r.request().url(),p=new URL(u).pathname;
+              if(p==='/api/v1/calendar/startgg')return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({schema:1,events:[]})});
+              return u.startsWith(origin+'/')&&!p.startsWith('/wavu/')&&!p.startsWith('/api/')?r.continue():r.abort();
+            });
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              await p.waitForFunction(()=>window.PTCalendar&&document.querySelector('#ptcApp [data-ptc-filter="search"]'),null,{timeout:20000});
+              await p.waitForFunction(()=>document.querySelector('#ptcApp [role=status]')?.hidden===true,null,{timeout:10000});
+              const snap=()=>p.evaluate(()=>({state:PTCalendar.getState(),text:document.querySelector('#ptcMain').innerText,events:[...document.querySelectorAll('#ptcMain [data-ptc-event]')].map(n=>[n.dataset.ptcEvent,n.textContent]),filters:[...document.querySelectorAll('#ptcApp select')].map(s=>[...s.options].map(o=>[o.value,o.textContent]))}));
+              const a=await snap();
+              await p.locator('#ptcApp [data-ptc-next]').click();const b=await snap();
+              await p.locator('#ptcApp [data-ptc-prev]').click();const c=await snap();
+              await p.locator('#ptcApp [data-ptc-filter="search"]').fill('__PT40_NO_MATCH__');const d=await snap();
+              await p.locator('#ptcApp [data-ptc-filter="search"]').fill('');
+              await p.locator('#ptcApp [data-ptc-mode="upcoming"]').click();const e=await snap();
+              assert.equal(d.events.length,0);return [a,b,c,d,e];
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [file,width] of [['pc.html#tournaments',1440],['m.html?ptmobile=1#tournaments',390],['sp.html#tournaments',390]])for(const theme of ['gold']){
+              try{assert.deepEqual(await visit(browser,file,width,theme,true),await visit(browser,file,width,theme,false));pass++;console.log('BROWSER_PASS',file,theme)}catch(e){fail++;console.log('BROWSER_FAIL',file,theme,String(e).slice(0,700))}
+            }
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt40/check.cjs
