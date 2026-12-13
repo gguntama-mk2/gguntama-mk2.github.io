@@ -1,0 +1,35 @@
+name: Verify public presentation extraction
+on:
+  push:
+    branches: [verify/presentation-https33-20261213]
+permissions:
+  contents: read
+jobs:
+  https:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1cec484889f1eeba2d185a2c3e0dd5a48259f1f4
+          persist-credentials: false
+      - name: Compare only changed static files over HTTPS
+        run: |
+          python3 - <<'PY'
+          import subprocess, urllib.request, hashlib
+          from concurrent.futures import ThreadPoolExecutor
+          paths=['community-polls.html','live.html','m.html','pc.html','pt-design-mobile-base32.css','pt-design-pc-base32.css','pt-design-standalone-pc32.css','sp.html']
+          def check(p):
+              expected=subprocess.check_output(['git','show','HEAD:'+p])
+              try:
+                  with urllib.request.urlopen('https://www.project-t-god.com/'+p+'?ptverify=1cec4848',timeout=15) as r:
+                      got=r.read()
+                      ok=r.status==200 and expected==got
+                      return p,ok,hashlib.sha256(got).hexdigest()
+              except Exception as e: return p,False,str(e)
+          with ThreadPoolExecutor(max_workers=4) as ex: results=list(ex.map(check,paths))
+          for p,ok,h in results: print('PASS' if ok else 'FAIL',p,h)
+          n=sum(v[1] for v in results)
+          print('SUMMARY',n,len(paths))
+          assert n==len(paths)
+          PY
