@@ -54,7 +54,7 @@ jobs:
             const p=await ctx.newPage();
             try{
               await p.goto(origin+'/'+file,{waitUntil:'load',timeout:30000});
-              await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-pt-m30-pending')&&typeof moveNums==='function'&&typeof renderTable==='function',{},{timeout:15000});
+              await p.waitForFunction(()=>!document.documentElement.hasAttribute('data-pt-m30-pending')&&typeof moveNums==='function'&&(typeof renderTable==='function'||typeof renderList==='function'),{},{timeout:15000});
               await p.waitForFunction(()=>document.querySelectorAll('#body tr,#list article.card').length>10,null,{timeout:20000});
               const snapshot=()=>p.evaluate(()=>({theme:document.documentElement.dataset.theme,page:document.documentElement.dataset.page,rows:[...document.querySelectorAll('#body tr,#list article.card')].slice(0,30).map(n=>[n.dataset.k,n.dataset.i,n.textContent]),count:document.querySelectorAll('#body tr,#list article.card').length,model:moveNums({a:{startup:'１２',damage:'10,20×2',guard:'−１３'}},{wallTable:true}),input:parseNumInput('＋１２Ｆ')}));
               const a=await snapshot();assert(a.count>10);
