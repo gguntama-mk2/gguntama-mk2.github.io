@@ -1,0 +1,98 @@
+/* Real candidate HTML, local read-only server, no external application traffic. */
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const root = process.cwd();
+const types = {'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
+  '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
+  '.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif'};
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const file = path.resolve(root, '.' + pathname);
+    if (!file.startsWith(root + path.sep) || pathname.split('/').some(p=>p.startsWith('.'))) {
+      res.writeHead(403); res.end(); return;
+    }
+    const body = await fs.readFile(file);
+    res.writeHead(200, {'Content-Type':types[path.extname(file)] || 'application/octet-stream',
+      'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+    res.end(req.method === 'HEAD' ? undefined : body);
+  } catch { res.writeHead(404); res.end(); }
+});
+async function check(browser, origin, file, width, skin) {
+  const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',
+    isMobile:width < 500,hasTouch:width < 500});
+  // Allow only read-only requests to the local repository server.
+  await context.route('**/*', async route => {
+    const req = route.request(), u = new URL(req.url());
+    if (u.origin !== origin || !['GET','HEAD'].includes(req.method())) return route.abort();
+    return route.continue();
+  });
+  const page = await context.newPage();
+  const seen = new Set();
+  page.on('response', r => {
+    const u = new URL(r.url());
+    if (u.origin === origin && r.ok()) seen.add(u.pathname);
+  });
+  try {
+    const response = await page.goto(origin+'/'+file+'#combo', {waitUntil:'domcontentloaded',timeout:30000});
+    assert.equal(response.status(),200);
+    await page.waitForFunction(({skin}) => {
+      const host = document.getElementById('cbHost'), root = host?.shadowRoot;
+      const link = root?.querySelector('link[rel="stylesheet"]');
+      return document.documentElement.dataset.page === 'combo' &&
+        !document.documentElement.hasAttribute('data-pt-m30-pending') &&
+        link?.sheet && link.href.includes('pt-combo-security14-'+skin+'.css') &&
+        root.querySelector('#cb-q') && typeof window.CB?.show === 'function';
+    },{skin},{timeout:30000});
+    assert.equal(new URL(page.url()).pathname,'/'+file);
+    assert(seen.has('/pt-fixed-security15.css'),'fixed CSS HTTP response missing');
+    assert(seen.has('/pt-combo-security14-'+skin+'.css'),'combo CSS HTTP response missing');
+    const computed = await page.evaluate(() => {
+      const root = document.getElementById('cbHost').shadowRoot;
+      const q = root.querySelector('#cb-q');
+      const html = document.documentElement;
+      const old = html.getAttribute('data-cbdrag');
+      html.setAttribute('data-cbdrag','');
+      const anchor = getComputedStyle(html).overflowAnchor;
+      if (old === null) html.removeAttribute('data-cbdrag'); else html.setAttribute('data-cbdrag',old);
+      return {box:getComputedStyle(q).boxSizing,anchor,visible:q.getBoundingClientRect().width>0};
+    });
+    assert.equal(computed.box,'border-box');
+    assert.equal(computed.anchor,'none');
+    assert(computed.visible,'combo search is not visible');
+    console.log('PASS '+file+' combo shadow CSS and drag rule');
+    await page.goto(origin+'/'+file+'?security19=login#login',{waitUntil:'domcontentloaded',timeout:30000});
+    await page.waitForFunction(() => {
+      const root = document.getElementById('lgHost')?.shadowRoot;
+      const link = root?.querySelector('link[rel="stylesheet"]');
+      return document.documentElement.dataset.page==='login' &&
+        !document.documentElement.hasAttribute('data-pt-m30-pending') &&
+        link?.sheet && link.href.includes('pt-login-security13.css') &&
+        root.querySelector('#login-discord');
+    },null,{timeout:30000});
+    assert.equal(new URL(page.url()).pathname,'/'+file);
+    assert(seen.has('/pt-login-security13.css'),'login CSS HTTP response missing');
+    assert(await page.locator('#lgHost').locator('#login-discord').isVisible());
+    console.log('PASS '+file+' login shadow CSS and button');
+  } finally { await context.close(); }
+}
+(async () => {
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  const origin='http://127.0.0.1:'+server.address().port;
+  let browser;
+  let failed=0;
+  try {
+    browser=await chromium.launch({headless:true});
+    console.log('Chromium '+browser.version());
+    for (const [file,width,skin] of [['pc.html',1366,'pc'],['m.html',390,'mobile'],['sp.html',390,'mobile']]) {
+      try { await check(browser,origin,file,width,skin); }
+      catch(err) { failed++; console.error('FAIL '+file+' '+err.message); }
+    }
+    assert.equal(failed,0,'Failed page variants');
+  } finally { if(browser) await browser.close(); server.close(); }
+})().catch(err=>{console.error(err.message);process.exitCode=1;});
