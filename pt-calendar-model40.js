@@ -1,7 +1,8 @@
 const PTCalendarModel40=(()=>{
 'use strict';
 const safeUrl=s=>{try{const u=new URL(s);return u.protocol==='https:'?u.href:null;}catch(_){return null;}};
-function valid(e){return e&&typeof e.name==='string'&& /^20\d\d-\d\d-\d\d$/.test(e.start_date||'')&& /^20\d\d-\d\d-\d\d$/.test(e.end_date||e.start_date||'');}
+function validDate(s){if(typeof s!=='string'||!/^20\d\d-\d\d-\d\d$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;}
+function valid(e){if(!e||typeof e.name!=='string'||!validDate(e.start_date))return false;const end=e.end_date==null||e.end_date===''?e.start_date:e.end_date;return validDate(end)&&end>=e.start_date;}
 function ptAutoKey(v){try{const u=new URL(v);return u.protocol==='https:'&&['start.gg','www.start.gg'].includes(u.hostname)&&!u.port&&!u.username&&!u.password?u.pathname.replace(/^\/+|\/+$/g,'').toLowerCase():'';}catch(_){return '';}}
 function ptAutoNorm(v){return typeof v==='string'?v.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase():'';}
 function ptAutoMerge(manual,auto){
