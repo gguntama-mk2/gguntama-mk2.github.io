@@ -87,7 +87,7 @@ async function check(browser, origin, file, width, skin) {
       const icons=await page.evaluate(()=>{
         const root=document.getElementById('cbHost').shadowRoot;
         const sheet=root.querySelector('link[href*="pt-combo-icons-security25.css"]').sheet;
-        const rules=Array.from(sheet.cssRules).filter(r=>r.style?.backgroundImage);
+        const rules=Array.from(sheet.cssRules).filter(r=>/^\.ci-[a-z0-9]+$/.test(r.selectorText||'') && /^url\(/.test(r.style?.backgroundImage||''));
         const results=rules.map(rule=>{
           const sample=document.createElement('span');
           sample.className='ci '+rule.selectorText.slice(1);
