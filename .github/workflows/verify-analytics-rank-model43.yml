@@ -1,0 +1,45 @@
+name: Rank model43 isolated parity
+on:
+  push:
+    branches: [verify/analytics-rank-model43-20261213]
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e1591ee2db29954faaa6d9138fa95a208ef123ab
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1f6b193918bcd75a14fddbce63499254f5c14453
+          path: candidate
+          persist-credentials: false
+      - name: Exact source and synthetic computation differential
+        run: |
+          node --check candidate/analytics.js
+          node --check candidate/pt-analytics-rank-model43.js
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const old=fs.readFileSync('original/analytics.js','utf8'),ui=fs.readFileSync('candidate/analytics.js','utf8'),model=fs.readFileSync('candidate/pt-analytics-rank-model43.js','utf8');
+          const parts=[['const rankMetric=','const rankMissingText='],['function rankAggregate(','// RankPeriod01:'],['function rankPeriodMatches(','async function preparePeriodRankSources(']].map(([a,b])=>old.slice(old.indexOf(a),old.indexOf(b,old.indexOf(a))));
+          let inverse=ui;parts.forEach((p,i)=>inverse=inverse.replace(i===0?'const {rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge}=PTAnalyticsRankModel43;\n  ':'/* rank-model43:'+i+' */\n  ',p));assert.equal(inverse,old);
+          const a=vm.runInNewContext(parts.join('\n')+'\n;({rankMetric,rankAggregate,rankPeriodMatches,rankPeriodMerge})'),b=vm.runInNewContext(model+'\n;PTAnalyticsRankModel43');
+          const norm=x=>JSON.stringify(x,(k,v)=>Object.prototype.toString.call(v)==='[object Map]'?[...v]:v);
+          let pass=0;function check(k,...args){const x=a[k](...args),y=b[k](...args);assert.equal(norm(y),norm(x),k);pass++;return y}
+          const metric=(rows,sample_count)=>({rows,sample_count,status:'AVAILABLE_AGGREGATE'});
+          const scope={scope:{patch:'test',region:'GLOBAL',rank_scope:'ALL'},metrics:{rank:metric([{id:'r1',count:10},{id:'r2',count:5}],15),usage:metric([{id:'a',count:60},{id:'b',count:60}],120),win:metric([{id:'a',denominator:60,win_rate:.5},{id:'b',denominator:60,win_rate:.5}],120),matchup:metric([{id:['a','b'],denominator:60,win_rate:.5}],60)}};
+          const ext={status:'AVAILABLE',rt:new Map([['r1',60],['r2',60]]),rankSum:new Map([['r1',60],['r2',60]]),byChar:new Map([['a',[['r1',20,10],['r2',10,20]]],['b',[['r1',10,20],['r2',20,10]]]]),byRankPair:new Map([[JSON.stringify(['a','r1']),[['b',20,10]]],[JSON.stringify(['a','r2']),[['b',10,20]]]]),totals:new Map([['a',[30,30]],['b',[30,30]]])};
+          for(const ranks of [[],['r1'],['r2'],['r1','r2'],['unknown']])for(const min of [1,30,61])for(const extension of [null,ext,{...ext,status:'MATCHUP_LIMIT_REACHED'},{...ext,rt:new Map([['r1',60]])}])check('rankAggregate',scope,scope,extension,ranks,min);
+          for(const status of ['NOT_PROVIDED','UNVERIFIED','INSUFFICIENT_SAMPLE'])for(const rows of [[],[{id:'a',count:1}]])check('rankMetric',rows,1,status);
+          const day='2026-12-01',daily={...scope,scope:{...scope.scope,period_end:day+'T13:20:00Z'}},period={...scope,periodDays:[day]};
+          for(const sources of [[],[{day,source:daily}],[{day:'2026-12-02',source:daily}],[{day,source:null}],[{day,source:{...daily,scope:{...daily.scope,region:'OTHER'}}}],[{day,source:daily},{day,source:daily}]])check('rankPeriodMatches',period,sources);
+          const view=b.rankAggregate(scope,scope,ext,['r1'],1),limited=b.rankAggregate(scope,scope,{...ext,status:'MATCHUP_LIMIT_REACHED'},['r1'],1);
+          for(const views of [[],[view],[view,view],[view,limited],[{...view,denominator:null}],[{...view,extension:null}]])for(const min of [1,30,100])check('rankPeriodMerge',scope,views,['r1'],min);
+          for(const path of ['analytics.html','m-analytics.html']){const o=fs.readFileSync('original/'+path,'utf8'),n=fs.readFileSync('candidate/'+path,'utf8');assert.equal(n.replace('<script defer="" src="pt-analytics-rank-model43.js?v=1"></script>\n','').replace('&amp;model=43',''),o)}
+          console.log('MODEL_SUMMARY',pass,0,'inverse PASS, script order 2/2');
+          JS
