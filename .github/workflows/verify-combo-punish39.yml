@@ -11,12 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7f5ec51baba918ede49173e2e2bf10ecebe20e75
+          ref: 262a931016daa51caf8d1b1e2f388728e88ef240
           path: original
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 04a59ed93ca5157e69a8b4174e38b5f4bdf0e29a
+          ref: 0ea86de12791a6600980db51206a0bdb41dccc8c
           path: candidate
           persist-credentials: false
       - name: Local Chromium compare shadow styles, controls and route changes
@@ -41,6 +41,10 @@ jobs:
               for(const [route,host,global,input] of [['combo','cbHost','CB','cb-q'],['punish','pnHost','PN','pn-q'],['combo','cbHost','CB','cb-q']]){
                 if(await p.evaluate(()=>window.pageNow())!==route)await p.locator('nav.pagenav button[data-go="'+route+'"]:visible').first().click({timeout:5000});
                 try{await p.evaluate(r=>window.PT_LAZY_PRELOAD(r),route);}catch(e){throw Error('preload '+route+' '+e.message);}
+                if(route==='punish'){
+                  await p.waitForFunction(()=>!!window.PN&&!!document.getElementById('pnHost')?.shadowRoot?.querySelector('button[data-mode="opp"]'),null,{timeout:7000});
+                  await p.locator('#pnHost button[data-mode="opp"]').click({timeout:7000});
+                }
                 console.log('ROUTE',candidate,route,await p.evaluate(({host,global,input})=>({page:document.documentElement.dataset.page,actual:window.pageNow(),api:typeof window[global],host:!!document.getElementById(host),shadow:!!document.getElementById(host)?.shadowRoot,input:!!document.getElementById(host)?.shadowRoot?.getElementById(input),notice:document.querySelector('[data-pt-lazy-notice]')?.textContent}),{host,global,input}));
                 await p.waitForFunction(({route,host,global,input})=>document.documentElement.dataset.page===route&&window[global]&&document.getElementById(host)?.shadowRoot?.getElementById(input),{route,host,global,input},{timeout:7000});
                 await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -64,7 +68,7 @@ jobs:
             }finally{await ctx.close()}
           }
           (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
-            for(const [f,w] of [['pc.html#combo',1440],['m.html?ptmobile=1#combo',390],['sp.html#combo',390]])for(const t of ['gold']){
+            for(const [f,w] of [['pc.html#combo',1440],['m.html?ptmobile=1#combo',390],['sp.html#combo',390]])for(const t of ['gold','navy','heat','steel','jade','dojo']){
               const spec=[f,w,t];try{const a=await visit(browser,spec,false),b=await visit(browser,spec,true);assert.deepEqual(b,a);pass++;console.log('BROWSER_PASS',...spec)}catch(e){fail++;console.log('BROWSER_FAIL',...spec,String(e).slice(0,900))}
             }
           }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
