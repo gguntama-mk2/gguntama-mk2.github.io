@@ -1,0 +1,84 @@
+name: Calendar model40 acceptance
+on:
+  push:
+    branches: [verify/calendar-model40-20261213]
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 04a59ed93ca5157e69a8b4174e38b5f4bdf0e29a
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5325b49959babcd0c5b94bec6bc6aaf59cdeb8a5
+          path: candidate
+          persist-credentials: false
+      - name: Exact model reconstruction and synthetic event parity
+        run: |
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+          const read=(root,path)=>fs.readFileSync(root+'/'+path,'utf8');
+          const old=read('original','js/33.js');assert.equal(old,read('original','jsp/32.js'));
+          const model=read('candidate','pt-calendar-model40.js'),runtime=read('candidate','pt-calendar-runtime40.js');
+          const names=['valid','ptAutoKey','ptAutoNorm','ptAutoMerge','overlap','ptStartggEventUrl','ptInMonth'];
+          const safe=old.match(/const safeUrl=s=>\{try\{const u=new URL\(s\);return u\.protocol==='https:'\?u\.href:null;\}catch\(_\)\{return null;\}\};/)[0];
+          const chunks=names.map(k=>{const a=old.indexOf('function '+k+'(');return old.slice(a,k==='ptAutoMerge'?old.indexOf('\nfunction ptAutoDataEvents',a):old.indexOf('\n',a))});
+          let restored=runtime.replace('const {safeUrl,'+names.join(',')+'}=PTCalendarModel40;',safe);
+          names.forEach((k,i)=>restored=restored.replace('/* calendar-model40:'+k+' */',chunks[i]));assert.equal(restored,old);
+          const original=vm.runInNewContext(safe+'\n'+chunks.join('\n')+'\n;({safeUrl,'+names.join(',')+'})',{URL});
+          const actual=vm.runInNewContext(model+'\n;PTCalendarModel40',{URL});
+          let n=0;const check=(k,...a)=>{assert.equal(JSON.stringify(actual[k](...a)),JSON.stringify(original[k](...a)),k);n++};
+          for(const u of ['https://start.gg/tournament/test/event/main','https://www.start.gg/tournament/Test/event/Main/','https://start.gg.evil.invalid/tournament/test/event/main','http://start.gg/tournament/test/event/main','https://x@start.gg/tournament/test/event/main','https://start.gg:444/tournament/test/event/main','https://example.invalid/','invalid',null])for(const k of ['safeUrl','ptAutoKey','ptStartggEventUrl'])check(k,u);
+          for(const t of [' A  B ','ＡＢＣ','大会',null,undefined,12])check('ptAutoNorm',t);
+          const e={id:'sgg-auto-1',name:'Synthetic event',source_url:'https://www.start.gg/tournament/test/event/main',source_kind:'startgg_auto',startgg_event_id:'1',startgg_tournament_id:'2',status:'scheduled',game:'TEKKEN 8',start_date:'2026-12-12',end_date:'2026-12-14'};
+          for(const x of [e,{...e,end_date:''},{...e,start_date:'bad'},{...e,name:3},null])check('valid',x);
+          for(const day of ['2026-12-11','2026-12-12','2026-12-14','2026-12-15'])check('overlap',e,day);
+          for(const month of ['2026-11','2026-12','2027-01'])check('ptInMonth',e,month);
+          for(const [manual,auto] of [[[],[e]],[[],[e,e]],[[{...e,id:'manual'}],[e]],[[],[{...e,game:'OTHER'}]],[[],[{...e,source_url:'http://start.gg/tournament/test/event/main'}]],[[],[{...e,id:'wrong'}]],[[],[{...e,id:'hist-'+'a'.repeat(24),source_kind:'published_history',status:'completed'}]],[[],[{...e,id:'hist-'+'a'.repeat(24),source_kind:'published_history',status:'scheduled'}]]])check('ptAutoMerge',manual,auto);
+          console.log('MODEL_SUMMARY',n,0,'exact reconstruction PASS');
+          JS
+      - name: Local calendar navigation differential
+        run: |
+          npm install --prefix /tmp/pt40 --no-audit --no-fund playwright@1.51.1
+          /tmp/pt40/node_modules/.bin/playwright install chromium --with-deps
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory original >/tmp/pt40-old.log 2>&1 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory candidate >/tmp/pt40-new.log 2>&1 &
+          cat >/tmp/pt40/check.cjs <<'JS'
+          const {chromium}=require('playwright'),assert=require('assert/strict');
+          async function visit(browser,file,width,theme,candidate){
+            const origin='http://127.0.0.1:'+(candidate?8766:8765);
+            const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
+            await ctx.addInitScript(t=>localStorage.setItem('tekken-checksheet-theme',t),theme);
+            await ctx.route('**/*',r=>{
+              const u=r.request().url(),p=new URL(u).pathname;
+              if(p==='/api/v1/calendar/startgg')return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({schema:1,events:[]})});
+              return u.startsWith(origin+'/')&&!p.startsWith('/wavu/')&&!p.startsWith('/api/')?r.continue():r.abort();
+            });
+            const p=await ctx.newPage();
+            try{
+              await p.goto(origin+'/'+file,{waitUntil:'load',timeout:25000});
+              await p.waitForFunction(()=>window.PTCalendar&&document.querySelector('#ptcApp [data-ptc-filter="search"]'),null,{timeout:20000});
+              await p.waitForFunction(()=>document.querySelector('#ptcApp [role=status]')?.hidden===true,null,{timeout:10000});
+              const snap=()=>p.evaluate(()=>({state:PTCalendar.getState(),text:document.querySelector('#ptcMain').innerText,events:[...document.querySelectorAll('#ptcMain [data-ptc-event]')].map(n=>[n.dataset.ptcEvent,n.textContent]),filters:[...document.querySelectorAll('#ptcApp select')].map(s=>[...s.options].map(o=>[o.value,o.textContent]))}));
+              const a=await snap();
+              await p.locator('#ptcApp [data-ptc-next]').click();const b=await snap();
+              await p.locator('#ptcApp [data-ptc-prev]').click();const c=await snap();
+              await p.locator('#ptcApp [data-ptc-filter="search"]').fill('__PT40_NO_MATCH__');const d=await snap();
+              await p.locator('#ptcApp [data-ptc-filter="search"]').fill('');
+              await p.locator('#ptcApp [data-ptc-mode="upcoming"]').click();const e=await snap();
+              assert.equal(d.events.length,0);return [a,b,c,d,e];
+            }finally{await ctx.close()}
+          }
+          (async()=>{const browser=await chromium.launch({headless:true});let pass=0,fail=0;try{
+            for(const [file,width] of [['pc.html#tournaments',1440],['m.html?ptmobile=1#tournaments',390],['sp.html#tournaments',390]])for(const theme of ['gold','navy','heat','steel','jade','dojo']){
+              try{assert.deepEqual(await visit(browser,file,width,theme,true),await visit(browser,file,width,theme,false));pass++;console.log('BROWSER_PASS',file,theme)}catch(e){fail++;console.log('BROWSER_FAIL',file,theme,String(e).slice(0,700))}
+            }
+          }finally{await browser.close()}console.log('BROWSER_SUMMARY',pass,fail);if(fail)process.exitCode=1})().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/pt40/check.cjs
