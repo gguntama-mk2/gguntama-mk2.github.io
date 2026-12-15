@@ -96,45 +96,71 @@ window.PTAdminLive=(()=>{
   }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
 
- // Import only explicitly published Twitch profile links, never inferred names or external API calls.
+ // Only explicitly published channel URLs. No provider calls or inferred channels.
+ const providers=['twitch','youtube','chzzk'];
  const reservedTwitch=new Set('directory videos downloads settings subscriptions inventory search login signup wallet drops turbo store team friends p jobs about'.split(' '));
- function twitchLogin(raw){
+ const reservedYoutube=new Set('watch live shorts feed playlist results'.split(' '));
+ function channelKey(provider,raw){
   if(typeof raw!=='string'||raw.length>2000)return null;
-  const m=/^https:\/\/(?:www\.)?twitch\.tv\/([A-Za-z0-9_]{1,25})\/*$/i.exec(raw);
-  const k=m?.[1].toLowerCase();return k&&!reservedTwitch.has(k)?k:null;
+  raw=raw.trim();const m=/^https?:\/\/([^/?#]+)(\/[^?#]*)(?:\?([^#]*))?$/i.exec(raw);
+  if(!m||/[\s\\]/.test(raw))return null;
+  // Only known presentation/tracking parameters; never interpret video or redirect URLs as channels.
+  if(m[3]&&!m[3].split('&').every(v=>/^(?:utm_[a-z_]+|lang|si|tt_content|tt_medium|feature)=[A-Za-z0-9_%+.-]*$/i.test(v)))return null;
+  const host=m[1].toLowerCase();let path;
+  try{path=decodeURIComponent(m[2]).replace(/\/+$/,'');}catch(_){return null;}
+  if(/[\s\\?#\u0000-\u001f\u007f]/.test(path))return null;
+  let v,kind,url;
+  if(provider==='twitch'&&['twitch.tv','www.twitch.tv'].includes(host)){
+   v=/^\/([A-Za-z0-9_]{1,25})$/.exec(path)?.[1]?.toLowerCase();if(!v||reservedTwitch.has(v))return null;
+   kind='login';url='https://www.twitch.tv/'+v;
+  }else if(provider==='youtube'&&['youtube.com','www.youtube.com'].includes(host)){
+   if((v=/^\/channel\/(UC[A-Za-z0-9_-]{22})$/.exec(path)?.[1])){kind='id';url='https://www.youtube.com/channel/'+v;}
+   else if((v=/^\/@([^/\\?#\s]{1,100})$/.exec(path)?.[1])){kind='handle';url='https://www.youtube.com/@'+encodeURIComponent(v);}
+   else if(/^\/(?:c\/|user\/)?[A-Za-z0-9_-]{1,100}$/.test(path)&&!reservedYoutube.has(path.slice(1).toLowerCase())){kind='legacy';v=path;url='https://www.youtube.com'+path;}
+   else return null;
+  }else if(provider==='chzzk'&&host==='chzzk.naver.com'){
+   v=/^\/(?:live\/)?([a-f0-9]{32})$/.exec(path)?.[1];if(!v)return null;
+   kind='id';url='https://chzzk.naver.com/'+v;
+  }else return null;
+  return {provider,kind,key:provider+':'+kind+':'+v,url};
  }
- function planTwitch(pub,registry){
+ function planChannels(pub,registry){
   if(pub?.schema!==1||pub.published!==true||!Number.isSafeInteger(pub.version)||pub.version<1||pub.data?.schema!==1||!Array.isArray(pub.data.players)||pub.data.players.length>3000)throw Error('正式公開プレイヤー台帳を確認できません');
-  const players=pub.data.players,ids=new Set(),links=new Map(),invalid=new Set();let invalidCount=0;
+  const players=pub.data.players,ids=new Set(),links=new Map(),invalid=new Set(),missing=[],holds=[];
   for(const p of players){
    if(typeof p?.id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(p.id)||ids.has(p.id)||typeof p.name!=='string')throw Error('公開プレイヤー台帳の形式が不正です');
-   ids.add(p.id);const name=p.name.trim(),soc=p.socials||{};
-   const urls=[soc.twitch,...(Array.isArray(soc.others)?soc.others.filter(x=>x?.platform==='twitch').map(x=>x.url):[])];
-   for(const raw of urls){
-    if(raw===undefined||raw===null||raw==='')continue;
-    const login=twitchLogin(raw);
-    if(!login){invalidCount++;continue;}
-    if(!name||name.length>120||/[\u0000-\u001f\u007f]/.test(name)){invalid.add(login);continue;}
-    if(!links.has(login))links.set(login,new Map());
-    links.get(login).set(p.id,name);
+   ids.add(p.id);const name=p.name.trim(),soc=p.socials||{};let supplied=false;
+   for(const provider of providers){
+    const urls=[soc[provider],...(Array.isArray(soc.others)?soc.others.filter(x=>x?.platform===provider).map(x=>x.url):[])];
+    for(const raw of urls){
+     if(raw===undefined||raw===null||raw==='')continue;
+     supplied=true;const c=channelKey(provider,raw);
+     if(!c){holds.push({name,provider,reason:'URL形式要確認'});continue;}
+     if(!name||name.length>120||/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(name)){invalid.add(c.key);holds.push({name,provider,reason:'登録名要確認'});continue;}
+     if(!links.has(c.key))links.set(c.key,{...c,owners:new Map()});
+     links.get(c.key).owners.set(p.id,name);
+    }
    }
+   if(!supplied)missing.push(name);
   }
-  const existing=new Set();let existingUnknown=0;
-  for(const row of [...registry.rows,...registry.pending]){
-   if(row.provider!=='twitch')continue;
-   const key=twitchLogin(row.url);
-   if(key)existing.add(key);else existingUnknown++;
+  const existing=new Map(),unknown=new Set(),counts=Object.fromEntries(providers.map(p=>[p,0])),todo=[],matchedBy=Object.fromEntries(providers.map(p=>[p,0]));
+  for(const r of [...registry.rows,...registry.pending]){
+   if(!providers.includes(r.provider))continue;
+   const c=channelKey(r.provider,r.url);
+   if(!c){unknown.add(r.provider);continue;}
+   if(!existing.has(c.key))counts[r.provider]++;
+   existing.set(c.key,r);
+   // Existing official ID is also a known identity, even when its stored URL is a handle.
+   if(r.provider==='youtube'&&typeof r.channel_id==='string'&&/^UC[A-Za-z0-9_-]{22}$/.test(r.channel_id))existing.set('youtube:id:'+r.channel_id,r);
   }
-  // An unrecognized existing URL could be an alias; don't risk creating a duplicate.
-  if(existingUnknown)throw Error('既存Twitch URLに要確認の形式があります。一括登録を停止しました');
-  const todo=[];let matched=0,ambiguous=0;
-  for(const [login,owners] of links){
-   if(owners.size!==1||invalid.has(login)){ambiguous++;continue;}
-   if(existing.has(login)){matched++;continue;}
-   todo.push({url:'https://www.twitch.tv/'+login,display_name:owners.values().next().value});
+  for(const c of links.values()){
+   const names=[...c.owners.values()];if(c.owners.size!==1||invalid.has(c.key)){holds.push({name:names.join(' / '),provider:c.provider,reason:'URL所有者重複'});continue;}
+   if(existing.has(c.key)){matchedBy[c.provider]++;continue;}
+   if(unknown.has(c.provider)){holds.push({name:names[0],provider:c.provider,reason:'既存URL形式要確認'});continue;}
+   if(counts[c.provider]>=100){holds.push({name:names[0],provider:c.provider,reason:'サービス別100件上限'});continue;}
+   counts[c.provider]++;todo.push({url:c.url,display_name:names[0],provider:c.provider,key:c.key,kind:c.kind});
   }
-  if(existing.size+todo.length>100)throw Error('Twitch台帳の100件上限を超えます。登録は実行していません');
-  return {todo,matched,ambiguous,invalid:invalidCount+invalid.size,players:players.length,version:pub.version};
+  return {todo,matchedBy,missing,holds,players:players.length,version:pub.version};
  }
  function bulkStatus(s){$('named-bulk-status').textContent=s;}
  $('named-bulk').addEventListener('click',async()=>{
@@ -146,20 +172,22 @@ window.PTAdminLive=(()=>{
    const pub=await request('/api/v1/community/published');
    const reg=await request(namedPath);
    if(!Number.isSafeInteger(reg.revision)||!Number.isSafeInteger(reg.named_revision)||!Array.isArray(reg.rows)||!Array.isArray(reg.pending))throw Error('登録台帳応答');
-   plan=planTwitch(pub,reg);
+   plan=planChannels(pub,reg);
+   const holdList=$('named-bulk-holds');holdList.replaceChildren(...plan.holds.map(r=>text('li',r.name+' / '+r.provider+' / '+r.reason)),...plan.missing.map(n=>text('li',n+' / 配信チャンネルURLなし')));$('named-bulk-details').hidden=!(plan.holds.length||plan.missing.length);
    let version={revision:reg.revision,named_revision:reg.named_revision};
    for(const row of plan.todo){
     if(!authorized())throw Error('管理者画面を離れたため停止しました');
-    bulkStatus('登録中 '+saved+'/'+plan.todo.length+'件（既登録 '+plan.matched+'件）');
+    bulkStatus('登録中 '+saved+'/'+plan.todo.length+'件（'+row.provider+'）');
     inFlight=true;
-    const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,...row})});
-    if(d.status!=='REGISTERED_PENDING_ID'||d.revision!==version.revision||d.named_revision!==version.named_revision+1)throw Error('保存応答が想定と異なります');
+    const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,url:row.url,display_name:row.display_name})});
+    if(d.status!==(row.kind==='id'?'SAVED':'REGISTERED_PENDING_ID')||d.revision!==version.revision+(row.kind==='id'?1:0)||d.named_revision!==version.named_revision+1)throw Error('保存応答が想定と異なります');
     version={revision:d.revision,named_revision:d.named_revision};saved++;inFlight=false;
    }
    await loadNamed();
-   const persisted=new Map(namedRows.filter(r=>r.provider==='twitch').map(r=>[twitchLogin(r.url),r.display_name]));
-   if(plan.todo.some(r=>persisted.get(twitchLogin(r.url))!==r.display_name))throw Error('保存後の一覧照合が不一致です');
-   bulkStatus('一括登録完了：新規 '+saved+'件／既登録 '+plan.matched+'件／保留 '+(plan.ambiguous+plan.invalid)+'件（公開プレイヤー '+plan.players+'人・版 '+plan.version+'）。公式ID未確認のため配信取得は開始しません。');
+   const persisted=new Map(namedRows.map(r=>[channelKey(r.provider,r.url)?.key,r.display_name]));
+   if(plan.todo.some(r=>persisted.get(r.key)!==r.display_name))throw Error('保存後の一覧照合が不一致です');
+   const detail=providers.map(p=>p+' 新規'+plan.todo.filter(r=>r.provider===p).length+'／既登録'+plan.matchedBy[p]).join('・');
+   bulkStatus('一括登録完了：新規 '+saved+'件（'+detail+'）／保留 '+plan.holds.length+'件／URL未登録 '+plan.missing.length+'人（公開プレイヤー '+plan.players+'人・版 '+plan.version+'）。配信取得設定は変更していません。');
   }catch(e){
    if(e.code===401||e.code===403){authRecovery();}
    bulkStatus('一括登録停止：成功応答 '+saved+'件'+(plan?'／対象 '+plan.todo.length+'件':'')+'。'+(inFlight?'最後の登録結果は未確認です。':'')+(e.code===401||e.code===403?'再ログイン後に同じボタンを押すと既登録を除外して続行します。':'登録一覧を確認後、必要な場合のみ再実行してください。')+' '+e.message);
