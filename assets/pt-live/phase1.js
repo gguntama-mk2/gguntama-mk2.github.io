@@ -11,8 +11,8 @@
  const now=()=>Math.floor(Date.now()/1000);
  const validTime=v=>Number.isSafeInteger(v)&&v>=0;
  function parse(d){
-  if(!d||d.schema!=='pt-live-display/1'||d.published!==true||!Array.isArray(d.providers)||d.providers.length!==3||!Array.isArray(d.items)||d.items.length>1000||!validTime(d.checked_at)||Math.abs(now()-d.checked_at)>TTL)throw Error('snapshot');
-  if(d.providers.map(p=>p?.provider).sort().join(',')!=='chzzk,twitch,youtube')throw Error('providers');
+  if(!d||d.schema!=='pt-live-display/1'||d.published!==true||!Array.isArray(d.providers)||d.providers.length!==2||!Array.isArray(d.items)||d.items.length>1000||!validTime(d.checked_at)||Math.abs(now()-d.checked_at)>TTL)throw Error('snapshot');
+  if(d.providers.map(p=>p?.provider).sort().join(',')!=='chzzk,twitch')throw Error('providers');
   const provider=d.providers.filter(p=>p&&p.provider==='twitch');
   if(provider.length!==1||provider[0].status!=='COMPLETE'||!validTime(provider[0].checked_at))throw Error('provider');
   const stamp=provider[0].checked_at;
