@@ -1,0 +1,7 @@
+# PROJECT T
+# 管理者・非公開ページは各ページの noindex 指定で除外しています。
+# ここで Disallow にすると検索エンジンが noindex を読めなくなるため、あえて禁止しません。
+User-agent: *
+Allow: /
+
+Sitemap: https://www.project-t-god.com/sitemap.xml
