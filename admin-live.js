@@ -14,7 +14,7 @@ window.PTAdminLive=(()=>{
   const write=options.method==='POST';
   const run=async()=>{for(let attempt=0;;attempt++){
    if(!authorized())throw Error('管理者権限を確認してください');
-   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
+   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status'||path===base+'/registered/pending-status')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
    catch(e){e.code=e.status;if(write||e.status!==503||attempt>=2||!authorized())throw e;await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));}
   }};
   const task=requestTail.then(run);requestTail=task.catch(()=>{});return task;
@@ -79,6 +79,26 @@ window.PTAdminLive=(()=>{
    box.append(button);
   }
  }
+ async function changePending(r,newUrl=null){
+  if(namedBusy||registeredBusy||busy||namedVersion===null||r.channel_id!==null||!authorized())return;
+  const version=namedVersion,enabled=newUrl===null?!!r.paused:false;
+  if(newUrl!==null&&(!channelKey(r.provider,newUrl)||r.paused)){namedStatus('同一サービスの確認可能なURLを指定してください。');return;}
+  namedBusy=true;namedVersion=null;namedControls();let saved=false;
+  try{
+   const d=await request(registeredPath+'/pending-status',{method:'POST',body:JSON.stringify({...version,url:r.url,enabled,new_url:newUrl})});
+   if(d.status!=='SAVED'||d.revision!==version.revision||d.named_revision!==version.named_revision+(newUrl===null?1:2))throw Error('保存応答未確認');
+   saved=true;await loadNamed();
+   const old=namedRows.find(v=>v.provider===r.provider&&v.url===r.url&&v.channel_id===null);
+   if(!old||old.paused!==!enabled||old.display_name!==r.display_name)throw Error('旧登録の照合不一致');
+   if(newUrl!==null&&!namedRows.some(v=>v.provider===r.provider&&v.url===newUrl&&v.channel_id===null&&v.paused===false&&v.display_name===r.display_name))throw Error('新登録の照合不一致');
+   if(newUrl!==null){editMode(null);namedStatus('新URLを確認待ちで追加・旧URLを停止しました。');}
+   else namedStatus(enabled?'ID確認待ちに戻しました（配信取得は開始しません）':'未確認チャンネルを停止しました（登録保持）');
+  }catch(e){
+   namedVersion=null;
+   namedStatus(saved?'保存応答確認済み・一覧照合未完了。再取得してください。':e.code===400||e.code===409?'URL・本人紐付け・台帳競合を確認してください。変更結果は一覧で確認してください。':'保存結果未確認。再送せず一覧を再取得してください。');
+   if(!saved&&(e.code===401||e.code===403))authRecovery();
+  }finally{namedBusy=false;namedControls();}
+ }
  async function setRowEnabled(r){
   if(namedBusy||registeredBusy||busy||namedVersion===null||r.channel_id===null||!authorized())return;
   const revision=namedVersion.revision;const enabled=!r.enabled;
@@ -98,10 +118,11 @@ window.PTAdminLive=(()=>{
   }finally{namedBusy=false;namedControls();}
  }
  const providerLabel=p=>({twitch:'Twitch',youtube:'YouTube',chzzk:'CHZZK'}[p]||p);
- const rowState=r=>r.channel_id===null?'pending':r.enabled?'enabled':'disabled';
+ const rowState=r=>r.paused?'disabled':r.channel_id===null?'pending':r.enabled?'enabled':'disabled';
  const rowLabel=r=>r.display_name??r.channel_id??'未設定';
  function editMode(r){
-  namedEditing=r?{url:r.url}:null;
+  namedEditing=r||null;
+  $('pending-replace').hidden=!(r&&r.channel_id===null&&!r.paused&&r.profile?.status==='MATCH');$('pending-new-url').value='';
   $('form-title').textContent=r?'チャンネル編集':'チャンネル登録';
   $('named-save').textContent=r?'変更を保存':'登録する';
   $('named-cancel').hidden=!r;
@@ -110,8 +131,8 @@ window.PTAdminLive=(()=>{
   $('named-name').value=r?(r.display_name??''):'';
  }
  function namedControls(){
-  for(const id of ['named-url','named-name','named-reload','named-bulk','named-cancel'])$(id).disabled=namedBusy;
-  $('named-save').disabled=namedBusy||namedVersion===null;
+  for(const id of ['named-url','named-name','named-reload','named-bulk','named-cancel','pending-new-url','pending-replace-save'])$(id).disabled=namedBusy;
+  $('named-save').disabled=namedBusy||namedVersion===null;$('pending-replace-save').disabled=namedBusy||namedVersion===null;
  }
  function renderNamed(){
   if(!namedLoaded)return;
@@ -123,10 +144,10 @@ window.PTAdminLive=(()=>{
   const offset=namedPage*size,visible=rows.slice(offset,offset+size);
   const nodes=visible.map(r=>{
    const tr=document.createElement('tr'),identity=document.createElement('td');
-   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);
-   const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':'停止');cell.className='ptla-state';cell.dataset.state=state;
+   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',profile?.status==='MATCH'?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
+   const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':r.paused&&r.channel_id!==null?'停止・要確認':'停止');cell.className='ptla-state';cell.dataset.state=state;
    const edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();});
-   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id!==null){const toggle=text('button',r.enabled?'停止':'復元');toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>setRowEnabled(r));td.append(toggle);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
+   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id===null||!r.paused){const toggle=text('button',r.channel_id===null?(r.paused?'再開':'停止'):(r.enabled?'停止':'復元'));toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>r.channel_id===null?changePending(r):setRowEnabled(r));td.append(toggle);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
   });
   if(!nodes.length){const tr=document.createElement('tr'),td=text('td','該当するチャンネルはありません');td.colSpan=4;tr.append(td);nodes.push(tr);}
   $('named-rows').replaceChildren(...nodes);
@@ -138,13 +159,14 @@ window.PTAdminLive=(()=>{
  $('named-prev').addEventListener('click',()=>{namedPage--;renderNamed();});
  $('named-next').addEventListener('click',()=>{namedPage++;renderNamed();});
  $('named-cancel').addEventListener('click',()=>{if(!namedBusy)editMode(null);});
+ $('pending-replace-save').addEventListener('click',()=>{if(namedEditing&&namedEditing.channel_id===null&&!namedEditing.paused){const u=$('pending-new-url').value.trim();if(u)changePending(namedEditing,u);}});
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
   namedRows=[...d.rows,...d.pending];namedLoaded=true;
   $('count-all').textContent=String(namedRows.length);
   for(const p of ['twitch','youtube','chzzk'])$('count-'+p).textContent=String(namedRows.filter(r=>r.provider===p).length);
-  $('count-pending').textContent='公式ID確認待ち '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件（実際の配信中件数ではありません）';
+  $('count-pending').textContent='公式ID確認待ち '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件 ／ 停止 '+namedRows.filter(r=>rowState(r)==='disabled').length+'件（実際の配信中件数ではありません）';
   renderNamed();namedVersion={revision:d.revision,named_revision:d.named_revision};
  }
  async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+namedRows.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
