@@ -1,13 +1,15 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id),root=$('pt-live');
- if(!root)return;
+ const $=id=>document.getElementById(id),root=$('pt-live');if(!root)return;
+ const enabled=root.dataset.liveEnabled==='true';
  const ENDPOINT='https://api.project-t-god.com/api/live/v1/streams';
  const MAX=1024*1024,TTL=360,COOLDOWN=60000;
- const tabs=Array.from(root.querySelectorAll('[data-live-tab]'));
- const labels={LIVE:'配信中',UPCOMING:'配信予定',favorites:'お気に入り'};
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
- let tab='LIVE',snapshot=null,loading=false,lastAttempt=-Infinity,composing=false;
+ const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
+ const labels={'':'全配信一覧',youtube:'YouTube',twitch:'Twitch',chzzk:'CHZZK'};
+ let provider='',snapshot=null,loading=false,lastAttempt=-Infinity,composing=false;
+ let imageGeneration=null;const images=new Map();
+ const activeProvider=()=>provider===''||provider==='twitch';
  const now=()=>Math.floor(Date.now()/1000);
  const validTime=v=>Number.isSafeInteger(v)&&v>=0;
  function parse(d){
@@ -25,28 +27,42 @@
  }
  function fresh(){return snapshot!==null&&now()-snapshot.stamp<TTL&&snapshot.stamp<=now()+30;}
  function text(tag,value,cls){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;}
+ function thumbnail(r){
+  const key=r.provider_stream_id;if(images.has(key))return images.get(key);
+  const frame=text('div','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.append(fallback);
+  const login=r.official_url.split('/').pop(),u=r.thumbnail_url;
+  const expected='https://static-cdn.jtvnw.net/previews-ttv/live_user_'+login+'-320x180.jpg';
+  if(r.thumbnail_source==='twitch_preview'&&typeof u==='string'&&u.toLowerCase()===expected.toLowerCase()&&r.thumbnail_updated_at===r.checked_at){
+   const img=document.createElement('img');img.alt=r.display_name+' の配信プレビュー';img.width=320;img.height=180;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+   img.addEventListener('load',()=>{fallback.hidden=true;},{once:true});img.addEventListener('error',()=>{img.remove();fallback.hidden=false;},{once:true});
+   img.src=u+'?v='+r.checked_at;frame.append(img);
+  }
+  images.set(key,frame);return frame;
+ }
  function render(){
   if(snapshot&&!fresh())snapshot=null;
-  const ready=fresh(),provider=$('live-provider').value,lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
-  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveTab===tab)));
-  $('live-list-title').textContent=labels[tab];
-  $('live-twitch-status').textContent=ready?'取得正常':loading?'取得中':'未確認';
-  $('live-status').textContent=ready?'Twitch配信情報を表示中':loading?'Twitch配信情報を取得中':'Twitch配信情報は未確認です';
-  $('live-observed').textContent=ready?'最終取得：'+new Date(snapshot.stamp*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST ／ Twitch配信件数：'+snapshot.rows.length:'最終取得：未確認 ／ 配信件数：未確認';
-  const rows=ready&&tab==='LIVE'&&provider!=='chzzk'?snapshot.rows.filter(r=>{
-   const l=r.language?.split('-')[0]||'';
-   return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));
-  }):[];
+  if(imageGeneration!==snapshot){images.clear();imageGeneration=snapshot;}
+  const ready=fresh(),available=ready&&activeProvider(),lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
+  $('live-list-title').textContent=labels[provider];
+  $('live-twitch-status').textContent=ready?'取得正常':loading?'取得中':'準備中';
+  $('live-status').textContent=provider==='youtube'?'YouTube：API承認待ち':provider==='chzzk'?'CHZZK：公式取得準備中':ready?'Twitch登録配信者を表示中':loading?'Twitch配信情報を取得中':enabled?'Twitch配信情報は未確認です':'Twitch先行公開準備中';
+  $('live-observed').textContent=available?'最終取得：'+new Date(snapshot.stamp*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST':'最終取得：未確認';
+  const rows=available?snapshot.rows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
   list.replaceChildren();
-  for(const r of rows){const item=text('article','','ptl-provider'),a=text('a',r.display_name);a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';item.append(a,text('p',r.title),text('small',(r.language||'言語不明')+' ／ '+(r.viewer_count===null?'視聴者数不明':r.viewer_count.toLocaleString('ja-JP')+'人')));if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const profile=text('a','選手プロフィール');profile.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;profile.target='_blank';profile.rel='noopener noreferrer';item.append(profile);}list.append(item);}
-  const available=ready&&tab==='LIVE'&&provider!=='chzzk';
+  for(const r of rows){
+   const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),a=text('a',r.display_name),view=text('div','','ptl-viewers');
+   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';main.append(a,text('p',r.title),text('small','Twitch / '+(r.language||'言語不明')));
+   if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','選手プロフィール');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
+   view.append(text('small','視聴者数'),text('strong',r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人'));item.append(thumbnail(r),main,view);list.append(item);
+  }
   $('live-count').textContent=available?'件数：'+rows.length:'件数：未確認';
-  $('live-filter-summary').textContent=available?'Twitch取得済みデータを絞り込み中':'未接続サービスの件数は未確認です';
+  $('live-filter-summary').textContent=available?'取得済み登録配信を表示':'未確認';
   $('live-empty').hidden=rows.length>0;
-  $('live-empty-title').textContent=tab==='favorites'?'お気に入り機能は準備中です':tab==='UPCOMING'?'配信予定は未接続です':provider==='chzzk'?'CHZZKは未接続です':available?'該当する配信はありません':loading?'配信情報を取得しています':'配信情報を確認できません';
-  $('live-empty-detail').textContent=available?'取得済みTwitchデータ内の件数です。他サービスは未確認です。':'未取得の情報を0件として表示しません。';
-  refresh.disabled=loading||Date.now()-lastAttempt<COOLDOWN;
+  $('live-empty-title').textContent=provider==='youtube'||provider==='chzzk'?'準備中':available?'該当する配信はありません':loading?'配信情報を取得しています':'配信状況は未確認です';
+  $('live-empty-detail').textContent=available?'取得済みTwitchデータ内の件数です。':provider==='youtube'?'API承認待ち・通信停止中':provider==='chzzk'?'公式取得経路の準備中':'取得開始後に一覧が表示されます。';
+  refresh.disabled=!enabled||!activeProvider()||loading||Date.now()-lastAttempt<COOLDOWN;
  }
  async function readBounded(response){
   if(!response.ok||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
@@ -55,16 +71,15 @@
   finally{try{await reader.cancel();}catch(_){}reader.releaseLock();}
  }
  async function load(){
-  if(loading||Date.now()-lastAttempt<COOLDOWN)return;
+  if(!enabled||!activeProvider()||loading||Date.now()-lastAttempt<COOLDOWN)return;
   loading=true;lastAttempt=Date.now();render();const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{const response=await fetch(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});snapshot=parse(await readBounded(response));}
   catch(_){snapshot=null;}finally{clearTimeout(timer);loading=false;render();}
  }
- for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveTab))return;tab=b.dataset.liveTab;$('live-order').value=tab==='UPCOMING'?'schedule':'viewers';render();});
+ for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveProvider))return;provider=b.dataset.liveProvider;render();});
  search.addEventListener('compositionstart',()=>{composing=true;});search.addEventListener('compositionend',()=>{composing=false;render();});search.addEventListener('input',e=>{if(!composing&&!e.isComposing)render();});
- for(const id of ['live-provider','live-language','live-order'])$(id).addEventListener('change',render);
- $('live-reset').addEventListener('click',()=>{search.value='';$('live-provider').value='';$('live-language').value='';$('live-order').value=tab==='UPCOMING'?'schedule':'viewers';render();});
+ for(const id of ['live-language','live-order'])$(id).addEventListener('change',render);
+ $('live-reset').addEventListener('click',()=>{search.value='';$('live-language').value='';$('live-order').value='viewers';render();});
  refresh.addEventListener('click',load);
- // One initial read and user-initiated refresh only; no recurring API traffic.
- render();setInterval(()=>{if((snapshot&&!fresh())||(!loading&&refresh.disabled&&Date.now()-lastAttempt>=COOLDOWN))render();},1000);document.addEventListener('visibilitychange',render);load();
+ render();if(enabled){setInterval(()=>{if((snapshot&&!fresh())||(!loading&&activeProvider()&&refresh.disabled&&Date.now()-lastAttempt>=COOLDOWN))render();},1000);document.addEventListener('visibilitychange',render);load();}
 })();
