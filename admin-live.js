@@ -1,0 +1,54 @@
+'use strict';
+window.PTAdminLive=(()=>{
+ let enter=()=>{};
+ function mount(root,ctx){
+ const $=id=>root.querySelector("#ptla-"+id), token="";
+ const principal=ctx.principal();
+ const base='/api/v1/admin/live', limit=50; let rev=null, offset=0,total=0,busy=false;
+ const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
+ function status(s){$('status').textContent=s;}
+ function controls(){ for(const id of ['action','provider','url'])$(id).disabled=busy;$('candidate').disabled=busy||$('action').value==='exclude'; $('reload').disabled=busy;$('save').disabled=busy||rev===null;$('prev').disabled=busy||rev===null||offset===0;$('next').disabled=busy||rev===null||offset+limit>=total; }
+ async function request(path,options={}){if(!ctx.active()||!principal||ctx.principal()!==principal)throw Error("管理者権限を確認してください");try{return await ctx.api(path,options.method==="POST"?{method:"POST",body:JSON.parse(options.body),retried:true}:{fresh:true});}catch(e){e.code=e.status;throw e;}}
+ function render(s){if(s.schema!==1||s.publication!=='HOLD'||!Number.isSafeInteger(s.review?.revision)||!Array.isArray(s.queue?.rows)||!Array.isArray(s.providers)||!Array.isArray(s.history?.rows)||!Number.isSafeInteger(s.queue.total)||s.queue.offset!==offset)throw Error('応答形式エラー');
+  const entries=[['候補',s.review.candidate_rows],['審査対象リンク',s.review.review_links],['下書き',s.review.intake_drafts],['非掲載下書き',s.review.nonlisting_drafts],['版',s.review.revision],['正式承認',s.review.approved]];
+  $('summary').replaceChildren(...entries.map(([k,v])=>{const d=document.createElement('div');d.append(text('dt',k),text('dd',v));return d;}));
+  $('queue').replaceChildren(...s.queue.rows.map(r=>{const tr=document.createElement('tr');tr.append(text('td',r.key),text('td',r.provider),text('td',r.status));return tr;}));
+  $('health').replaceChildren(...s.providers.map(r=>text('li',r.provider+' — '+r.health)));
+  $('budget').textContent='正式残枠：未確認（'+String(s.budget?.status??'HOLD')+'）';
+  $('history').replaceChildren(...s.history.rows.map(r=>text('li',r.revision+' / '+r.action)));
+  $('historypage').textContent='履歴 '+s.history.rows.length+'件 / 全'+s.history.total+'件（候補一覧と同じオフセット）';
+  total=Math.max(s.queue.total,s.history.total);$('page').textContent=s.queue.rows.length?`${offset+1}–${offset+s.queue.rows.length} / ${s.queue.total}件`:`このページの候補0件 / 全${s.queue.total}件`;rev=s.review.revision;
+ }
+ async function load(){rev=null;controls();const s=await request(base+'/workspace?offset='+offset+'&limit='+limit);render(s);}
+ async function refresh(newOffset){if(busy)return;busy=true;offset=newOffset;controls();try{await load();status('最新状態を表示中');}catch(e){rev=null;status('読込失敗：'+e.message+'。再取得してください。');}finally{busy=false;controls();}}
+ $('reload').addEventListener('click',()=>refresh(0));$('prev').addEventListener('click',()=>refresh(Math.max(0,offset-limit)));$('next').addEventListener('click',()=>refresh(offset+limit));
+ $('action').addEventListener('change',controls);
+ $('draft').addEventListener('submit',async e=>{e.preventDefault();if(busy||rev===null)return;const command={action:$('action').value,provider:$('provider').value,url:$('url').value.trim()};if(command.action==='intake'){command.origin='admin_draft';command.candidate_id=$('candidate').value.trim()||null;}const revision=rev;busy=true;rev=null;controls();let saved=false;try{const j=await request(base+'/review/draft',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,command})});if(j.status!=='DRAFT_ONLY'||j.publication!=='HOLD'||!Number.isSafeInteger(j.revision)||(j.revision!==revision&&j.revision!==revision+1))throw Error('保存応答未確認');saved=true;$('url').value='';$('candidate').value='';await load();status('下書き保存応答確認・最新状態表示（公開なし）');}catch(e){rev=null;status(saved?'保存応答確認済み・再取得失敗。再取得してください。':e.code===409?'他の操作で版が変わりました。入力を保持しています。再取得して確認してください。':e.code===400||e.code===413||e.code===415?'入力内容が拒否されました。入力を保持しています。再取得して修正してください。':'保存結果を確認できません。再送せず再取得してください。');}finally{busy=false;controls();}});
+ let registeredRevision=null,registeredBusy=false;
+ const registeredPath=base+'/registered',registeredStatus=s=>{$('registered-status').textContent=s;};
+ function editRegistered(r){$('registered-provider').value=r.provider;$('registered-id').value=r.channel_id;$('registered-url').value=r.url;$('registered-candidate').value=r.candidate_id??'';$('registered-enabled').checked=r.enabled;}
+ async function readRegistered(){
+  registeredRevision=null;$('registered-save').disabled=true;
+  const d=await request(registeredPath);if(!Number.isSafeInteger(d.revision)||!Array.isArray(d.rows))throw Error('台帳応答');
+  $('registered-rows').replaceChildren(...d.rows.map(r=>{const tr=document.createElement('tr'),button=text('button','編集');button.type='button';button.className='btn';button.addEventListener('click',()=>{if(!registeredBusy&&ctx.active())editRegistered(r);});const td=document.createElement('td');td.append(button);tr.append(text('td',r.provider),text('td',r.channel_id),text('td',r.enabled?'有効（署名範囲内のみ）':'停止'),text('td',r.candidate_id??'—'),text('td',r.profile?.status==='MATCH'?r.profile.player.name+' ('+r.profile.player.id+')':r.profile?.status==='AMBIGUOUS'?'重複・要確認':r.profile?.status==='HOLD_PUBLICATION'?'連携未確認':'未連携'),td);return tr;}));
+  registeredRevision=d.revision;registeredStatus('登録 '+d.rows.length+'件・版 '+d.revision);
+ }
+ async function refreshRegistered(){if(registeredBusy)return;registeredBusy=true;try{await readRegistered();}catch(e){registeredStatus('台帳未確認：'+e.message);}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}}
+ $('registered-reload').addEventListener('click',refreshRegistered);
+ $('registered-resolve').addEventListener('click',async()=>{if(registeredBusy)return;registeredBusy=true;const button=$('registered-resolve'),status=$('registered-match');button.disabled=true;$('registered-save').disabled=true;try{
+  const provider=$('registered-provider').value,url=$('registered-url').value.trim();const d=await request(registeredPath+'/resolve',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({provider,url})});
+  if(provider!==$('registered-provider').value||url!==$('registered-url').value.trim())throw Error('入力が変更されました');
+  if(typeof d.channel_id==='string'&&(d.status==='API_VERIFIED'||d.status==='ID_EXTRACTED'))$('registered-id').value=d.channel_id;
+  const profile=d.profile?.player;status.replaceChildren(text('span',d.status==='API_VERIFIED'?'公式APIでID確認済み':d.status==='ID_EXTRACTED'?'URLからID抽出（実在確認なし）':'公式ID確認保留'));
+  if(d.profile?.status==='MATCH'&&profile&&typeof profile.name==='string'){status.append(text('span',' / 公開プレイヤー：'+profile.name+' ('+profile.id+')'));if(typeof profile.profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(profile.profile_hash)){const a=text('a','プロフィールを開く');a.href='https://www.project-t-god.com/pc.html'+profile.profile_hash;a.target='_blank';a.rel='noopener noreferrer';status.append(' ',a);}}
+  else if(d.profile?.status==='AMBIGUOUS')status.append(text('span',' / 公開プレイヤー重複・要確認'));
+ }catch(e){status.textContent='照合保留：'+e.message;}finally{registeredBusy=false;button.disabled=false;$('registered-save').disabled=registeredRevision===null;}});
+ $('registered-form').addEventListener('submit',async e=>{e.preventDefault();if(registeredBusy||registeredRevision===null)return;registeredBusy=true;$('registered-save').disabled=true;const revision=registeredRevision;registeredRevision=null;
+  const row={provider:$('registered-provider').value,channel_id:$('registered-id').value.trim(),url:$('registered-url').value.trim(),candidate_id:$('registered-candidate').value.trim()||null,enabled:$('registered-enabled').checked};
+  try{const d=await request(registeredPath,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,row})});if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存未確認');await readRegistered();registeredStatus('保存済み・取得は署名範囲内のみ');}catch(e){registeredStatus('保存結果を確認できません。再送せず一覧を再取得してください。');}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}
+ });
+ controls();
+ enter=()=>{refresh(0);refreshRegistered();};
+ }
+ return {mount,enter:()=>enter()};
+})();
