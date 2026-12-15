@@ -14,7 +14,7 @@ window.PTAdminLive=(()=>{
   const write=options.method==='POST';
   const run=async()=>{for(let attempt=0;;attempt++){
    if(!authorized())throw Error('管理者権限を確認してください');
-   try{if(write&&path===base+'/registered/named'){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
+   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
    catch(e){e.code=e.status;if(write||e.status!==503||attempt>=2||!authorized())throw e;await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));}
   }};
   const task=requestTail.then(run);requestTail=task.catch(()=>{});return task;
@@ -79,6 +79,24 @@ window.PTAdminLive=(()=>{
    box.append(button);
   }
  }
+ async function setRowEnabled(r){
+  if(namedBusy||registeredBusy||busy||namedVersion===null||r.channel_id===null||!authorized())return;
+  const revision=namedVersion.revision;const enabled=!r.enabled;
+  namedBusy=true;namedVersion=null;namedControls();let saved=false;
+  try{
+   const d=await request(registeredPath+'/status',{method:'POST',body:JSON.stringify({revision,provider:r.provider,channel_id:r.channel_id,enabled})});
+   if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存応答未確認');
+   saved=true;await loadNamed();
+   const current=namedRows.find(v=>v.provider===r.provider&&v.channel_id===r.channel_id);
+   if(!current||current.enabled!==enabled||current.url!==r.url)throw Error('保存後照合不一致');
+   namedStatus(enabled?'掲載設定を復元しました（実配信取得は正式許可範囲内のみ）':'掲載設定を停止しました（登録データは保持）');
+   if($('details').open)await refreshRegistered();
+  }catch(e){
+   namedVersion=null;
+   namedStatus(saved?'保存応答確認済み・一覧照合未完了。再取得してください。':e.code===409?'台帳競合またはID重複。再取得して確認してください。':'停止・復元結果未確認。再送せず一覧を再取得してください。');
+   if(!saved&&(e.code===401||e.code===403))authRecovery();
+  }finally{namedBusy=false;namedControls();}
+ }
  const providerLabel=p=>({twitch:'Twitch',youtube:'YouTube',chzzk:'CHZZK'}[p]||p);
  const rowState=r=>r.channel_id===null?'pending':r.enabled?'enabled':'disabled';
  const rowLabel=r=>r.display_name??r.channel_id??'未設定';
@@ -108,7 +126,7 @@ window.PTAdminLive=(()=>{
    identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);
    const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':'停止');cell.className='ptla-state';cell.dataset.state=state;
    const edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();});
-   const td=document.createElement('td');td.append(edit);tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
+   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id!==null){const toggle=text('button',r.enabled?'停止':'復元');toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>setRowEnabled(r));td.append(toggle);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
   });
   if(!nodes.length){const tr=document.createElement('tr'),td=text('td','該当するチャンネルはありません');td.colSpan=4;tr.append(td);nodes.push(tr);}
   $('named-rows').replaceChildren(...nodes);
