@@ -114,14 +114,17 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=PT_PN_CSS39;/* 確定�
     if (state.failedAt && now - state.failedAt < 60000) return Promise.resolve(false);
     var base = apiBase();
     if (!base || typeof g.fetch !== "function") return Promise.resolve(false);
-    state.pending = g.fetch(base + "/api/v1/net-published", { credentials: "omit", headers: { Accept: "application/json" } })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    var ac = typeof AbortController === "function" ? new AbortController() : null, timer;
+    var deadline = new Promise(function (_, reject) { timer = setTimeout(function () { reject(new Error("timeout")); if (ac) ac.abort(); }, 15000); });
+    var job = Promise.resolve().then(function () { return g.fetch(base + "/api/v1/net-published", { credentials: "omit", headers: { Accept: "application/json" }, signal: ac ? ac.signal : undefined }); })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    state.pending = Promise.race([job, deadline])
       .then(function (j) {
         var next = clean(j), same = JSON.stringify(next) === JSON.stringify(state.map || {});
         state.map = next; state.at = Date.now(); state.failedAt = 0; return !same;
       })
       .catch(function () { state.failedAt = Date.now(); return false; })
-      .then(function (v) { state.pending = null; return v; });
+      .finally(function () { clearTimeout(timer); if (ac) ac.abort(); state.pending = null; });
     return state.pending;
   }
   function get(id) { return state.map && Object.prototype.hasOwnProperty.call(state.map, id) ? state.map[id] : null; }

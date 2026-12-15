@@ -13,7 +13,16 @@
   function restoreMenuTheme(){let v='gold';try{v=localStorage.getItem(menuThemeKey)||v;}catch(_){}if(!menuThemes.has(v))v='gold';menu.dataset.menuTheme=v;menuTheme.value=v;}
   restoreMenuTheme();window.addEventListener('pageshow',restoreMenuTheme);
   menuTheme.addEventListener('change',()=>{const v=menuTheme.value;if(!menuThemes.has(v))return;menu.dataset.menuTheme=v;try{localStorage.setItem(menuThemeKey,v);}catch(_){}});
-  menu.addEventListener('click',e=>{const b=e.target.closest('button[data-menu-href]');if(b){const target=b.dataset.menuHref;closeMenu();location.assign(target);return;}if(e.target===menu)closeMenu();});
+  const currentLive=location.pathname.split('/').pop()==='live-m.html';
+  if(currentLive){
+    const nav=$('a-nav');
+    nav?.addEventListener('click',e=>{
+      if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      const link=e.target.closest('a[href="live-m.html"][aria-current="page"]');
+      if(link&&nav.contains(link))e.preventDefault();
+    });
+  }
+  menu.addEventListener('click',e=>{const b=e.target.closest('button[data-menu-href]');if(b){const target=b.dataset.menuHref;closeMenu();if(!(currentLive&&target==='live-m.html'))location.assign(target);return;}if(e.target===menu)closeMenu();});
   menu.addEventListener('close',()=>{menuTrigger.setAttribute('aria-expanded','false');menuTrigger.setAttribute('aria-label','メニューを開く');menuTrigger.focus({preventScroll:true});});
   window.addEventListener('popstate',closeMenu);window.addEventListener('pagehide',closeMenu);
   $('a-up').addEventListener('click',()=>window.scrollTo({top:0,behavior:'auto'}));
