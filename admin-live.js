@@ -14,7 +14,7 @@ window.PTAdminLive=(()=>{
   const write=options.method==='POST';
   const run=async()=>{for(let attempt=0;;attempt++){
    if(!authorized())throw Error('管理者権限を確認してください');
-   try{const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
+   try{if(write&&path===base+'/registered/named'){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
    catch(e){e.code=e.status;if(write||e.status!==503||attempt>=2||!authorized())throw e;await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));}
   }};
   const task=requestTail.then(run);requestTail=task.catch(()=>{});return task;
@@ -57,8 +57,28 @@ window.PTAdminLive=(()=>{
   const row={provider:$('registered-provider').value,channel_id:$('registered-id').value.trim(),url:$('registered-url').value.trim(),candidate_id:$('registered-candidate').value.trim()||null,enabled:$('registered-enabled').checked};
   try{const d=await request(registeredPath,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,row})});if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存未確認');await readRegistered();registeredStatus('保存済み・取得は署名範囲内のみ');refreshNamed();}catch(e){registeredStatus('保存結果を確認できません。再送せず一覧を再取得してください。');}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}
  });
- let namedVersion=null,namedBusy=false;
+ let namedVersion=null,namedBusy=false,restoredDraft=false;
  const namedPath=registeredPath+'/named',namedStatus=s=>{$('named-status').textContent=s;};
+ const draftKey='pt-live-named-reauth-v26', draftTTL=15*60*1000;
+ function keepDraft(){
+  const url=$('named-url').value, name=$('named-name').value;
+  sessionStorage.setItem(draftKey,JSON.stringify({principal,url,name,at:Date.now()}));
+ }
+ function restoreDraft(){
+  try{const raw=sessionStorage.getItem(draftKey);if(!raw)return false;sessionStorage.removeItem(draftKey);
+   const d=JSON.parse(raw),age=Date.now()-d.at;
+   if(d.principal!==principal||!Number.isSafeInteger(d.at)||age<0||age>draftTTL||typeof d.url!=='string'||d.url.length>2000||typeof d.name!=='string'||d.name.length>120)return false;
+   $('named-url').value=d.url;$('named-name').value=d.name;return true;
+  }catch(_){return false;}
+ }
+ function authRecovery(){
+  const box=$('named-reauth');box.hidden=false;box.replaceChildren(text('p','管理者の登録には直近のログインが必要です。Google または Discord の同じアカウントで再ログインしてください。入力は保持し、戻った後に登録できます。'));
+  for(const [provider,label] of [['google','Googleで再ログイン'],['discord','Discordで再ログイン']]){
+   const button=text('button',label);button.type='button';button.className='btn';
+   button.addEventListener('click',()=>{if(namedBusy||!authorized())return;try{keepDraft();location.assign(ctx.reauthUrl(provider));}catch(_){namedStatus('入力の保持に失敗しました。URLと登録名を控えてから再ログインしてください。');}});
+   box.append(button);
+  }
+ }
  function namedControls(){for(const id of ['named-url','named-name','named-reload'])$(id).disabled=namedBusy;$('named-save').disabled=namedBusy||namedVersion===null;}
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
@@ -66,17 +86,17 @@ window.PTAdminLive=(()=>{
   $('named-rows').replaceChildren(...[...d.rows,...d.pending].map(r=>{const tr=document.createElement('tr'),edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;$('named-url').value=r.url;$('named-name').value=r.display_name??'';$('named-url').focus();});const td=document.createElement('td');td.append(edit);tr.append(text('td',r.display_name??r.channel_id??'未設定'),text('td',r.url),text('td',r.channel_id===null?'登録済み・公式ID確認待ち':r.enabled?'登録済み・取得は許可範囲内のみ':'停止'),td);return tr;}));
   namedVersion={revision:d.revision,named_revision:d.named_revision};
  }
- async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus('登録 '+$('named-rows').children.length+'件');}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
+ async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+$('named-rows').children.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
  $('named-reload').addEventListener('click',refreshNamed);
  $('named-form').addEventListener('submit',async e=>{e.preventDefault();if(namedBusy||namedVersion===null||!authorized())return;
-  const url=$('named-url').value.trim(),display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
+  $('named-reauth').hidden=true;const url=$('named-url').value.trim(),display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
   try{const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,url,display_name})});
    if(!['SAVED','REGISTERED_PENDING_ID'].includes(d.status)||![version.revision,version.revision+1].includes(d.revision)||![version.named_revision,version.named_revision+1].includes(d.named_revision))throw Error('保存未確認');
    saved=true;$('named-url').value='';$('named-name').value='';await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録完了（公式ID確認待ち・取得なし）');if($('details').open)refreshRegistered();
-  }catch(e){namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
+  }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
  $('details').addEventListener('toggle',()=>{if($('details').open&&authorized()){refresh(0);refreshRegistered();}});
- controls();namedControls();
+ controls();namedControls();restoredDraft=restoreDraft();
  enter=()=>{refreshNamed();if($('details').open){refresh(0);refreshRegistered();}};
  }
  return {mount,enter:()=>enter()};

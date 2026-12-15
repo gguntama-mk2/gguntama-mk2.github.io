@@ -174,7 +174,14 @@
     window.PTAdminModal = confirmModal; window.PTAdminCommunityPublish.mount(sec.publish, { api: api, csrf: function () { return S.csrf; } });
     window.PTAdminPxImages.mount(sec.px, { csrf: function () { return S.csrf; }, characters: function () { return S.chars || []; }, win: function () { return S.win; } });
     window.PTAdminCloudAnalysis.mount(sec.cloud, { csrf: function () { return S.csrf; } });
-    window.PTAdminLive.mount(sec.live, {api:api, active:function(){return S.tab === "live";}, principal:function(){return S.me && S.me.is_admin === true ? S.me.project_t_id : null;}});
+    window.PTAdminLive.mount(sec.live, {api:api, active:function(){return S.tab === "live";}, principal:function(){return S.me && S.me.is_admin === true ? S.me.project_t_id : null;},
+      refreshIdentity:async function(expected){
+        var current=await api("/api/v1/me",{fresh:true});
+        if(!expected || current.project_t_id!==expected || current.is_admin!==true || typeof current.csrf_token!=="string" || !current.csrf_token){var err=new Error("同じ管理者アカウントで再ログインしてください");err.status=403;throw err;}
+        S.me=current;S.csrf=current.csrf_token;
+      },
+      reauthUrl:function(provider){if(provider!=="google"&&provider!=="discord")throw Error("provider");return API+"/auth/"+provider+"/start?mode=login&return_to="+encodeURIComponent(location.origin+location.pathname+"#live");}
+    });
     buildSheetSkeleton();
     if (window.PTCurrentNet) window.PTCurrentNet.enable(sec.net, S.me, API);
     setTab(location.hash === "#live" ? "live" : location.hash === "#poll" ? "poll" : "sheet");
