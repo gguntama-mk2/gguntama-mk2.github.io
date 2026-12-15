@@ -39,7 +39,7 @@
   }):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
   list.replaceChildren();
-  for(const r of rows){const item=text('article','','ptl-provider'),a=text('a',r.display_name);a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';item.append(a,text('p',r.title),text('small',(r.language||'言語不明')+' ／ '+(r.viewer_count===null?'視聴者数不明':r.viewer_count.toLocaleString('ja-JP')+'人')));list.append(item);}
+  for(const r of rows){const item=text('article','','ptl-provider'),a=text('a',r.display_name);a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';item.append(a,text('p',r.title),text('small',(r.language||'言語不明')+' ／ '+(r.viewer_count===null?'視聴者数不明':r.viewer_count.toLocaleString('ja-JP')+'人')));if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const profile=text('a','選手プロフィール');profile.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;profile.target='_blank';profile.rel='noopener noreferrer';item.append(profile);}list.append(item);}
   const available=ready&&tab==='LIVE'&&provider!=='chzzk';
   $('live-count').textContent=available?'件数：'+rows.length:'件数：未確認';
   $('live-filter-summary').textContent=available?'Twitch取得済みデータを絞り込み中':'未接続サービスの件数は未確認です';
