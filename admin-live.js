@@ -159,7 +159,7 @@ window.PTAdminLive=(()=>{
  $('named-prev').addEventListener('click',()=>{namedPage--;renderNamed();});
  $('named-next').addEventListener('click',()=>{namedPage++;renderNamed();});
  $('named-cancel').addEventListener('click',()=>{if(!namedBusy)editMode(null);});
- $('pending-replace-save').addEventListener('click',()=>{if(namedEditing&&namedEditing.channel_id===null&&!namedEditing.paused){const u=$('pending-new-url').value.trim();if(u)changePending(namedEditing,u);}});
+ $('pending-replace-save').addEventListener('click',()=>{if(namedEditing&&namedEditing.channel_id===null&&!namedEditing.paused){const u=$('pending-new-url').value.trim();if(u)return changePending(namedEditing,u);}});
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
