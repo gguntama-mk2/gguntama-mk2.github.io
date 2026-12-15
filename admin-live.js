@@ -57,7 +57,7 @@ window.PTAdminLive=(()=>{
   const row={provider:$('registered-provider').value,channel_id:$('registered-id').value.trim(),url:$('registered-url').value.trim(),candidate_id:$('registered-candidate').value.trim()||null,enabled:$('registered-enabled').checked};
   try{const d=await request(registeredPath,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,row})});if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存未確認');await readRegistered();registeredStatus('保存済み・取得は署名範囲内のみ');refreshNamed();}catch(e){registeredStatus('保存結果を確認できません。再送せず一覧を再取得してください。');}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}
  });
- let namedVersion=null,namedBusy=false,restoredDraft=false;
+ let namedVersion=null,namedBusy=false,restoredDraft=false,namedRows=[];
  const namedPath=registeredPath+'/named',namedStatus=s=>{$('named-status').textContent=s;};
  const draftKey='pt-live-named-reauth-v26', draftTTL=15*60*1000;
  function keepDraft(){
@@ -79,11 +79,11 @@ window.PTAdminLive=(()=>{
    box.append(button);
   }
  }
- function namedControls(){for(const id of ['named-url','named-name','named-reload'])$(id).disabled=namedBusy;$('named-save').disabled=namedBusy||namedVersion===null;}
+ function namedControls(){for(const id of ['named-url','named-name','named-reload','named-bulk'])$(id).disabled=namedBusy;$('named-save').disabled=namedBusy||namedVersion===null;}
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
-  $('named-rows').replaceChildren(...[...d.rows,...d.pending].map(r=>{const tr=document.createElement('tr'),edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;$('named-url').value=r.url;$('named-name').value=r.display_name??'';$('named-url').focus();});const td=document.createElement('td');td.append(edit);tr.append(text('td',r.display_name??r.channel_id??'未設定'),text('td',r.url),text('td',r.channel_id===null?'登録済み・公式ID確認待ち':r.enabled?'登録済み・取得は許可範囲内のみ':'停止'),td);return tr;}));
+  namedRows=[...d.rows,...d.pending];$('named-rows').replaceChildren(...namedRows.map(r=>{const tr=document.createElement('tr'),edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;$('named-url').value=r.url;$('named-name').value=r.display_name??'';$('named-url').focus();});const td=document.createElement('td');td.append(edit);tr.append(text('td',r.display_name??r.channel_id??'未設定'),text('td',r.url),text('td',r.channel_id===null?'登録済み・公式ID確認待ち':r.enabled?'登録済み・取得は許可範囲内のみ':'停止'),td);return tr;}));
   namedVersion={revision:d.revision,named_revision:d.named_revision};
  }
  async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+$('named-rows').children.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
@@ -95,6 +95,77 @@ window.PTAdminLive=(()=>{
    saved=true;$('named-url').value='';$('named-name').value='';await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録完了（公式ID確認待ち・取得なし）');if($('details').open)refreshRegistered();
   }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
+
+ // Import only explicitly published Twitch profile links, never inferred names or external API calls.
+ const reservedTwitch=new Set('directory videos downloads settings subscriptions inventory search login signup wallet drops turbo store team friends p jobs about'.split(' '));
+ function twitchLogin(raw){
+  if(typeof raw!=='string'||raw.length>2000)return null;
+  const m=/^https:\/\/(?:www\.)?twitch\.tv\/([A-Za-z0-9_]{1,25})\/*$/i.exec(raw);
+  const k=m?.[1].toLowerCase();return k&&!reservedTwitch.has(k)?k:null;
+ }
+ function planTwitch(pub,registry){
+  if(pub?.schema!==1||pub.published!==true||!Number.isSafeInteger(pub.version)||pub.version<1||pub.data?.schema!==1||!Array.isArray(pub.data.players)||pub.data.players.length>3000)throw Error('正式公開プレイヤー台帳を確認できません');
+  const players=pub.data.players,ids=new Set(),links=new Map(),invalid=new Set();let invalidCount=0;
+  for(const p of players){
+   if(typeof p?.id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(p.id)||ids.has(p.id)||typeof p.name!=='string')throw Error('公開プレイヤー台帳の形式が不正です');
+   ids.add(p.id);const name=p.name.trim(),soc=p.socials||{};
+   const urls=[soc.twitch,...(Array.isArray(soc.others)?soc.others.filter(x=>x?.platform==='twitch').map(x=>x.url):[])];
+   for(const raw of urls){
+    if(raw===undefined||raw===null||raw==='')continue;
+    const login=twitchLogin(raw);
+    if(!login){invalidCount++;continue;}
+    if(!name||name.length>120||/[\u0000-\u001f\u007f]/.test(name)){invalid.add(login);continue;}
+    if(!links.has(login))links.set(login,new Map());
+    links.get(login).set(p.id,name);
+   }
+  }
+  const existing=new Set();let existingUnknown=0;
+  for(const row of [...registry.rows,...registry.pending]){
+   if(row.provider!=='twitch')continue;
+   const key=twitchLogin(row.url);
+   if(key)existing.add(key);else existingUnknown++;
+  }
+  // An unrecognized existing URL could be an alias; don't risk creating a duplicate.
+  if(existingUnknown)throw Error('既存Twitch URLに要確認の形式があります。一括登録を停止しました');
+  const todo=[];let matched=0,ambiguous=0;
+  for(const [login,owners] of links){
+   if(owners.size!==1||invalid.has(login)){ambiguous++;continue;}
+   if(existing.has(login)){matched++;continue;}
+   todo.push({url:'https://www.twitch.tv/'+login,display_name:owners.values().next().value});
+  }
+  if(existing.size+todo.length>100)throw Error('Twitch台帳の100件上限を超えます。登録は実行していません');
+  return {todo,matched,ambiguous,invalid:invalidCount+invalid.size,players:players.length,version:pub.version};
+ }
+ function bulkStatus(s){$('named-bulk-status').textContent=s;}
+ $('named-bulk').addEventListener('click',async()=>{
+  if(namedBusy||registeredBusy||busy||!authorized())return;
+  namedBusy=true;namedVersion=null;namedControls();$('named-reauth').hidden=true;
+  let saved=0,plan=null,inFlight=false;
+  try{
+   bulkStatus('正式公開プレイヤー台帳を照合しています…');
+   const pub=await request('/api/v1/community/published');
+   const reg=await request(namedPath);
+   if(!Number.isSafeInteger(reg.revision)||!Number.isSafeInteger(reg.named_revision)||!Array.isArray(reg.rows)||!Array.isArray(reg.pending))throw Error('登録台帳応答');
+   plan=planTwitch(pub,reg);
+   let version={revision:reg.revision,named_revision:reg.named_revision};
+   for(const row of plan.todo){
+    if(!authorized())throw Error('管理者画面を離れたため停止しました');
+    bulkStatus('登録中 '+saved+'/'+plan.todo.length+'件（既登録 '+plan.matched+'件）');
+    inFlight=true;
+    const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,...row})});
+    if(d.status!=='REGISTERED_PENDING_ID'||d.revision!==version.revision||d.named_revision!==version.named_revision+1)throw Error('保存応答が想定と異なります');
+    version={revision:d.revision,named_revision:d.named_revision};saved++;inFlight=false;
+   }
+   await loadNamed();
+   const persisted=new Map(namedRows.filter(r=>r.provider==='twitch').map(r=>[twitchLogin(r.url),r.display_name]));
+   if(plan.todo.some(r=>persisted.get(twitchLogin(r.url))!==r.display_name))throw Error('保存後の一覧照合が不一致です');
+   bulkStatus('一括登録完了：新規 '+saved+'件／既登録 '+plan.matched+'件／保留 '+(plan.ambiguous+plan.invalid)+'件（公開プレイヤー '+plan.players+'人・版 '+plan.version+'）。公式ID未確認のため配信取得は開始しません。');
+  }catch(e){
+   if(e.code===401||e.code===403){authRecovery();}
+   bulkStatus('一括登録停止：成功応答 '+saved+'件'+(plan?'／対象 '+plan.todo.length+'件':'')+'。'+(inFlight?'最後の登録結果は未確認です。':'')+(e.code===401||e.code===403?'再ログイン後に同じボタンを押すと既登録を除外して続行します。':'登録一覧を確認後、必要な場合のみ再実行してください。')+' '+e.message);
+  }finally{namedBusy=false;namedControls();}
+ });
+
  $('details').addEventListener('toggle',()=>{if($('details').open&&authorized()){refresh(0);refreshRegistered();}});
  controls();namedControls();restoredDraft=restoreDraft();
  enter=()=>{refreshNamed();if($('details').open){refresh(0);refreshRegistered();}};
