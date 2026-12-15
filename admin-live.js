@@ -57,7 +57,7 @@ window.PTAdminLive=(()=>{
   const row={provider:$('registered-provider').value,channel_id:$('registered-id').value.trim(),url:$('registered-url').value.trim(),candidate_id:$('registered-candidate').value.trim()||null,enabled:$('registered-enabled').checked};
   try{const d=await request(registeredPath,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,row})});if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存未確認');await readRegistered();registeredStatus('保存済み・取得は署名範囲内のみ');refreshNamed();}catch(e){registeredStatus('保存結果を確認できません。再送せず一覧を再取得してください。');}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}
  });
- let namedVersion=null,namedBusy=false,restoredDraft=false,namedRows=[];
+ let namedVersion=null,namedBusy=false,restoredDraft=false,namedRows=[],namedPage=0,namedLoaded=false,namedEditing=null;
  const namedPath=registeredPath+'/named',namedStatus=s=>{$('named-status').textContent=s;};
  const draftKey='pt-live-named-reauth-v26', draftTTL=15*60*1000;
  function keepDraft(){
@@ -72,27 +72,70 @@ window.PTAdminLive=(()=>{
   }catch(_){return false;}
  }
  function authRecovery(){
-  const box=$('named-reauth');box.hidden=false;box.replaceChildren(text('p','管理者の登録には直近のログインが必要です。Google または Discord の同じアカウントで再ログインしてください。入力は保持し、戻った後に登録できます。'));
+  const box=$('named-reauth');box.hidden=false;box.replaceChildren(text('p','認証が確認できませんでした。Google または Discord の同じアカウントで再ログインしてください。入力は保持し、戻った後に登録できます。'));
   for(const [provider,label] of [['google','Googleで再ログイン'],['discord','Discordで再ログイン']]){
    const button=text('button',label);button.type='button';button.className='btn';
    button.addEventListener('click',()=>{if(namedBusy||!authorized())return;try{keepDraft();location.assign(ctx.reauthUrl(provider));}catch(_){namedStatus('入力の保持に失敗しました。URLと登録名を控えてから再ログインしてください。');}});
    box.append(button);
   }
  }
- function namedControls(){for(const id of ['named-url','named-name','named-reload','named-bulk'])$(id).disabled=namedBusy;$('named-save').disabled=namedBusy||namedVersion===null;}
+ const providerLabel=p=>({twitch:'Twitch',youtube:'YouTube',chzzk:'CHZZK'}[p]||p);
+ const rowState=r=>r.channel_id===null?'pending':r.enabled?'enabled':'disabled';
+ const rowLabel=r=>r.display_name??r.channel_id??'未設定';
+ function editMode(r){
+  namedEditing=r?{url:r.url}:null;
+  $('form-title').textContent=r?'チャンネル編集':'チャンネル登録';
+  $('named-save').textContent=r?'変更を保存':'登録する';
+  $('named-cancel').hidden=!r;
+  $('named-url').readOnly=!!r;
+  $('named-url').value=r?r.url:'';
+  $('named-name').value=r?(r.display_name??''):'';
+ }
+ function namedControls(){
+  for(const id of ['named-url','named-name','named-reload','named-bulk','named-cancel'])$(id).disabled=namedBusy;
+  $('named-save').disabled=namedBusy||namedVersion===null;
+ }
+ function renderNamed(){
+  if(!namedLoaded)return;
+  const q=$('named-search').value.trim().normalize('NFKC').toLowerCase(),provider=$('named-filter').value,state=$('named-state').value,sort=$('named-sort').value;
+  const size=[20,50,100].includes(Number($('named-size').value))?Number($('named-size').value):20;
+  const rows=namedRows.filter(r=>(!provider||r.provider===provider)&&(!state||rowState(r)===state)&&(!q||[rowLabel(r),r.url,r.channel_id??''].some(v=>String(v).normalize('NFKC').toLowerCase().includes(q))));
+  if(sort==='name'||sort==='provider')rows.sort((a,b)=>(sort==='provider'?String(a.provider).localeCompare(String(b.provider)):0)||String(rowLabel(a)).localeCompare(String(rowLabel(b)),'ja',{numeric:true,sensitivity:'base'})||String(a.url).localeCompare(String(b.url)));
+  const pages=Math.max(1,Math.ceil(rows.length/size));namedPage=Math.max(0,Math.min(namedPage,pages-1));
+  const offset=namedPage*size,visible=rows.slice(offset,offset+size);
+  const nodes=visible.map(r=>{
+   const tr=document.createElement('tr'),identity=document.createElement('td');
+   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);
+   const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':'停止');cell.className='ptla-state';cell.dataset.state=state;
+   const edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();});
+   const td=document.createElement('td');td.append(edit);tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
+  });
+  if(!nodes.length){const tr=document.createElement('tr'),td=text('td','該当するチャンネルはありません');td.colSpan=4;tr.append(td);nodes.push(tr);}
+  $('named-rows').replaceChildren(...nodes);
+  $('named-page').textContent=(rows.length?offset+1+'–'+(offset+visible.length):'0')+' / '+rows.length+'件（全'+namedRows.length+'件）';
+  $('named-pagenum').textContent=(namedPage+1)+' / '+pages;
+  $('named-prev').disabled=namedPage===0;$('named-next').disabled=namedPage>=pages-1;
+ }
+ for(const id of ['named-search','named-filter','named-state','named-sort','named-size'])$(id).addEventListener(id==='named-search'?'input':'change',()=>{namedPage=0;renderNamed();});
+ $('named-prev').addEventListener('click',()=>{namedPage--;renderNamed();});
+ $('named-next').addEventListener('click',()=>{namedPage++;renderNamed();});
+ $('named-cancel').addEventListener('click',()=>{if(!namedBusy)editMode(null);});
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
-  namedRows=[...d.rows,...d.pending];$('named-rows').replaceChildren(...namedRows.map(r=>{const tr=document.createElement('tr'),edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;$('named-url').value=r.url;$('named-name').value=r.display_name??'';$('named-url').focus();});const td=document.createElement('td');td.append(edit);tr.append(text('td',r.display_name??r.channel_id??'未設定'),text('td',r.url),text('td',r.channel_id===null?'登録済み・公式ID確認待ち':r.enabled?'登録済み・取得は許可範囲内のみ':'停止'),td);return tr;}));
-  namedVersion={revision:d.revision,named_revision:d.named_revision};
+  namedRows=[...d.rows,...d.pending];namedLoaded=true;
+  $('count-all').textContent=String(namedRows.length);
+  for(const p of ['twitch','youtube','chzzk'])$('count-'+p).textContent=String(namedRows.filter(r=>r.provider===p).length);
+  $('count-pending').textContent='公式ID確認待ち '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件（実際の配信中件数ではありません）';
+  renderNamed();namedVersion={revision:d.revision,named_revision:d.named_revision};
  }
- async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+$('named-rows').children.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
+ async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+namedRows.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
  $('named-reload').addEventListener('click',refreshNamed);
  $('named-form').addEventListener('submit',async e=>{e.preventDefault();if(namedBusy||namedVersion===null||!authorized())return;
   $('named-reauth').hidden=true;const url=$('named-url').value.trim(),display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
   try{const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,url,display_name})});
    if(!['SAVED','REGISTERED_PENDING_ID'].includes(d.status)||![version.revision,version.revision+1].includes(d.revision)||![version.named_revision,version.named_revision+1].includes(d.named_revision))throw Error('保存未確認');
-   saved=true;$('named-url').value='';$('named-name').value='';await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録完了（公式ID確認待ち・取得なし）');if($('details').open)refreshRegistered();
+   saved=true;editMode(null);await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録完了（公式ID確認待ち・取得なし）');if($('details').open)refreshRegistered();
   }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
 
