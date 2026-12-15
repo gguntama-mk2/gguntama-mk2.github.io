@@ -14,7 +14,7 @@ window.PTAdminLive=(()=>{
   const write=options.method==='POST';
   const run=async()=>{for(let attempt=0;;attempt++){
    if(!authorized())throw Error('管理者権限を確認してください');
-   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status'||path===base+'/registered/pending-status')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
+   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status'||path===base+'/registered/pending-status'||path===base+'/registered/promote')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
    catch(e){e.code=e.status;if(write||e.status!==503||attempt>=2||!authorized())throw e;await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));}
   }};
   const task=requestTail.then(run);requestTail=task.catch(()=>{});return task;
@@ -78,6 +78,24 @@ window.PTAdminLive=(()=>{
    button.addEventListener('click',()=>{if(namedBusy||!authorized())return;try{keepDraft();location.assign(ctx.reauthUrl(provider));}catch(_){namedStatus('入力の保持に失敗しました。URLと登録名を控えてから再ログインしてください。');}});
    box.append(button);
   }
+ }
+ async function verifyPending(r){
+  if(namedBusy||registeredBusy||busy||namedVersion===null||r.provider!=='twitch'||r.channel_id!==null||r.paused||r.profile?.status!=='MATCH'||!authorized())return;
+  const version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
+  try{
+   namedStatus('公式IDを確認しています（許可・予算範囲内のみ）');
+   const d=await request(registeredPath+'/promote',{method:'POST',body:JSON.stringify({...version,url:r.url})});
+   if(d.status==='HOLD_PROVIDER'){await loadNamed();namedStatus('公式ID確認保留：取得許可・予算・稼働条件を確認してください。登録は保持しています。');return;}
+   if(d.status!=='VERIFIED_DISABLED'||d.revision!==version.revision+1||d.named_revision!==version.named_revision||typeof d.channel_id!=='string'||!/^\d{1,30}$/.test(d.channel_id))throw Error('保存応答未確認');
+   saved=true;await loadNamed();
+   const found=namedRows.filter(v=>v.provider==='twitch'&&v.url===r.url);
+   if(found.length!==1||found[0].channel_id!==d.channel_id||found[0].enabled!==false||found[0].display_name!==r.display_name)throw Error('保存後照合不一致');
+   namedStatus('公式ID確認・登録完了。掲載設定は停止のままです。取得は正式許可範囲内のみ。');
+  }catch(e){
+   namedVersion=null;
+   namedStatus(saved?'保存応答確認済み・一覧照合未完了。再取得してください。':e.code===400||e.code===409?'登録・本人紐付け・台帳競合を確認してください。':'確認結果未確定。再送せず一覧を再取得してください。');
+   if(!saved&&(e.code===401||e.code===403))authRecovery();
+  }finally{namedBusy=false;namedControls();}
  }
  async function changePending(r,newUrl=null){
   if(namedBusy||registeredBusy||busy||namedVersion===null||r.channel_id!==null||!authorized())return;
@@ -147,7 +165,7 @@ window.PTAdminLive=(()=>{
    identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',profile?.status==='MATCH'?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
    const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':r.paused&&r.channel_id!==null?'停止・要確認':'停止');cell.className='ptla-state';cell.dataset.state=state;
    const edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();});
-   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id===null||!r.paused){const toggle=text('button',r.channel_id===null?(r.paused?'再開':'停止'):(r.enabled?'停止':'復元'));toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>r.channel_id===null?changePending(r):setRowEnabled(r));td.append(toggle);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
+   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id===null||!r.paused){const toggle=text('button',r.channel_id===null?(r.paused?'再開':'停止'):(r.enabled?'停止':'復元'));toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>r.channel_id===null?changePending(r):setRowEnabled(r));td.append(toggle);}if(r.provider==='twitch'&&r.channel_id===null&&!r.paused&&r.profile?.status==='MATCH'){const verify=text('button','公式ID確認');verify.type='button';verify.className='btn';verify.addEventListener('click',()=>verifyPending(r));td.append(verify);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
   });
   if(!nodes.length){const tr=document.createElement('tr'),td=text('td','該当するチャンネルはありません');td.colSpan=4;tr.append(td);nodes.push(tr);}
   $('named-rows').replaceChildren(...nodes);
