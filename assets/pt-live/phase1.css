@@ -32,3 +32,9 @@
 #pt-live .ptl-thumbnail img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--ptl-bg)}
 #pt-live .ptl-thumbnail-fallback{font-size:12px;text-align:center}#pt-live .ptl-thumbnail-fallback[hidden]{display:none}
 @container ptlive (max-width:650px){#pt-live .ptl-stream{grid-template-columns:minmax(0,1.06fr) minmax(0,1.78fr) minmax(0,1fr)}#pt-live .ptl-stream-main{padding:6px;min-height:96px;gap:4px;font-size:12px}#pt-live .ptl-viewers strong{font-size:clamp(13px,4cqi,18px)}#pt-live .ptl-thumbnail-fallback{font-size:10px}}
+
+/* Icon-only service labels; retain status text and accessible button names. */
+#pt-live .ptl-service-icon{display:block;width:32px;height:32px;flex:none;color:var(--ptl-text)}
+#pt-live .ptl-service[data-live-provider=youtube] .ptl-service-icon{color:#ef6b72}#pt-live .ptl-service[data-live-provider=twitch] .ptl-service-icon{color:#b695ff}#pt-live .ptl-service[data-live-provider=chzzk] .ptl-service-icon{color:#45c99e}
+[data-theme=dojo] #pt-live .ptl-service[data-live-provider=youtube] .ptl-service-icon{color:#a52c35}[data-theme=dojo] #pt-live .ptl-service[data-live-provider=twitch] .ptl-service-icon{color:#673ab7}[data-theme=dojo] #pt-live .ptl-service[data-live-provider=chzzk] .ptl-service-icon{color:#157454}
+@container ptlive (max-width:650px){#pt-live .ptl-service-icon{width:25px;height:25px}}
