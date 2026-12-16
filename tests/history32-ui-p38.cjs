@@ -77,7 +77,7 @@ async function main(){
   const geometry=await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,scroll:e.scrollWidth,client:e.clientWidth}});
   assert(geometry.left>=-1&&geometry.right<=geometry.w+1&&geometry.top>=-1&&geometry.bottom<=geometry.h+1&&geometry.scroll<=geometry.client+1,JSON.stringify(geometry));
   const glyph=await page.locator('#period-range-from').locator('..').locator('.pt-date-glyph').evaluate(e=>getComputedStyle(e).backgroundImage);
-  assert(glyph.includes('pt-m-nav-icons-20261215.png'));
+  assert(glyph.includes('pt-calendar-icon.webp'));const iconLoaded=await page.locator('#period-range-from').locator('..').locator('.pt-date-glyph').evaluate(async e=>{const url=getComputedStyle(e).backgroundImage.slice(5,-2);const img=new Image();img.src=url;await img.decode();return img.naturalWidth===64&&img.naturalHeight===64});assert(iconLoaded,'dedicated calendar icon must decode');
   await dialog.getByRole('button',{name:'2026-09-12 収録済み',exact:true}).click();
   assert.equal(await page.locator('#period-range-from').inputValue(),'2026-09-12');
   await choose('period-range-to','2026-09-14');
