@@ -41,6 +41,11 @@ async function main(){
  await page.goto(origin+'/'+file,{waitUntil:'domcontentloaded',timeout:30000});
  const waitIdle=()=>page.waitForFunction(()=>document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
  await waitIdle();
+ assert.equal(await page.locator('#period-latest,#period-refresh').count(),0);
+ assert.equal(await page.locator('#period-commands').isVisible(),false);
+ assert.equal(await page.locator('#period-status').isVisible(),false);
+ const initialStrip=await page.locator('#period-status').evaluate(e=>e.getBoundingClientRect().height);assert.equal(initialStrip,0);
+ console.log('PASS COMPACT_DAILY_UI '+file);
  const dates=await page.locator('#period-date option').evaluateAll(a=>a.map(x=>x.value).filter(Boolean).sort());assert.deepEqual(dates,Object.keys(idx.entries).sort());
  console.log('PASS '+file+' saved dates '+dates.length);
  const waitResult=async(kind)=>{const r=results[kind];await page.waitForFunction(({matches,available,days})=>{
@@ -66,6 +71,7 @@ async function main(){
  }
  await page.locator('#period-tabs [data-period="range"]').click();
  await waitIdle();
+ assert(await page.locator('#period-range-apply').isVisible());assert(await page.locator('#period-commands').isVisible());console.log('PASS RANGE_APPLY_RETAINED '+file);
  for(const theme of ['gold','navy','heat','steel','jade','dojo']){
   await page.locator('#a-menu-theme').evaluate((s,t)=>{s.value=t;s.dispatchEvent(new Event('change',{bubbles:true}))},theme);
   await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
