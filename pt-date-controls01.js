@@ -11,7 +11,8 @@ const button=(label,cls)=>{const b=make('button',cls,label);b.type='button';retu
 const choices=s=>Array.from(s.options||[]).filter(o=>!o.disabled&&o.value);
 const dates=()=>choices(d.getElementById('period-date')||{}).map(o=>o.value).filter(valid).sort();
 const selector='#period-date,#period7-month,#period7-year,#period7-week,select[data-ptc-month-jump],select[data-pt-date-picker]';
-const mounted=new WeakMap();
+const mounted=new WeakMap();const live=new Set();
+root.PT_DATE_CONTROLS=Object.freeze({sync(){for(const s of live){if(s.isConnected)mounted.get(s)?.sync();}}});
 let openDialog=null;
 function show(source,trigger,kind,apply,available,initial){
  if(source.disabled||source.hidden||!source.isConnected)return;
@@ -82,9 +83,9 @@ function mount(s){
   if(!v.length)return;show(s,icon,'day',set,v,s.value);
  });
  const observer=new MutationObserver(sync);observer.observe(s,{attributes:true,attributeFilter:['disabled','hidden','value','selected'],childList:true,subtree:true});
- s.addEventListener('change',()=>root.requestAnimationFrame(sync));mounted.set(s,{observer,wrap});sync();
+ s.addEventListener('change',()=>root.requestAnimationFrame(sync));mounted.set(s,{observer,wrap,sync});live.add(s);sync();
 }
 function scan(n){if(n.nodeType!==1)return;if(n.matches(selector))mount(n);for(const s of n.querySelectorAll(selector))mount(s)}
-function boot(){scan(d.documentElement);new MutationObserver(records=>{for(const r of records){for(const n of r.addedNodes)scan(n);for(const n of r.removedNodes){if(n.nodeType!==1||n.isConnected)continue;for(const s of [n,...n.querySelectorAll(selector)]){const a=mounted.get(s);if(a&&!s.isConnected){a.observer.disconnect();mounted.delete(s)}}}}}).observe(d.body,{childList:true,subtree:true})}
+function boot(){scan(d.documentElement);new MutationObserver(records=>{for(const r of records){for(const n of r.addedNodes)scan(n);for(const n of r.removedNodes){if(n.nodeType!==1||n.isConnected)continue;for(const s of [n,...n.querySelectorAll(selector)]){const a=mounted.get(s);if(a&&!s.isConnected){a.observer.disconnect();mounted.delete(s);live.delete(s)}}}}}).observe(d.body,{childList:true,subtree:true})}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(window);

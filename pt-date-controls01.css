@@ -37,3 +37,9 @@ html .rn #period-card .period-actions .pt-date-control>.pt-date-trigger{padding-
 label:has(> .pt-date-control)>.pt-date-control{min-width:0}
 #ptgTournaments .pt-date-control{width:auto;flex:1;max-width:70%}
 @media(max-width:359px){.pt-date-frame{padding:8px}.pt-date-grid{gap:2px}.pt-date-dialog .pt-date-cell{min-height:39px}.pt-date-nav{gap:3px}}
+
+/* Range editor uses the same native-backed date controls and shared theme tokens. */
+html .rn #period-card #period-range-hint{grid-column:1/-1;margin:0;padding:3px 0;overflow-wrap:anywhere}
+html .rn #period-card #period-range-apply{border-color:var(--accent,#d9ba65);font-weight:700}
+html .rn #period-card .pt-date-range{min-width:0}
+@media(max-width:620px){html .rn #period-card .pt-date-range{grid-column:1/-1}}
