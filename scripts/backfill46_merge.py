@@ -5,6 +5,7 @@ No Wavu API calls. Intended to run after normal period publishing.
 import datetime as dt, hashlib, json, pathlib, sys, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 H=ROOT/'wavu/history32'; LIVE=ROOT/'wavu/periods'; SEED=H/'source-days.zip'
+BF=H/'backfill'; BF_MANIFEST_SHA='69a2d1326e9863dd4f3515eca07a2cb46b6698e5be69f13e6229f288340bad90'
 KINDS={'day':1,'week':7,'month':30,'year':365}
 NOTE='日別公開対象行のみ合算。未掲載行は0とみなさない。段位は日別観測人日の合計で、期間内のユニーク人数ではない。勝率は掲載済み行の勝敗母数で加重。'
 def enc(x):return (json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
@@ -51,6 +52,43 @@ def verify_generation04(docs,anchor,gen):
   name=k+'.json';b=(folder/name).read_bytes()
   check(m['files'][name]=={'bytes':len(b),'sha256':sha(b)},'BASE_FILE_HASH')
   check(enc(aggregate(docs,anchor,k,n))==b,'BASE_REBUILD_MISMATCH')
+def load_backfill(base):
+ """Windows Backfill05 completed days (independently verified). Exact manifest pin; no raw replays.
+ Returns batches (list of {day:doc}); every file is hash-pinned, validated, and disjoint from base days."""
+ mp=BF/'manifest.json'
+ if not mp.exists():return []
+ raw=mp.read_bytes();check(sha(raw)==BF_MANIFEST_SHA,'BACKFILL_MANIFEST_PIN');m=json.loads(raw)
+ check(m.get('schema')=='project-t-backfill-manifest/1' and isinstance(m.get('batches'),list) and m['batches'],'BACKFILL_MANIFEST_SCHEMA')
+ batches=[];seen=set();listed=set()
+ for i,bt in enumerate(m['batches'],1):
+  check(bt.get('id')==i and isinstance(bt.get('days'),list) and bt['days'],'BACKFILL_BATCH_ID');docs={}
+  for row in bt['days']:
+   day=row['day'];check(day not in base and day not in seen,'BACKFILL_DUPLICATE_DAY_'+day);seen.add(day)
+   check(row.get('windows')==124 and row.get('requests')==124 and len(row.get('source_aggregate_sha256',''))==64,'BACKFILL_SOURCE_EVIDENCE_'+day)
+   fp=BF/'days'/(day+'.json');b=fp.read_bytes();check(sha(b)==row['compact_sha256'],'BACKFILL_DAY_HASH_'+day)
+   doc=json.loads(b);validate_day(doc,day);check(enc(doc)==b and doc['match_count']==row['match_count'],'BACKFILL_DAY_CONTENT_'+day);docs[day]=doc;listed.add(day+'.json')
+  batches.append(docs)
+ check({q.name for q in (BF/'days').iterdir()}==listed,'BACKFILL_STRAY_FILES')
+ return batches
+def gen_blobs(docs,anchor):
+ blobs={k+'.json':enc(aggregate(docs,anchor,k,n)) for k,n in KINDS.items()}
+ manifest={'as_of':anchor,'files':{name:{'bytes':len(b),'sha256':sha(b)} for name,b in blobs.items()},'schema':'project-t-period-generation/1'}
+ return blobs,enc(manifest)
+def write_gen(blobs,mb):
+ gen=sha(mb);folder=H/'generations'/gen;folder.mkdir(parents=True,exist_ok=True)
+ for name,b in blobs.items():
+  q=folder/name
+  if q.exists():check(q.read_bytes()==b,'GENERATION_COLLISION_'+name)
+  else:q.write_bytes(b)
+ (folder/'manifest.json').write_bytes(mb);return gen
+def level_of(base,batches,anchor,gen):
+ """Highest backfill level whose rebuild reproduces this exact published generation (0 = original)."""
+ for k in range(len(batches),-1,-1):
+  d=dict(base)
+  for bt in batches[:k]:d.update(bt)
+  try:verify_generation04(d,anchor,gen);return k
+  except RuntimeError:pass
+ raise RuntimeError('HISTORY_GENERATION_UNVERIFIED_'+anchor)
 def main():
  check(SEED.is_file(),'SEED_ARCHIVE_NOT_INSTALLED')
  docs={}
@@ -65,7 +103,16 @@ def main():
  for path in sorted((H/'days').glob('*.json')) if (H/'days').exists() else []:
   day=path.stem;doc=load(path);validate_day(doc,day);check(day not in docs,'DUPLICATE_ARCHIVE_DAY');docs[day]=doc
  live=load(LIVE/'index.json');idx=load(H/'index.json');check(live['schema']==idx['schema']=='project-t-period-index/1','INDEX_SCHEMA')
- verify_generation04(docs,'2026-12-07',idx['entries'].get('2026-12-07'))
+ base=dict(docs);batches=load_backfill(base);levels={a:level_of(base,batches,a,g) for a,g in idx['entries'].items()}
+ for bt in batches:docs.update(bt)
+ regenerated=[]
+ if batches and idx['entries']:
+  last=max(idx['entries'])
+  if levels[last]<len(batches):
+   oldb=H/'generations'/idx['entries'][last];blobs,mb=gen_blobs(docs,last);gen=write_gen(blobs,mb)
+   check(all(k in blobs for k in ('day.json','week.json','month.json','year.json')),'REGEN_FILES')
+   idx['entries'][last]=gen;regenerated.append(last+':'+gen)
+   (H/'index.json').write_bytes(enc(dict(idx,entries=dict(sorted(idx['entries'].items())),latest=max(idx['entries']))))
  # Preserve existing history and load normal published daily documents, not the Wavu API.
  newdays=[]
  for day,gen in sorted(live['entries'].items()):
@@ -77,6 +124,7 @@ def main():
   if day in docs:check(enc(docs[day])==enc(doc),'ARCHIVE_LIVE_CONFLICT_'+day)
   else:docs[day]=doc
   if day not in idx['entries']:newdays.append(day)
+ if regenerated:print('BACKFILL47_REGENERATED='+','.join(regenerated))
  if not newdays:print('BACKFILL46_NO_NEW_DAYS');return
  # Guard against gaps in the existing published history index; all previously published days must remain present.
  for day in idx['entries']:
