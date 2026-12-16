@@ -25,9 +25,9 @@ async function main(){
  const latest=idx.latest;assert.equal(hi.latest,latest);
  const day='2026-10-26',month=day.slice(0,7),week=4;
  assert(Object.hasOwn(idx.entries,day),'new historical date missing');
- const cases=[['day',{day}],['week',{month,week}],['month',{month}],['year',{year:+latest.slice(0,4)}],['last7',{}],['last30',{}],['last365',{}]];
+ const cases=[['day',{day}],['week',{month,week}],['month',{month}],['year',{year:+latest.slice(0,4)}],['last7',{}],['last30',{}],['last365',{}],['range',{from:'2026-09-12',to:'2026-09-14'}]];
  const results={};for(const [kind,opts] of cases){const r=await engine.run(kind,opts,{index:idx,roots,fetcher});assert(r.ready);results[kind]=r;console.log('PASS REAL_ENGINE '+kind+' '+r.availableDays+' '+r.matchCount)}
- assert.equal(results.day.matchCount,583338);assert.equal(results.last365.availableDays,year.available_days);assert.equal(results.last365.matchCount,year.match_count);
+ assert.equal(results.day.matchCount,583338);assert.equal(results.range.matchCount,2105667);assert.equal(results.range.availableDays,3);assert.equal(results.last365.availableDays,year.available_days);assert.equal(results.last365.matchCount,year.match_count);
  assert.equal(results.last365.scopes.length,year.scopes.length);
  for(const s of year.scopes){const t=results.last365.scopes.find(x=>x.patch===s.patch);assert.deepEqual(t.days,s.days);
  for(const [k,m] of Object.entries(s.metrics)){const z=t.metrics[k];assert.equal(z.sample_count,m.sample_count);assert.equal(z.rows.length,m.rows.length);const map=new Map(z.rows.map(r=>[JSON.stringify(r.id),r]));for(const row of m.rows){const v=map.get(JSON.stringify(row[0]));assert.equal(v.days_with_published_row,row[1]);assert.equal(v.count,row[2]);if(row.length===4)assert.equal(v.wins,row[3]);}}}
@@ -47,14 +47,47 @@ async function main(){
  const status=document.getElementById('period-message')?.textContent||'',total=document.getElementById('bf53-total-matches')?.textContent||'';
  return document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false'&&status.includes('収録 '+available+'/'+days+'日')&&total.replace(/[,，]/g,'').includes('全バージョン合計 '+matches+'試合');
  },{matches:r.matchCount,available:r.availableDays,days:r.elapsedDays},{timeout:90000});console.log('PASS '+file+' '+kind+' '+r.availableDays+' '+r.matchCount)};
- await page.locator('#period-date').selectOption(day);await waitResult('day');
+ const choose=async(id,value)=>{
+ const field=page.locator('#'+id);
+ const label=await field.locator('option').evaluateAll((opts,v)=>opts.find(o=>o.value===v)?.textContent,value);
+ assert(label,'option missing '+id+' '+value);
+ await page.locator('#'+id+' + .pt-date-dropdown').click();
+ const dialog=page.locator('dialog.pt-date-dialog[open]');
+ await dialog.locator('.pt-date-search').fill(label);
+ await dialog.getByRole('button',{name:label,exact:true}).click();
+ };
+ await choose('period-date',day);await waitResult('day');
  for(const kind of ['week','month','year','last7','last30','last365']){
   await page.locator('#period-tabs [data-period="'+kind+'"]').click();await waitIdle();
-  if(kind==='week'){await page.locator('#period7-month').fill(month);await waitIdle();await page.locator('#period7-week').selectOption(String(week));}
-  if(kind==='month'){await page.locator('#period7-month').fill(month);}
-  if(kind==='year'){await page.locator('#period7-year').fill(latest.slice(0,4));await page.locator('#period7-year').dispatchEvent('change');}
+  if(kind==='week'){await choose('period7-month',month);await waitIdle();await choose('period7-week',String(week));}
+  if(kind==='month'){await choose('period7-month',month);}
+  if(kind==='year'){await choose('period7-year',latest.slice(0,4));}
   await waitResult(kind);
  }
+ await page.locator('#period-tabs [data-period="range"]').click();
+ await waitIdle();
+ for(const theme of ['gold','navy','heat','steel','jade','dojo']){
+  await page.locator('#a-menu-theme').evaluate((s,t)=>{s.value=t;s.dispatchEvent(new Event('change',{bubbles:true}))},theme);
+  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
+  await page.locator('#period-range-from').locator('..').locator('.pt-date-trigger').click();
+  const dialog=page.locator('dialog.pt-date-dialog[open]');
+  await dialog.locator('select[aria-label="年"]').selectOption('2026');
+  await dialog.locator('select[aria-label="月"]').selectOption('9');
+  assert(await dialog.getByRole('button',{name:'2026-09-12 収録済み',exact:true}).isEnabled());
+  const geometry=await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,scroll:e.scrollWidth,client:e.clientWidth}});
+  assert(geometry.left>=-1&&geometry.right<=geometry.w+1&&geometry.top>=-1&&geometry.bottom<=geometry.h+1&&geometry.scroll<=geometry.client+1,JSON.stringify(geometry));
+  const glyph=await page.locator('#period-range-from').locator('..').locator('.pt-date-glyph').evaluate(e=>getComputedStyle(e).backgroundImage);
+  assert(glyph.includes('pt-m-nav-icons-20261215.png'));
+  await dialog.getByRole('button',{name:'2026-09-12 収録済み',exact:true}).click();
+  assert.equal(await page.locator('#period-range-from').inputValue(),'2026-09-12');
+  await choose('period-range-to','2026-09-14');
+  assert((await page.locator('#period-range-hint').textContent()).includes('収録 3/3日'));
+  await page.locator('#period-range-apply').click();await waitResult('range');
+  console.log('PASS REAL_PAGE_DATE_THEME '+file+' '+theme);
+ }
+ await choose('period-range-from','2026-09-14');await choose('period-range-to','2026-09-12');
+ assert(await page.locator('#period-range-apply').isDisabled());
+ console.log('PASS REAL_PAGE_RANGE_REVERSED '+file);
  }finally{await context.close()}
  }}finally{await browser.close();await new Promise(r=>server.close(r))}
 }

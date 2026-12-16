@@ -702,7 +702,7 @@
   function periodDisplaySuffix(doc){
     if(!doc)return '';
     const k=doc.periodMeta?.kind;
-    const names={day:'日',week:'週',month:'月',year:'年',last7:'過去7日',last30:'過去30日',last365:'過去365日'};
+    const names={day:'日',week:'週',month:'月',year:'年',last7:'過去7日',last30:'過去30日',last365:'過去365日',range:'任意期間'};
     return '（'+(k&&Object.prototype.hasOwnProperty.call(names,k)?names[k]:fullDayWavuRequests(doc.requests)?'日':'短時間')+'）';
   }
   function updatePeriodTitles(){
@@ -1045,10 +1045,10 @@
   clockLoop();document.addEventListener('visibilitychange',clockLoop);window.addEventListener('pageshow',clockLoop);window.addEventListener('pagehide',()=>clearTimeout(clockTimer));
   // Period03: read-only period archive UI. Default daily path remains unchanged.
   const PERIOD_DAYS=Object.freeze({day:1,week:7,month:30,year:365});
-  const PERIOD_LABEL=Object.freeze({day:'日',week:'週',month:'月',year:'年',last7:'過去7日',last30:'過去30日',last365:'過去365日'});
+  const PERIOD_LABEL=Object.freeze({day:'日',week:'週',month:'月',year:'年',last7:'過去7日',last30:'過去30日',last365:'過去365日',range:'任意期間'});
   const PERIOD_CAP=2*1024*1024, INDEX_CAP=512*1024, PERIOD_ROOT='./wavu/periods/';
   const BF45_ROOT='./wavu/history32/'; const BF45_ANCHOR='2026-12-07'; const BF45_GEN='bb7950217db48338cc7b968cba9bbe3b77cea3e85cca43ac701231e3d316e27d';
-  const PERIOD7_KINDS=['day','week','month','year','last7','last30','last365'];
+  const PERIOD7_KINDS=['day','week','month','year','last7','last30','last365','range'];
   let characterPeriodPending=false;
   function panelPeriodControl(title,insideCharacter=false){
     const label=elt('label','cond');
@@ -1061,7 +1061,7 @@
       const character=insideCharacter&&characterDialog?.open?characterId:'';
       characterPeriodPending=!!character;
       try{
-        await periodTabAction(kind);
+        await (kind==='range'?periodSelect(kind):periodTabAction(kind));
         if(character&&characterDialog.open&&roster().includes(character))acChoose(character);
       }finally{
         characterPeriodPending=false;
@@ -1160,13 +1160,19 @@
     for(const b of $('period-tabs').querySelectorAll('button')){b.disabled=pstate.initializing;b.setAttribute('aria-pressed',String(b.dataset.period===pstate.requested));}
     $('period-tabs').setAttribute('aria-busy',String(pstate.busy));
     setText('period-selection','選択：'+selected+' / 表示中：'+shown);
-    for(const [id,show] of [['period7-month',['week','month'].includes(pstate.requested)],['period7-week',pstate.requested==='week'],['period7-year',pstate.requested==='year']]){const x=$(id);if(x){x.closest('label').hidden=!show;x.disabled=pstate.busy||pstate.initializing;}}
+    for(const [id,show] of [['period7-month',['week','month'].includes(pstate.requested)],['period7-week',pstate.requested==='week'],['period7-year',pstate.requested==='year']]){const x=$(id);if(x){x.closest('label').hidden=!show;x.disabled=pstate.busy||pstate.initializing||!pstate.index;}}
+    const range=pstate.requested==='range';
+    for(const id of ['period-range-from','period-range-to']){const x=$(id);if(x){x.closest('label').hidden=!range;x.disabled=pstate.initializing||pstate.busy||!pstate.index||!x.options.length;}}
+    const apply=$('period-range-apply');if(apply){apply.hidden=!range;apply.disabled=pstate.initializing||pstate.busy||!rangeSelectionValid();}
+    const hint=$('period-range-hint');if(hint){hint.hidden=!range;hint.textContent=rangeSummary();}
     const date=$('period-date');date.closest('label').hidden=!['day'].includes(pstate.requested);date.disabled=pstate.initializing||pstate.busy||!pstate.index||date.options.length<2;
     $('period-latest').disabled=pstate.initializing||!pstate.latest;
     $('period-refresh').disabled=pstate.initializing||pstate.busy;
     if($('detail-dialog').open)detailPeriodSync();
-    syncPanelPeriods();
+    syncPanelPeriods();window.PT_DATE_CONTROLS?.sync();
   }
+  function rangeSelectionValid(){const from=$('period-range-from')?.value,to=$('period-range-to')?.value;return !!(pstate.index&&pdate(from)&&pdate(to)&&from<=to&&Object.prototype.hasOwnProperty.call(pstate.index.entries,from)&&Object.prototype.hasOwnProperty.call(pstate.index.entries,to)&&(Date.parse(to)-Date.parse(from))/86400000<3660);}
+  function rangeSummary(){if(!pstate.index)return '保存日一覧を取得後に選択できます。';if(!rangeSelectionValid())return '開始日と終了日を正しい順序で選択してください（最大3660日）。';const from=$('period-range-from').value,to=$('period-range-to').value,total=(Date.parse(to)-Date.parse(from))/86400000+1,n=Object.keys(pstate.index.entries).filter(d=>d>=from&&d<=to).length;return '選択 '+from+' ～ '+to+' / 収録 '+n+'/'+total+'日・欠損 '+(total-n)+'日（適用前）';}
   function periodDates(index){
     const s=$('period-date');s.replaceChildren();
     for(const d of Object.keys(index.entries).sort().reverse()){const o=elt('option','',d);o.value=d;s.append(o);}
@@ -1176,6 +1182,11 @@
     s.value=outside?index.latest:(day||index.latest);
     if(outside){const o=elt('option','',day+'（保存日一覧外・選択不可）');o.value='';o.disabled=true;s.prepend(o);s.value=index.latest;}
     s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';
+    const saved=Object.keys(index.entries).sort(),defaultFrom=saved.find(d=>d>=pshift(index.latest,-6))||index.latest;
+    for(const [id,size,def] of [['period7-month',7,index.latest.slice(0,7)],['period7-year',4,index.latest.slice(0,4)]]){const x=$(id);if(!x)continue;const previous=x.value,values=[...new Set(saved.map(d=>d.slice(0,size)))].reverse();x.replaceChildren();for(const v of values){const o=elt('option','',size===7?v.slice(0,4)+'年 '+Number(v.slice(5))+'月':v+'年');o.value=v;x.append(o);}x.value=values.includes(previous)?previous:def;}
+    period7SyncWeeks();
+    for(const [id,def] of [['period-range-from',defaultFrom],['period-range-to',index.latest]]){const x=$(id);if(!x)continue;const prior=x.value;x.replaceChildren();for(const d of [...saved].reverse()){const o=elt('option','',d);o.value=d;x.append(o);}x.value=saved.includes(prior)?prior:def;}
+    window.PT_DATE_CONTROLS?.sync();
   }
   function periodCommit(doc,kind,anchor,gen,keepMatrix=false,keepDetail=false){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])if(!(keepMatrix&&id==='matrix-dialog')&&!(keepDetail&&id==='detail-dialog'))closeDialog(id);if(!characterPeriodPending)clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
   // Period7: verified public day archive -> existing shared chart/detail model.
@@ -1202,7 +1213,7 @@
     const month=$('period7-month')?.value||latest.slice(0,7);
     const week=Number($('period7-week')?.value||1);
     const year=Number($('period7-year')?.value||latest.slice(0,4));
-    return {day:anchor||latest,month,week,year};
+    return {day:anchor||latest,month,week,year,...(kind==='range'?{from:$('period-range-from').value,to:$('period-range-to').value}:{})};
   }
   function period7ToDoc(result){
     const m=result,scopes=m.scopes.map(e=>{
@@ -1237,10 +1248,11 @@
   async function period7Select(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return false;
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中…');
-    const timer=setTimeout(()=>controller.abort(),60000);
+    const timer=setTimeout(()=>controller.abort(),kind==='range'?180000:60000);
     try{
       let idx=pstate.index;if(!idx||reload){[idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
       pcheck(!!window.PT_PERIOD7&&!!window.PT_PERIOD7_ENGINE);
+      if(kind==='range'&&!rangeSelectionValid())throw Error('INVALID_RANGE');
       const options=period7Options(kind,anchor||idx.latest);
       const roots=historicalRoots,merged=idx,archiveNote=historicalNote;
       const result=await window.PT_PERIOD7_ENGINE.run(kind,options,{index:merged,roots,fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin',signal:controller.signal})});
@@ -1254,7 +1266,7 @@
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
       if(kind==='day')$('period-date').value=result.range.effectiveEnd;
       const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
-      periodStatus('収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
+      periodStatus((kind==='range'?doc.periodMeta.first+' ～ '+doc.periodMeta.anchor+' / ':'')+'収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
       $('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;
       refreshFreshness();return true;
     }catch(e){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：取得・検証不可（'+String(e.message||e).slice(0,90)+'）。現在の集計を維持。');refreshFreshness();}return false;}
@@ -1287,7 +1299,7 @@
     if(!pstate.index&&dailyEndDay(pstate.latest))$('period-date-fixed').textContent=dailyEndDay(pstate.latest);
     periodStatus('日：取得済みの最新日次集計を表示中。');periodControls();return true;
   }
-  function periodTabAction(kind){const date=$('period-date').value||null;const historical=!!(date&&pstate.index?.entries[date]&&date!==dailyEndDay(pstate.latest));if(kind==='day'&&pstate.latest&&!historical)return periodLatest();return periodSelect(kind,date);}
+  function periodTabAction(kind){if(kind==='range'){++pstate.seq;pstate.controller?.abort();pstate.controller=null;pstate.busy=false;pstate.requested=kind;periodStatus('任意期間：開始日と終了日を選び、期間を適用してください。現在の集計は維持します。');periodControls();return false;}const date=$('period-date').value||null;const historical=!!(date&&pstate.index?.entries[date]&&date!==dailyEndDay(pstate.latest));if(kind==='day'&&pstate.latest&&!historical)return periodLatest();return periodSelect(kind,date);}
   function periodInit(){
     for(const [id,title] of [['card-usage','キャラクターランキング'],['card-rank','全段位分布'],
       ['card-matchup','キャラクター相性'],['card-scatter','使用率と勝率']]){
@@ -1299,14 +1311,17 @@
     for(const k of PERIOD7_KINDS){const b=elt('button','',PERIOD_LABEL[k]);b.type='button';b.dataset.period=k;b.setAttribute('aria-label',PERIOD_LABEL[k]+'別集計');b.addEventListener('click',()=>periodTabAction(k));tabs.append(b);}
     const selection=elt('small','','選択：日 / 表示中：なし');selection.id='period-selection';header.append(tabs,selection);
     const content=elt('div','card-content'),conditions=elt('div','period-actions'),dateControls=elt('div','period-date-controls'),commands=elt('div','period-commands'),l=elt('label','cond period-date');l.append(elt('span','','集計終了日'));
-    const month=elt('input');month.type='month';month.id='period7-month';month.setAttribute('aria-label','対象月');month.value=new Date().toISOString().slice(0,7);
+    const month=elt('select');month.id='period7-month';month.setAttribute('aria-label','対象月');
     const week=elt('select');week.id='period7-week';week.setAttribute('aria-label','月内の週');for(let i=1;i<=5;i++){const o=elt('option','',i+'週（'+(i*7-6)+'日～'+(i===5?'末日':i*7+'日')+'）');o.value=String(i);week.append(o);}
-    const year=elt('input');year.type='number';year.min='2000';year.max='9999';year.step='1';year.id='period7-year';year.setAttribute('aria-label','対象年');year.value=String(new Date().getUTCFullYear());
+    const year=elt('select');year.id='period7-year';year.setAttribute('aria-label','対象年');
     const period7Apply=()=>periodSelect(pstate.requested,$('period-date').value||null);
     for(const control of [month,week,year])control.addEventListener('change',()=>{control.dataset.userSelected='1';if(control===month)period7SyncWeeks();period7Apply();});
     const ml=elt('label','cond period-month');ml.append(elt('span','','対象月'),month);const wl=elt('label','cond period-week');wl.append(elt('span','','月内の週'),week);const yl=elt('label','cond period-year');yl.append(elt('span','','対象年'),year);dateControls.append(l,ml,wl,yl);
     const date=elt('select');date.id='period-date';date.setAttribute('aria-label','保存日');date.append(elt('option','','保存日を取得後に選択'));date.firstChild.value='';date.hidden=true;
     const fixedDate=elt('strong','','保存日一覧は未取得');fixedDate.id='period-date-fixed';date.addEventListener('change',()=>periodSelect(pstate.requested,date.value));l.append(date,fixedDate);
+    for(const [id,label] of [['period-range-from','集計開始日'],['period-range-to','集計終了日']]){const box=elt('label','cond pt-date-range');box.hidden=true;const s=elt('select');s.id=id;s.dataset.ptDatePicker='';s.setAttribute('aria-label',label);s.disabled=true;s.addEventListener('change',periodControls);box.append(elt('span','',label),s);dateControls.append(box);}
+    const hint=elt('p','rn-note');hint.id='period-range-hint';hint.hidden=true;dateControls.append(hint);
+    const apply=elt('button','','期間を適用');apply.type='button';apply.id='period-range-apply';apply.hidden=true;apply.disabled=true;apply.addEventListener('click',()=>{if(rangeSelectionValid())periodSelect('range');});commands.append(apply);
     for(const [id,label,fn] of [['period-latest','最新日次',periodLatest],['period-refresh','保存日確認',()=>periodSelect(pstate.requested,null,true)]]){const b=elt('button','',label);b.id=id;b.type='button';b.addEventListener('click',fn);commands.append(b);}
     conditions.append(dateControls,commands);
     const msg=elt('p','rn-note','最新日次集計を確認中');msg.id='period-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
