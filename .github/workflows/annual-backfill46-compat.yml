@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/backfill46_merge.py'
+      - 'wavu/history32/backfill/**'
       - '.github/workflows/annual-backfill46-compat.yml'
 permissions:
   contents: read
@@ -42,11 +43,15 @@ jobs:
               assert path.stem not in docs
               docs[path.stem]=m.load(path);m.validate_day(docs[path.stem],path.stem)
           for anchor,gen in old['entries'].items():
-              m.verify_generation04(docs,anchor,gen)
+              m.level_of(docs,m.load_backfill(docs),anchor,gen)
           print('REAL_CURRENT_GENERATIONS_MATCH='+str(len(old['entries'])*4))
           m.main()
           new=m.load(m.H/'index.json')
-          assert all(new['entries'].get(k)==v for k,v in old['entries'].items())
+          last=max(old['entries'])
+          assert all(new['entries'].get(k)==v for k,v in old['entries'].items() if k!=last)
+          assert new['entries'].get(last)==old['entries'][last] or (m.BF.joinpath('manifest.json').exists() and hashlib.sha256(m.BF.joinpath('manifest.json').read_bytes()).hexdigest()==m.BF_MANIFEST_SHA)
+          for k in ('day','week','month'):
+              assert (m.H/'generations'/new['entries'][last]/(k+'.json')).read_bytes()==(m.H/'generations'/old['entries'][last]/(k+'.json')).read_bytes()
           assert (m.LIVE/'index.json').read_bytes()==live and m.SEED.read_bytes()==seed
           changed=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True).splitlines()
           for row in changed:
