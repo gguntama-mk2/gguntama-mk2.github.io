@@ -4,13 +4,15 @@ on:
     paths:
       - 'scripts/backfill46_merge.py'
       - 'wavu/history32/backfill/**'
+      - 'backfill-history/global-2026-12-06-bf28/**'
+      - 'tests/history32-ui-p38.cjs'
       - '.github/workflows/annual-backfill46-compat.yml'
 permissions:
   contents: read
 jobs:
   real-seed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,8 +55,48 @@ jobs:
           for k in ('day','week','month'):
               assert (m.H/'generations'/new['entries'][last]/(k+'.json')).read_bytes()==(m.H/'generations'/old['entries'][last]/(k+'.json')).read_bytes()
           assert (m.LIVE/'index.json').read_bytes()==live and m.SEED.read_bytes()==seed
+          expected=dict(docs)
+          for path in sorted((m.H/'days').glob('*.json')):
+              expected[path.stem]=m.load(path)
+          for batch in m.load_backfill(expected):
+              expected.update(batch)
+          archive=m.ROOT/'backfill-history/global-2026-12-06-bf28'
+          archived=m.load(archive/'index.json')
+          primary=m.load(m.LIVE/'index.json')
+          assert set(expected)<=set(primary['entries'])|set(archived['entries'])
+          for date in sorted(set(expected)-set(primary['entries'])):
+              gen=archived['entries'][date]
+              root=archive/'generations'/gen
+              mb=(root/'manifest.json').read_bytes()
+              db=(root/'day.json').read_bytes()
+              assert m.sha(mb)==gen and json.loads(mb)['as_of']==date
+              assert json.loads(mb)['files']['day.json']=={'bytes':len(db),'sha256':m.sha(db)}
+              # PR148's three recovered days sort rows differently from the original seed.
+              # Verify all fields and all row values, ignoring ONLY row/scope ordering for these dates.
+              if date in {'2026-11-03','2026-11-04','2026-11-05'}:
+                  def ordered(doc):
+                      v=json.loads(m.enc(doc))
+                      for scope in v['scopes']:
+                          for metric in scope['metrics'].values():
+                              metric['rows'].sort(key=lambda row: json.dumps(row[0],ensure_ascii=False,separators=(',',':')))
+                      v['scopes'].sort(key=lambda scope: scope['patch'])
+                      return v
+                  assert ordered(json.loads(db))==ordered(expected[date]), ('UI_ARCHIVE_ROW_CONTENT',date)
+                  print('UI_ARCHIVE_ORDER_ONLY_MATCH='+date)
+              else:
+                  assert db==m.enc(expected[date]), ('UI_ARCHIVE_BYTE_MISMATCH',date)
+          # A second run must not change the archive or any other existing bytes.
+          index_bytes=(archive/'index.json').read_bytes()
+          m.main()
+          assert (archive/'index.json').read_bytes()==index_bytes
+          print('UI_ARCHIVE_REAL_SOURCE_MATCH='+str(len(expected)))
           changed=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],text=True).splitlines()
           for row in changed:
-              assert row.startswith('?? wavu/history32/') or row==' M wavu/history32/index.json',row
+              assert row.startswith('?? wavu/history32/') or row==' M wavu/history32/index.json' or row==' M backfill-history/global-2026-12-06-bf28/index.json' or row.startswith('?? backfill-history/global-2026-12-06-bf28/generations/'),row
           print('REAL_SEED_COMPAT_PASS; LIVE_AND_SEED_UNCHANGED; NO_PUSH')
           PY
+      - name: Verify all seven periods and real PC/M DOM
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/history32-ui-p38.cjs
