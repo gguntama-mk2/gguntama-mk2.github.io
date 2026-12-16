@@ -1,0 +1,61 @@
+/* Actual checked-out public data and actual PC/M HTML. Local GET/HEAD only. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const http=require('node:http');
+const path=require('node:path');
+const {webcrypto}=require('node:crypto');
+if(!globalThis.crypto)Object.defineProperty(globalThis,'crypto',{value:webcrypto});
+const engine=require('../pt_period7_engine.js');
+const {chromium}=require('playwright');
+const root=process.cwd();
+const normal='wavu/periods/',archive='backfill-history/global-2026-12-06-bf28/';
+const read=async p=>JSON.parse(await fs.readFile(path.join(root,p),'utf8'));
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif'};
+const server=http.createServer(async(req,res)=>{
+ try{const u=new URL(req.url,'http://localhost');const file=path.resolve(root,'.'+decodeURIComponent(u.pathname));
+ if(!file.startsWith(root+path.sep)||!['GET','HEAD'].includes(req.method))return res.writeHead(403).end();
+ const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:data);
+ }catch(e){res.writeHead(404).end()}
+});
+async function main(){
+ const n=await read(normal+'index.json'),a=await read(archive+'index.json'),idx={schema:n.schema,entries:{...a.entries,...n.entries},latest:Object.keys({...a.entries,...n.entries}).sort().at(-1)};
+ const roots={default:normal};for(const day of Object.keys(a.entries))if(!Object.hasOwn(n.entries,day))roots[day]=archive;
+ const fetcher=async p=>{try{const b=await fs.readFile(path.resolve(root,p));return{ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}}catch(e){return{ok:false}}};
+ const hi=await read('wavu/history32/index.json'),year=await read('wavu/history32/generations/'+hi.entries[hi.latest]+'/year.json');
+ const latest=idx.latest;assert.equal(hi.latest,latest);
+ const day='2026-10-26',month=day.slice(0,7),week=4;
+ assert(Object.hasOwn(idx.entries,day),'new historical date missing');
+ const cases=[['day',{day}],['week',{month,week}],['month',{month}],['year',{year:+latest.slice(0,4)}],['last7',{}],['last30',{}],['last365',{}]];
+ const results={};for(const [kind,opts] of cases){const r=await engine.run(kind,opts,{index:idx,roots,fetcher});assert(r.ready);results[kind]=r;console.log('PASS REAL_ENGINE '+kind+' '+r.availableDays+' '+r.matchCount)}
+ assert.equal(results.day.matchCount,583338);assert.equal(results.last365.availableDays,year.available_days);assert.equal(results.last365.matchCount,year.match_count);
+ assert.equal(results.last365.scopes.length,year.scopes.length);
+ for(const s of year.scopes){const t=results.last365.scopes.find(x=>x.patch===s.patch);assert.deepEqual(t.days,s.days);
+ for(const [k,m] of Object.entries(s.metrics)){const z=t.metrics[k];assert.equal(z.sample_count,m.sample_count);assert.equal(z.rows.length,m.rows.length);const map=new Map(z.rows.map(r=>[JSON.stringify(r.id),r]));for(const row of m.rows){const v=map.get(JSON.stringify(row[0]));assert.equal(v.days_with_published_row,row[1]);assert.equal(v.count,row[2]);if(row.length===4)assert.equal(v.wins,row[3]);}}}
+ console.log('PASS REAL_ANNUAL_ALL_METRICS '+year.available_days+' '+year.match_count);
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({headless:true});
+ try{for(const [file,width] of [['analytics.html',1440],['m-analytics.html',390]]){
+ const context=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
+ await context.route('**/*',route=>{const req=route.request();return new URL(req.url()).origin===origin&&['GET','HEAD'].includes(req.method())?route.continue():route.abort()});
+ const page=await context.newPage();try{
+ await page.goto(origin+'/'+file,{waitUntil:'domcontentloaded',timeout:30000});
+ const waitIdle=()=>page.waitForFunction(()=>document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
+ await waitIdle();
+ const dates=await page.locator('#period-date option').evaluateAll(a=>a.map(x=>x.value).filter(Boolean).sort());assert.deepEqual(dates,Object.keys(idx.entries).sort());
+ console.log('PASS '+file+' saved dates '+dates.length);
+ const waitResult=async(kind)=>{const r=results[kind];await page.waitForFunction(({matches,available,days})=>{
+ const status=document.getElementById('period-message')?.textContent||'',total=document.getElementById('bf53-total-matches')?.textContent||'';
+ return document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false'&&status.includes('収録 '+available+'/'+days+'日')&&total.replace(/[,，]/g,'').includes('全バージョン合計 '+matches+'試合');
+ },{matches:r.matchCount,available:r.availableDays,days:r.elapsedDays},{timeout:90000});console.log('PASS '+file+' '+kind+' '+r.availableDays+' '+r.matchCount)};
+ await page.locator('#period-date').selectOption(day);await waitResult('day');
+ for(const kind of ['week','month','year','last7','last30','last365']){
+  await page.locator('#period-tabs [data-period="'+kind+'"]').click();await waitIdle();
+  if(kind==='week'){await page.locator('#period7-month').fill(month);await waitIdle();await page.locator('#period7-week').selectOption(String(week));}
+  if(kind==='month'){await page.locator('#period7-month').fill(month);}
+  if(kind==='year'){await page.locator('#period7-year').fill(latest.slice(0,4));await page.locator('#period7-year').dispatchEvent('change');}
+  await waitResult(kind);
+ }
+ }finally{await context.close()}
+ }}finally{await browser.close();await new Promise(r=>server.close(r))}
+}
+main().catch(e=>{console.error(e);server.close();process.exitCode=1});

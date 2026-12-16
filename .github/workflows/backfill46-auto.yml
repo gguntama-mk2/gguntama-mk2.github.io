@@ -27,8 +27,7 @@ jobs:
         run: python scripts/backfill46_merge.py
       - name: Publish history only if changed
         run: |
-          git add -- wavu/history32/index.json wavu/history32/generations wavu/history32/days
-          if [ -f wavu/history32/recovered-index.json ]; then git add -- wavu/history32/recovered-index.json; fi
+          git add -- wavu/history32/index.json wavu/history32/generations wavu/history32/days backfill-history/global-2026-12-06-bf28/index.json backfill-history/global-2026-12-06-bf28/generations
           if git diff --cached --quiet; then echo 'NO_CHANGE'; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
