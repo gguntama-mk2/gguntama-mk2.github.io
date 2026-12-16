@@ -46,3 +46,9 @@ html .rn #period-card .pt-date-range{min-width:0}
 
 .pt-date-pager{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .pt-date-control>.pt-date-dropdown:focus-visible,.pt-date-control>.pt-date-trigger:focus-visible{outline-color:var(--accent,currentColor)}
+
+/* Keep the day/week picker at a stable size for every month (six full weeks). */
+.pt-date-dialog .pt-date-grid:not(.pt-date-grid-month){--pt-date-day-height:42px;grid-template-rows:auto repeat(6,var(--pt-date-day-height));grid-auto-rows:var(--pt-date-day-height)}
+.pt-date-dialog .pt-date-grid:not(.pt-date-grid-month)>:is(.pt-date-cell,.pt-date-blank){height:var(--pt-date-day-height);min-height:0;box-sizing:border-box}
+.pt-date-dialog .pt-date-blank{pointer-events:none}
+@media(max-width:359px){.pt-date-dialog .pt-date-grid:not(.pt-date-grid-month){--pt-date-day-height:39px}}
