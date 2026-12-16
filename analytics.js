@@ -1231,6 +1231,16 @@
       for(const date of Object.keys(archive.entries))if(!Object.prototype.hasOwnProperty.call(normal.entries,date))roots[date]=root;
       note=' / 履歴アーカイブ '+(Object.keys(roots).length-1)+'日を参照';
     }catch(e){if(signal.aborted)throw e;note=' / 履歴アーカイブ未取得（通常公開分のみ）';}
+    // Backfill: preserve primary roots; expose the same verified day generations to all seven period modes.
+    try{
+      const recovered=periodIndex(await periodRead('recovered-index.json',INDEX_CAP,signal,null,true));
+      let added=0;
+      for(const date of Object.keys(recovered.entries)){
+        if(Object.prototype.hasOwnProperty.call(entries,date))continue;
+        entries[date]=recovered.entries[date];roots[date]=BF45_ROOT;added++;
+      }
+      note+=' / 年間補填 '+added+'日を参照';
+    }catch(e){if(signal.aborted)throw e;note+=' / 年間補填一覧未提供または未取得';}
     pcheck(!signal.aborted);historicalRoots=roots;historicalNote=note;
     return {schema:normal.schema,entries,latest:Object.keys(entries).sort().at(-1)};
   }

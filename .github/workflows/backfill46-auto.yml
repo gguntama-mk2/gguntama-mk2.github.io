@@ -28,6 +28,7 @@ jobs:
       - name: Publish history only if changed
         run: |
           git add -- wavu/history32/index.json wavu/history32/generations wavu/history32/days
+          if [ -f wavu/history32/recovered-index.json ]; then git add -- wavu/history32/recovered-index.json; fi
           if git diff --cached --quiet; then echo 'NO_CHANGE'; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

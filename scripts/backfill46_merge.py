@@ -89,6 +89,44 @@ def level_of(base,batches,anchor,gen):
   try:verify_generation04(d,anchor,gen);return k
   except RuntimeError:pass
  raise RuntimeError('HISTORY_GENERATION_UNVERIFIED_'+anchor)
+def publish_recovered_index(docs,live):
+ """Expose verified day-only generations not covered by normal or legacy indexes.
+ Keep already-published recovered days immutable. No collection or network access."""
+ legacy=load(ROOT/'backfill-history/global-2026-12-06-bf28/index.json')
+ check(legacy.get('schema')=='project-t-period-index/1' and isinstance(legacy.get('entries'),dict),'RECOVERED_LEGACY_SCHEMA')
+ primary=set(live['entries'])|set(legacy['entries'])
+ target=H/'recovered-index.json'
+ old=load(target) if target.exists() else {'schema':'project-t-period-index/1','entries':{}}
+ check(old.get('schema')=='project-t-period-index/1' and isinstance(old.get('entries'),dict),'RECOVERED_INDEX_SCHEMA')
+ prior=old['entries']
+ check(not prior or old.get('latest')==max(prior),'RECOVERED_INDEX_LATEST')
+ check(set(prior)<=set(docs),'RECOVERED_INDEX_REGRESSION')
+ wanted=(set(docs)-primary)|set(prior)
+ if not wanted:return
+ entries={};planned=[]
+ for day in sorted(wanted):
+  doc=docs[day];validate_day(doc,day);b=enc(doc)
+  mb=enc({'as_of':day,'files':{'day.json':{'bytes':len(b),'sha256':sha(b)}},'schema':'project-t-period-generation/1'})
+  gen=sha(mb);check(day not in prior or prior[day]==gen,'RECOVERED_DAY_CHANGED_'+day)
+  folder=H/'generations'/gen
+  for name,raw in [('day.json',b),('manifest.json',mb)]:
+   p=folder/name
+   if p.exists():check(p.read_bytes()==raw,'RECOVERED_COLLISION_'+day)
+   else:planned.append((p,raw))
+  entries[day]=gen
+ for p,raw in planned:
+  p.parent.mkdir(parents=True,exist_ok=True)
+  with p.open('xb') as f:f.write(raw)
+ payload=enc({'entries':entries,'latest':max(entries),'schema':'project-t-period-index/1'})
+ if not target.exists() or target.read_bytes()!=payload:
+  import os,tempfile
+  fd,name=tempfile.mkstemp(prefix='.recovered-index-',dir=H)
+  try:
+   with os.fdopen(fd,'wb') as f:f.write(payload);f.flush();os.fsync(f.fileno())
+   os.replace(name,target)
+  finally:
+   if os.path.exists(name):os.unlink(name)
+ print('RECOVERED_UI_DAYS='+str(len(entries)))
 def main():
  check(SEED.is_file(),'SEED_ARCHIVE_NOT_INSTALLED')
  docs={}
@@ -125,7 +163,9 @@ def main():
   else:docs[day]=doc
   if day not in idx['entries']:newdays.append(day)
  if regenerated:print('BACKFILL47_REGENERATED='+','.join(regenerated))
- if not newdays:print('BACKFILL46_NO_NEW_DAYS');return
+ if not newdays:
+  publish_recovered_index(docs,live)
+  print('BACKFILL46_NO_NEW_DAYS');return
  # Guard against gaps in the existing published history index; all previously published days must remain present.
  for day in idx['entries']:
   check(day in docs,'HISTORY_DAY_MISSING_'+day)
@@ -144,6 +184,7 @@ def main():
   idx['entries'][day]=gen
  idx['entries']=dict(sorted(idx['entries'].items()));idx['latest']=max(idx['entries'])
  (H/'index.json').write_bytes(enc(idx))
+ publish_recovered_index(docs,live)
  print('BACKFILL46_MERGED_DAYS='+','.join(newdays))
  print('BACKFILL46_LATEST='+idx['latest'])
  print('BACKFILL46_LIVE_INDEX_UNMODIFIED=YES')
