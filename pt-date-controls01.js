@@ -10,7 +10,7 @@ const make=(tag,cls,text)=>{const e=d.createElement(tag);if(cls)e.className=cls;
 const button=(label,cls)=>{const b=make('button',cls,label);b.type='button';return b};
 const choices=s=>Array.from(s.options||[]).filter(o=>!o.disabled&&o.value);
 const dates=()=>choices(d.getElementById('period-date')||{}).map(o=>o.value).filter(valid).sort();
-const selector='#period-date,#period7-month,#period7-year,#period7-week,select[data-ptc-month-jump],select[data-pt-date-picker],input[type=date][data-pt-date-picker]';
+const selector='#period-date,#period7-month,#period7-year,#period7-week,select[data-ptc-month-jump],select[data-pt-date-picker]';
 const mounted=new WeakMap();
 let openDialog=null;
 function show(source,trigger,kind,apply,available,initial){
@@ -20,7 +20,7 @@ function show(source,trigger,kind,apply,available,initial){
  const frame=make('div','pt-date-frame'),head=make('header','pt-date-header'),title=make('strong','',kind==='list'?'日付を選択':'カレンダー'),close=button('×','pt-date-button pt-date-close');close.setAttribute('aria-label','閉じる');head.append(title,close);
  const body=make('div','pt-date-body');frame.append(head,body);dialog.append(frame);d.body.append(dialog);openDialog=dialog;
  let committed=false;
- const finish=value=>{if(committed||source.disabled||!source.isConnected)return;committed=true;dialog.close();apply(value)};
+ const finish=value=>{if(committed||source.disabled||source.hidden||!source.isConnected)return;committed=true;dialog.close();apply(value)};
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  dialog.addEventListener('close',()=>{if(openDialog===dialog)openDialog=null;dialog.remove();if(trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true})},{once:true});
@@ -33,7 +33,7 @@ function show(source,trigger,kind,apply,available,initial){
   const all=available.slice().sort(),allowed=new Set(all),monthSet=new Set(all.map(v=>v.slice(0,7))),yearSet=new Set(all.map(v=>v.slice(0,4)));
   const isMonth=kind==='month',isYear=kind==='year',isWeek=kind==='week';
   const min=all[0],max=all[all.length-1];if(!min||!max){dialog.remove();openDialog=null;return}
-  const start=initial||max;let y=Number(start.slice(0,4)),m=Number(start.slice(5,7))||1;
+  const start=/^\d{4}(?:-\d{2})?(?:-\d{2})?$/.test(initial||'')?initial:max;let y=Number(start.slice(0,4)),m=Number(start.slice(5,7))||1;
   const minY=Number(min.slice(0,4)),maxY=Number(max.slice(0,4));
   y=Math.max(minY,Math.min(maxY,y));
   const nav=make('div','pt-date-nav'),prev=button('‹','pt-date-button'),next=button('›','pt-date-button');
@@ -42,7 +42,7 @@ function show(source,trigger,kind,apply,available,initial){
   for(let n=maxY;n>=minY;n--){const o=make('option','',n+'年');o.value=String(n);ys.append(o)}
   const ms=make('select','pt-date-select');ms.setAttribute('aria-label','月');
   for(let n=1;n<=12;n++){const o=make('option','',n+'月');o.value=String(n);ms.append(o)}
-  nav.append(prev,ys);if(!isMonth&&!isYear)nav.append(ms);nav.append(next);
+  if(!isYear){nav.append(prev,ys);if(!isMonth)nav.append(ms);nav.append(next)}else nav.hidden=true;
   const grid=make('div','pt-date-grid'),note=make('p','pt-date-note',isYear?'収録データがある年を選択':isMonth?'収録・掲載データがある月を選択':isWeek?'日付を選ぶと、その月内の週を集計':'明るい日付＝収録済み／暗い日付＝未収録');body.append(nav,grid,note);
   const change=n=>{if(isMonth||isYear)y+=n;else{const a=y*12+m-1+n;y=Math.floor(a/12);m=a%12+1}draw()};
   prev.addEventListener('click',()=>change(-1));next.addEventListener('click',()=>change(1));
