@@ -9,7 +9,7 @@
 .pt-date-control>.pt-date-dropdown{position:relative;flex:1;min-width:0;max-width:100%;text-align:left;padding:8px 34px 8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pt-date-dropdown:after{content:"";position:absolute;right:13px;top:calc(50% - 5px);width:8px;height:8px;border-right:2px solid var(--accent,currentColor);border-bottom:2px solid var(--accent,currentColor);transform:rotate(45deg)}
 .pt-date-control>.pt-date-trigger{flex:0 0 44px;width:44px;min-height:42px;padding:3px;display:grid;place-items:center}
-.pt-date-glyph{display:block;width:32px;height:32px;background-image:url("pt-m-nav-icons-20261215.png");background-size:400% 500%;background-position:100% 50%;background-repeat:no-repeat;pointer-events:none}
+.pt-date-glyph{display:block;width:32px;height:32px;background-image:url("pt-calendar-icon.webp");background-size:contain;background-position:center;background-repeat:no-repeat;pointer-events:none}
 html .rn #period-card .period-actions .pt-date-control>.pt-date-dropdown,html .rn #period-card .period-actions .pt-date-control>.pt-date-trigger{min-height:42px;padding-block:6px}
 html .rn #period-card .period-actions .pt-date-control>.pt-date-dropdown{padding-inline:12px 34px;text-align:left}
 html .rn #period-card .period-actions .pt-date-control>.pt-date-trigger{padding-inline:3px}
