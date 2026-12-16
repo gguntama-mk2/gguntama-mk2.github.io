@@ -1160,7 +1160,7 @@
     for(const b of $('period-tabs').querySelectorAll('button')){b.disabled=pstate.initializing;b.setAttribute('aria-pressed',String(b.dataset.period===pstate.requested));}
     $('period-tabs').setAttribute('aria-busy',String(pstate.busy));
     setText('period-selection','選択：'+selected+' / 表示中：'+shown);
-    for(const [id,show] of [['period7-month',['week','month'].includes(pstate.requested)],['period7-week',pstate.requested==='week'],['period7-year',pstate.requested==='year']]){const x=$(id);if(x){x.closest('label').hidden=!show;x.disabled=pstate.busy||pstate.initializing;}}
+    for(const [id,show] of [['period7-month',['week','month'].includes(pstate.requested)],['period7-week',pstate.requested==='week'],['period7-year',pstate.requested==='year']]){const x=$(id);if(x){x.closest('label').hidden=!show;x.disabled=pstate.busy||pstate.initializing||!pstate.index;}}
     const range=pstate.requested==='range';
     for(const id of ['period-range-from','period-range-to']){const x=$(id);if(x){x.closest('label').hidden=!range;x.disabled=pstate.initializing||pstate.busy||!pstate.index||!x.options.length;}}
     const apply=$('period-range-apply');if(apply){apply.hidden=!range;apply.disabled=pstate.initializing||pstate.busy||!rangeSelectionValid();}
@@ -1183,6 +1183,8 @@
     if(outside){const o=elt('option','',day+'（保存日一覧外・選択不可）');o.value='';o.disabled=true;s.prepend(o);s.value=index.latest;}
     s.hidden=s.options.length<2;const shown=$('period-date-fixed');shown.hidden=!s.hidden;shown.textContent=s.hidden?s.value:'保存日を取得後に選択';
     const saved=Object.keys(index.entries).sort(),defaultFrom=saved.find(d=>d>=pshift(index.latest,-6))||index.latest;
+    for(const [id,size,def] of [['period7-month',7,index.latest.slice(0,7)],['period7-year',4,index.latest.slice(0,4)]]){const x=$(id);if(!x)continue;const previous=x.value,values=[...new Set(saved.map(d=>d.slice(0,size)))].reverse();x.replaceChildren();for(const v of values){const o=elt('option','',size===7?v.slice(0,4)+'年 '+Number(v.slice(5))+'月':v+'年');o.value=v;x.append(o);}x.value=values.includes(previous)?previous:def;}
+    period7SyncWeeks();
     for(const [id,def] of [['period-range-from',defaultFrom],['period-range-to',index.latest]]){const x=$(id);if(!x)continue;const prior=x.value;x.replaceChildren();for(const d of [...saved].reverse()){const o=elt('option','',d);o.value=d;x.append(o);}x.value=saved.includes(prior)?prior:def;}
     window.PT_DATE_CONTROLS?.sync();
   }
@@ -1309,9 +1311,9 @@
     for(const k of PERIOD7_KINDS){const b=elt('button','',PERIOD_LABEL[k]);b.type='button';b.dataset.period=k;b.setAttribute('aria-label',PERIOD_LABEL[k]+'別集計');b.addEventListener('click',()=>periodTabAction(k));tabs.append(b);}
     const selection=elt('small','','選択：日 / 表示中：なし');selection.id='period-selection';header.append(tabs,selection);
     const content=elt('div','card-content'),conditions=elt('div','period-actions'),dateControls=elt('div','period-date-controls'),commands=elt('div','period-commands'),l=elt('label','cond period-date');l.append(elt('span','','集計終了日'));
-    const month=elt('input');month.type='month';month.id='period7-month';month.setAttribute('aria-label','対象月');month.value=new Date().toISOString().slice(0,7);
+    const month=elt('select');month.id='period7-month';month.setAttribute('aria-label','対象月');
     const week=elt('select');week.id='period7-week';week.setAttribute('aria-label','月内の週');for(let i=1;i<=5;i++){const o=elt('option','',i+'週（'+(i*7-6)+'日～'+(i===5?'末日':i*7+'日')+'）');o.value=String(i);week.append(o);}
-    const year=elt('input');year.type='number';year.min='2000';year.max='9999';year.step='1';year.id='period7-year';year.setAttribute('aria-label','対象年');year.value=String(new Date().getUTCFullYear());
+    const year=elt('select');year.id='period7-year';year.setAttribute('aria-label','対象年');
     const period7Apply=()=>periodSelect(pstate.requested,$('period-date').value||null);
     for(const control of [month,week,year])control.addEventListener('change',()=>{control.dataset.userSelected='1';if(control===month)period7SyncWeeks();period7Apply();});
     const ml=elt('label','cond period-month');ml.append(elt('span','','対象月'),month);const wl=elt('label','cond period-week');wl.append(elt('span','','月内の週'),week);const yl=elt('label','cond period-year');yl.append(elt('span','','対象年'),year);dateControls.append(l,ml,wl,yl);

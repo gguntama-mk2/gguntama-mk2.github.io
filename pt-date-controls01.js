@@ -27,9 +27,10 @@ function show(source,trigger,kind,apply,available,initial){
  dialog.addEventListener('close',()=>{if(openDialog===dialog)openDialog=null;dialog.remove();if(trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true})},{once:true});
  if(kind==='list'){
   const q=make('input','pt-date-search');q.type='search';q.placeholder='年月日で検索';q.setAttribute('aria-label','日付検索');
-  const list=make('div','pt-date-options');list.setAttribute('aria-label','選択可能な日付');body.append(q,list);
-  function draw(){list.replaceChildren();const term=q.value.trim();for(const o of choices(source)){if(term&&!o.value.includes(term)&&!o.textContent.includes(term))continue;const b=button(o.textContent,'pt-date-option');b.setAttribute('aria-pressed',String(o.value===source.value));b.addEventListener('click',()=>finish(o.value));list.append(b)}if(!list.childElementCount)list.append(make('p','pt-date-note','該当する日付がありません'))}
-  q.addEventListener('input',draw);draw();
+  const list=make('div','pt-date-options');list.setAttribute('aria-label','選択可能な日付');const pager=make('div','pt-date-pager'),prev=button('前へ','pt-date-button'),next=button('次へ','pt-date-button'),pageLabel=make('span','pt-date-note');pager.append(prev,pageLabel,next);body.append(q,list,pager);
+  const size=100;let page=Math.max(0,Math.floor(choices(source).findIndex(o=>o.value===source.value)/size));
+  function draw(){list.replaceChildren();const term=q.value.trim(),filtered=choices(source).filter(o=>!term||o.value.includes(term)||o.textContent.includes(term));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(0,Math.min(page,pages-1));for(const o of filtered.slice(page*size,(page+1)*size)){const b=button(o.textContent,'pt-date-option');b.setAttribute('aria-pressed',String(o.value===source.value));b.addEventListener('click',()=>finish(o.value));list.append(b)}if(!list.childElementCount)list.append(make('p','pt-date-note','該当する日付がありません'));pager.hidden=pages<=1;prev.disabled=page===0;next.disabled=page>=pages-1;pageLabel.textContent=(page+1)+' / '+pages+'頁';list.scrollTop=0;}
+  q.addEventListener('input',()=>{page=0;draw()});prev.addEventListener('click',()=>{page--;draw()});next.addEventListener('click',()=>{page++;draw()});draw();
  }else{
   const all=available.slice().sort(),allowed=new Set(all),monthSet=new Set(all.map(v=>v.slice(0,7))),yearSet=new Set(all.map(v=>v.slice(0,4)));
   const isMonth=kind==='month',isYear=kind==='year',isWeek=kind==='week';
@@ -65,7 +66,7 @@ function show(source,trigger,kind,apply,available,initial){
 function mount(s){
  if(mounted.has(s))return;
  const isSelect=s.tagName==='SELECT', isDay=s.id==='period-date',isWeek=s.id==='period7-week',isMonth=s.id==='period7-month',isYear=s.id==='period7-year',tournament=s.hasAttribute('data-ptc-month-jump');
- const customList=isSelect&&(isDay||isWeek||tournament||s.hasAttribute('data-pt-date-picker'));
+ const customList=isSelect&&(isDay||isWeek||isMonth||isYear||tournament||s.hasAttribute('data-pt-date-picker'));
  const wrap=make('span','pt-date-control');s.before(wrap);wrap.append(s);s.classList.add('pt-date-input');
  let drop=null;
  if(customList){s.classList.add('pt-date-source');s.tabIndex=-1;s.setAttribute('aria-hidden','true');drop=button('','pt-date-dropdown');drop.setAttribute('aria-haspopup','dialog');wrap.append(drop)}

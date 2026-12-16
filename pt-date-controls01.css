@@ -23,7 +23,7 @@ html .rn #period-card .period-actions .pt-date-control>.pt-date-trigger{padding-
 .pt-date-nav{display:flex;align-items:center;justify-content:center;gap:5px}
 .pt-date-dialog .pt-date-button{min-width:42px;padding:5px 10px;cursor:pointer}
 .pt-date-dialog .pt-date-close{font-size:21px}
-.pt-date-dialog .pt-date-select{min-width:0;max-width:100%;flex:1;padding:5px 6px;cursor:pointer;color-scheme:dark}
+.pt-date-dialog .pt-date-select{min-width:0;max-width:100%;flex:1;padding:5px 6px;cursor:pointer;color-scheme:inherit}
 .pt-date-dialog .pt-date-search{width:100%;padding:8px}
 .pt-date-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .pt-date-grid-month{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -43,3 +43,6 @@ html .rn #period-card #period-range-hint{grid-column:1/-1;margin:0;padding:3px 0
 html .rn #period-card #period-range-apply{border-color:var(--accent,#d9ba65);font-weight:700}
 html .rn #period-card .pt-date-range{min-width:0}
 @media(max-width:620px){html .rn #period-card .pt-date-range{grid-column:1/-1}}
+
+.pt-date-pager{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pt-date-control>.pt-date-dropdown:focus-visible,.pt-date-control>.pt-date-trigger:focus-visible{outline-color:var(--accent,currentColor)}
