@@ -55,8 +55,12 @@ function show(source,trigger,kind,apply,available,initial){
    if(isYear){for(let n=maxY;n>=minY;n--){const v=String(n),b=button(v+'年','pt-date-cell');b.disabled=!yearSet.has(v);b.setAttribute('aria-pressed',String(v===source.value));b.addEventListener('click',()=>finish(v));grid.append(b)}return}
    if(isMonth){for(let n=1;n<=12;n++){const v=String(y)+'-'+pad(n),b=button(n+'月','pt-date-cell');b.disabled=!monthSet.has(v);b.setAttribute('aria-pressed',String(v===source.value));b.addEventListener('click',()=>finish(v));grid.append(b)}return}
    for(const label of ['日','月','火','水','木','金','土'])grid.append(make('span','pt-date-weekday',label));
-   const offset=new Date(Date.UTC(y,m-1,1)).getUTCDay();for(let i=0;i<offset;i++)grid.append(make('span','pt-date-blank'));
-   for(let n=1;n<=days(y,m);n++){const v=iso(y,m,n),b=button(String(n),'pt-date-cell');b.disabled=!allowed.has(v);b.setAttribute('aria-label',v+(b.disabled?' 未収録':' 収録済み'));b.setAttribute('aria-pressed',String(v===source.value));b.addEventListener('click',()=>finish(v));grid.append(b)}
+   const offset=new Date(Date.UTC(y,m-1,1)).getUTCDay(),total=days(y,m);
+   const blank=()=>{const e=make('span','pt-date-blank');e.setAttribute('aria-hidden','true');return e};
+   for(let i=0;i<offset;i++)grid.append(blank());
+   for(let n=1;n<=total;n++){const v=iso(y,m,n),b=button(String(n),'pt-date-cell');b.disabled=!allowed.has(v);b.setAttribute('aria-label',v+(b.disabled?' 未収録':' 収録済み'));b.setAttribute('aria-pressed',String(v===source.value));b.addEventListener('click',()=>finish(v));grid.append(b)}
+   // Always reserve six calendar weeks; empty slots are not selectable dates.
+   for(let i=offset+total;i<42;i++)grid.append(blank());
   }
   draw();
  }

@@ -72,6 +72,16 @@ async function main(){
   await page.locator('#period-range-from').locator('..').locator('.pt-date-trigger').click();
   const dialog=page.locator('dialog.pt-date-dialog[open]');
   await dialog.locator('select[aria-label="年"]').selectOption('2026');
+  // Cover four-, five- and six-week months, without new archive requests.
+  const measure=()=>dialog.evaluate(e=>{const grid=e.querySelector('.pt-date-grid'),r=e.getBoundingClientRect(),g=grid.getBoundingClientRect(),slots=[...grid.children].slice(7),heights=slots.map(x=>x.getBoundingClientRect().height);return {w:r.width,h:r.height,gw:g.width,gh:g.height,slots:slots.length,heights,days:grid.querySelectorAll('.pt-date-cell').length,blank:grid.querySelectorAll('.pt-date-blank[aria-hidden="true"]').length}});
+  let fixed;
+  for(let mo=1;mo<=12;mo++){
+   await dialog.locator('select[aria-label="月"]').selectOption(String(mo));
+   const v=await measure(),expected=new Date(Date.UTC(2026,mo,0)).getUTCDate();
+   assert.equal(v.slots,42);assert.equal(v.days,expected);assert.equal(v.blank,42-expected);assert(v.heights.every(h=>Math.abs(h-v.heights[0])<0.1));
+   const size=[v.w,v.h,v.gw,v.gh];if(fixed)assert(size.every((n,i)=>Math.abs(n-fixed[i])<0.1),JSON.stringify({theme,mo,fixed,size}));else fixed=size;
+  }
+  console.log('PASS FIXED_MONTH_SIZE '+file+' '+theme+' 12/12');
   await dialog.locator('select[aria-label="月"]').selectOption('9');
   assert(await dialog.getByRole('button',{name:'2026-09-12 収録済み',exact:true}).isEnabled());
   const geometry=await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,scroll:e.scrollWidth,client:e.clientWidth}});
