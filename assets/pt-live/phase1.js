@@ -27,21 +27,32 @@
  }
  function fresh(){return snapshot!==null&&now()-snapshot.stamp<TTL&&snapshot.stamp<=now()+30;}
  function text(tag,value,cls){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;}
- function thumbnail(r){
-  const key=r.provider_stream_id;if(images.has(key))return images.get(key);
-  const frame=text('div','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.append(fallback);
+ function previewURL(r){
   const login=r.official_url.split('/').pop(),u=r.thumbnail_url;
   const expected='https://static-cdn.jtvnw.net/previews-ttv/live_user_'+login+'-320x180.jpg';
-  if(r.thumbnail_source==='twitch_preview'&&typeof u==='string'&&u.toLowerCase()===expected.toLowerCase()&&r.thumbnail_updated_at===r.checked_at){
+  return r.thumbnail_source==='twitch_preview'&&typeof u==='string'&&u.toLowerCase()===expected.toLowerCase()&&r.thumbnail_updated_at===r.checked_at?u+'?v='+r.checked_at:null;
+ }
+ function imageKey(r){return JSON.stringify([r.provider_stream_id,r.checked_at,r.display_name,previewURL(r)]);}
+ function thumbnail(r){
+  const key=imageKey(r);if(images.has(key))return images.get(key);
+  const frame=text('div','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.append(fallback);
+  const u=previewURL(r);
+  if(u!==null){
    const img=document.createElement('img');img.alt=r.display_name+' の配信プレビュー';img.width=320;img.height=180;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
    img.addEventListener('load',()=>{fallback.hidden=true;},{once:true});img.addEventListener('error',()=>{img.remove();fallback.hidden=false;},{once:true});
-   img.src=u+'?v='+r.checked_at;frame.append(img);
+   img.src=u;frame.append(img);
   }
   images.set(key,frame);return frame;
  }
  function render(){
   if(snapshot&&!fresh())snapshot=null;
-  if(imageGeneration!==snapshot){images.clear();imageGeneration=snapshot;}
+  if(imageGeneration!==snapshot){
+   // Preserve existing image nodes only for the exact same fresh preview.
+   // Ended streams, changed metadata and expired snapshots release references.
+   const keep=new Set(snapshot?snapshot.rows.map(imageKey):[]);
+   for(const key of images.keys())if(!keep.has(key))images.delete(key);
+   imageGeneration=snapshot;
+  }
   const ready=fresh(),available=ready&&activeProvider(),lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=labels[provider];
