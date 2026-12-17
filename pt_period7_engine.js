@@ -6,7 +6,7 @@ const F=['day','week','month','year','last7','last30','last365','range'];
 const LIMIT=2*1024*1024;
 function check(ok,msg){if(!ok)throw Error(msg)}
 function iso(d){return /^\d{4}-\d{2}-\d{2}$/.test(d)}
-async function load(path,base,fetcher=fetch){const res=await fetcher(base+path,{credentials:'omit',redirect:'error',cache:'no-store'});check(res.ok,'FETCH_FAILED:'+path);const bytes=new Uint8Array(await res.arrayBuffer());check(bytes.length<=LIMIT,'SIZE_LIMIT:'+path);return bytes}
+async function load(path,base,fetcher=fetch){const res=await fetcher(base+path,{credentials:'omit',redirect:'error',cache:'default'});check(res.ok,'FETCH_FAILED:'+path);const bytes=new Uint8Array(await res.arrayBuffer());check(bytes.length<=LIMIT,'SIZE_LIMIT:'+path);return bytes}
 async function digest(bytes){check(globalThis.crypto?.subtle,'SHA256_UNAVAILABLE');return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function decode(bytes){return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}
 function safeIndex(index){check(index?.schema==='project-t-period-index/1'&&index.entries&&typeof index.entries==='object','BAD_INDEX');check(index.latest===Object.keys(index.entries).sort().at(-1),'BAD_LATEST');return index}
@@ -17,13 +17,15 @@ function accumulator(plan){const expected=new Set();for(let d=plan.start;d<=plan
 function finish(){const coverage=calendar.coverage(plan,byDate);const out=[];for(const s of scopes.values()){const metrics={};for(const k of ['rank','usage','win','matchup']){const m=s.metrics[k];metrics[k]={sample_count:m.sample_count,unit:k==='rank'?'daily_player_observations':'match_sides',rows:[...m.rows.values()].map(r=>({id:r.id,days_with_published_row:r.days_with_published_row,count:r.denominator,...(k==='win'||k==='matchup'?{wins:r.wins,losses:r.denominator-r.wins,win_rate:r.wins/r.denominator}:{share_lower_bound:r.denominator/m.sample_count})})),published_only:true}}out.push({patch:s.patch,days:s.days.sort(),metrics})}
 return {kind:plan.kind,range:{start:plan.start,end:plan.end,effectiveEnd:plan.effectiveEnd},requestedDays:plan.requestedDays,elapsedDays:plan.elapsedDays,availableDays:coverage.availableDays,missingDays:coverage.missingDays,partial:plan.partial,matchCount:matches,scopes:out,warning:'掲載済み行のみの集計。非掲載・欠測は0ではない。人数は延べ日別観測でありユニーク人数ではない。',ready:coverage.availableDays>0}}return {add,finish}}
 function aggregate(plan,docs){const acc=accumulator(plan);for(const [date,doc] of docs)acc.add(date,doc);return acc.finish()}
-async function run(kind,options,{index,roots,fetcher=fetch}={}){safeIndex(index);const plan=calendar.plan(kind,{...options,latest:index.latest});const dates=Object.keys(index.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort();if(kind==='range'){
- check(Object.prototype.hasOwnProperty.call(index.entries,plan.start)&&Object.prototype.hasOwnProperty.call(index.entries,plan.end),'RANGE_ENDPOINT_NOT_ARCHIVED');
- const acc=accumulator(plan);for(let i=0;i<dates.length;i+=4){const batch=await Promise.all(dates.slice(i,i+4).map(async date=>[date,await readVerifiedDay(date,index,roots,fetcher)]));for(const [date,doc] of batch)acc.add(date,doc)}return acc.finish();
- }const docs=new Array(dates.length);let cursor=0;
-const workers=Array.from({length:Math.min(4,dates.length)},async()=>{
-  while(cursor<dates.length){const i=cursor++;docs[i]=[dates[i],await readVerifiedDay(dates[i],index,roots,fetcher)]}
-});
-await Promise.all(workers);return aggregate(plan,docs)}
+async function run(kind,options,{index,roots,fetcher=fetch,onProgress}={}){safeIndex(index);const plan=calendar.plan(kind,{...options,latest:index.latest});const dates=Object.keys(index.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort();
+ if(kind==='range')check(Object.prototype.hasOwnProperty.call(index.entries,plan.start)&&Object.prototype.hasOwnProperty.call(index.entries,plan.end),'RANGE_ENDPOINT_NOT_ARCHIVED');
+ const acc=accumulator(plan);
+ for(let i=0;i<dates.length;i+=4){
+  const batch=await Promise.all(dates.slice(i,i+4).map(async date=>[date,await readVerifiedDay(date,index,roots,fetcher)]));
+  for(const [date,doc] of batch)acc.add(date,doc);
+  if(typeof onProgress==='function')onProgress(Math.min(i+4,dates.length),dates.length);
+ }
+ return acc.finish();
+}
 return Object.freeze({run,aggregate,validDaily,safeIndex,readVerifiedDay,F});
 });

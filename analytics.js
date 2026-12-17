@@ -669,16 +669,31 @@
   }
   // ---- data-driven conditions: 0 options = 未提供, 1 = info only, 2+ = pulldown of existing values only.
   const condDefs=[['patch','バージョン','filter-patch'],['region','地域','filter-region'],['rank_scope','保存スコープ','filter-rank']];
-  function onCond(e){if(!enforceExpiry())return;const k=condDefs.find(d=>d[2]===e.target.id)[0];const cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);const cur={};for(const d of condDefs)cur[d[0]]=$(d[2])?.value??active.scope.scope[d[0]];const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));active.scope=exact||cand[0]||active.scope;buildConditions();render();if(tstate.data)trendRender();}
+  function onCond(e){
+    if(!enforceExpiry()||!active.scope)return;
+    const def=condDefs.find(d=>d[2]===e.target.id);if(!def)return;
+    const k=def[0],previous=active.scope,cand=active.doc.scopes.filter(s=>s.scope[k]===e.target.value);
+    if(!cand.length){e.target.value=previous.scope[k];return;}
+    const cur={...previous.scope,[k]:e.target.value};
+    const exact=cand.find(s=>condDefs.every(d=>s.scope[d[0]]===cur[d[0]]));
+    active.scope=exact||cand[0];
+    buildConditions();render();if(tstate.data)trendRender();
+  }
   function buildConditions(){const box=$('conditions');box.replaceChildren();
     if(!active.scope)setText('global-rank-status','');
     for(const [k,label,id] of condDefs){const vs=active.doc?[...new Set(active.doc.scopes.map(x=>x.scope[k]))]:[];
-      if(vs.length>=2){const l=elt('label','cond');l.append(elt('span','',label));const s=elt('select');s.id=id;for(const v of vs){const o=elt('option','',v);o.value=v;s.append(o);}s.value=active.scope.scope[k];s.addEventListener('change',onCond);l.append(s);box.append(l);}
+      if(k==='patch')vs.sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
+      if(vs.length>=2||(k==='patch'&&vs.length===1)){
+        const l=elt('label','cond');l.append(elt('span','',label));const s=elt('select');s.id=id;
+        for(const v of vs){const o=elt('option','',v);o.value=v;s.append(o);}
+        s.value=active.scope.scope[k];s.disabled=vs.length<2;
+        s.addEventListener('change',onCond);l.append(s);box.append(l);
+      }
       else if(k!=='rank_scope'){const d=elt('div','cond info');d.append(elt('small','',label),elt('strong','',vs.length===1?vs[0]:'未提供'));box.append(d);}}
     // Backfill53: preserve the full version label for mobile, including single-version info mode.
     const versionControl=$('filter-patch');
     if(versionControl && active.scope){
-      versionControl.title=active.scope.scope.patch;
+      versionControl.title=active.scope.scope.patch+(versionControl.disabled?'（この集計期間の収録バージョンは1種類）':'（収録バージョンを切り替え）');
       versionControl.setAttribute('aria-label','バージョン：'+active.scope.scope.patch);
     }else{
       const versionInfo=box.querySelector('.cond.info');
@@ -1246,24 +1261,33 @@
     pcheck(!signal.aborted);historicalRoots=roots;historicalNote=note;
     return {schema:normal.schema,entries,latest:Object.keys(entries).sort().at(-1)};
   }
+  // Per archived day, allow bounded time for the two verified static files and aggregation.
+  const period7DeadlineMs=count=>Math.max(60000,Math.min(21600000,30000+count*6000));
   async function period7Select(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return false;
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中…');
-    const timer=setTimeout(()=>controller.abort(),kind==='range'?180000:60000);
+    let timer=setTimeout(()=>controller.abort(),60000);
     try{
       let idx=pstate.index;if(!idx||reload){[idx]=await Promise.all([historicalIndex(controller.signal),refreshRankHistoryIndex(controller.signal)]);pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);period7DefaultCalendar(idx.latest);}
       pcheck(!!window.PT_PERIOD7&&!!window.PT_PERIOD7_ENGINE);
       if(kind==='range'&&!rangeSelectionValid())throw Error('INVALID_RANGE');
       const options=period7Options(kind,anchor||idx.latest);
       const roots=historicalRoots,merged=idx,archiveNote=historicalNote;
-      const result=await window.PT_PERIOD7_ENGINE.run(kind,options,{index:merged,roots,fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin',signal:controller.signal})});
+      const plan=window.PT_PERIOD7.plan(kind,{...options,latest:idx.latest});
+      const total=Object.keys(idx.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).length;
+      // Long historical selections must not inherit the old fixed 60-second deadline.
+      clearTimeout(timer);timer=setTimeout(()=>controller.abort(),period7DeadlineMs(total));
+      const result=await window.PT_PERIOD7_ENGINE.run(kind,options,{index:merged,roots,
+        fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin',signal:controller.signal}),
+        onProgress:(done,count)=>{if(seq===pstate.seq&&!controller.signal.aborted)periodStatus(PERIOD_LABEL[kind]+'：公開日別データを検証中 '+done+'/'+count+'日（旧表示を維持）');}
+      });
       pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       const doc=period7ToDoc(result);
       if(kind==='day'&&result.range.effectiveEnd!==dailyEndDay(pstate.latest)){
         await readArchivedRankDay(result.range.effectiveEnd);
         pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
       }
-      if(kind!=='day'){await preparePeriodRankSources(doc);pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));}
+      if(kind!=='day'){try{await preparePeriodRankSources(doc);}catch(_){/* Optional rank detail must not suppress verified version scopes. */}pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));}
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
       if(kind==='day')$('period-date').value=result.range.effectiveEnd;
       const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
