@@ -54,3 +54,6 @@ html[data-pt-variant="m"][data-pt-standalone="analytics"] :is(#mc-fold,#mc-clear
 html[data-pt-variant="m"][data-pt-standalone="analytics"] :is(.mc-filters button,#mc-favorite)[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft,var(--panel2));color:var(--text)}
 html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 html[data-pt-variant="m"][data-pt-standalone="analytics"]{scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+
+/* Compact03: all labels use one line; measure each label against its actual rendered width. */
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip>.rn-chip .character-label,html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip>.rn-chip .character-label.char-long{display:block!important;align-self:center;box-sizing:border-box;width:100%;min-width:0;max-width:100%!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;text-overflow:clip!important;overflow:hidden!important;font-size:var(--mc-name-size,10px)!important;line-height:1.15!important;letter-spacing:0!important;text-align:center;padding-inline:1px}

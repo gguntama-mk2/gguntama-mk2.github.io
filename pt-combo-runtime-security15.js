@@ -202,7 +202,7 @@ function liveInit(){let t="";try{t=localStorage.getItem(LIVE_KEY)||"";}catch(_){
 if(!t)return;let p=null;try{p=liveClean(JSON.parse(t));}catch(_){}
 if(p&&p.rev>EMB_REV)liveApply(p);else{try{localStorage.removeItem(LIVE_KEY);}catch(_){}}}
 function liveAdopt(p,text,quiet){if(!p||p.rev<=Math.max(EMB_REV,liveRev))return false;liveApply(p);put(LIVE_KEY,text);migrateBaked();reconcileLive(quiet);return true;}
-function liveRefresh(){dirty=true;if(shown&& !drag&& !root.querySelector("dialog[open]:not(#cb-ioDlg)"))renderAll();}
+function liveRefresh(){dirty=true;if(shown&& !drag&& !root.querySelector("dialog[open]:not(#cb-ioDlg)"))renderAll();if(CB_CSS_HREF.includes("-mobile"))document.dispatchEvent(new Event("pt-combo-links-updated"));}
 async function liveFetch(){if(liveBusy|| !/^https?:$/.test(location.protocol)||typeof fetch!=="function")return;liveBusy=true;try{const text=await ptComboRead05(LIVE_URL+"?r="+Math.floor(Date.now()/60000),{cache:"no-cache"});let p=null;try{p=liveClean(JSON.parse(text));}catch(_){}
 if(liveAdopt(p,text))liveRefresh();}catch(_){}finally{liveBusy=false;liveFetchAt=Date.now();}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-liveFetchAt>300000)liveFetch();if(document.visibilityState==="visible"&&Date.now()-avAt>300000)avFetch();});const VER_RE= /^\d{1,2}\.\d{2}\.\d{2}$/;const verNum=v=>String(v).split(".").map(x=> +x||0);function cmpVer(a,b){const x=verNum(a),y=verNum(b);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}

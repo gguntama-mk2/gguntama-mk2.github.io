@@ -12,6 +12,24 @@ function matchCard(query,id,label){return normalize(label+" "+id).includes(norma
   const save=()=>{try{localStorage.setItem(key,JSON.stringify({recent,favorites,folded:$("mc-picker").hidden}));}catch(_){}};
   const cards=()=>Array.from(strip.querySelectorAll(":scope > button[data-character]"));
   const label=b=>b?.querySelector(".character-label")?.textContent?.trim()||b?.dataset.character||"";
+  let fitRaf=0,lastStripWidth=-1;
+  function fitNames(){
+    for(const b of cards()){
+      if(b.hidden)continue;
+      const el=b.querySelector(".character-label");
+      if(!el||!el.clientWidth)continue;
+      el.style.setProperty("--mc-name-size","10px");
+      let lo=3,hi=10;
+      if(el.scrollWidth>el.clientWidth){
+        for(let i=0;i<10;i++){const mid=(lo+hi)/2;el.style.setProperty("--mc-name-size",mid+"px");if(el.scrollWidth<=el.clientWidth)lo=mid;else hi=mid;}
+        el.style.setProperty("--mc-name-size",Math.floor(lo*20)/20+"px");
+      }
+    }
+  }
+  function fitSoon(){cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitNames);}
+  if(typeof ResizeObserver==="function"){new ResizeObserver(()=>{const w=strip.clientWidth;if(w!==lastStripWidth){lastStripWidth=w;fitSoon();}}).observe(strip);}
+  window.addEventListener("resize",fitSoon);
+  if(document.fonts?.ready)document.fonts.ready.then(fitSoon);
   function refresh(){
     const list=cards(),chosen=list.find(b=>b.getAttribute("aria-pressed")==="true");
     selected=chosen?.dataset.character||"";
@@ -22,9 +40,9 @@ function matchCard(query,id,label){return normalize(label+" "+id).includes(norma
     let count=0;const q=$("mc-search").value;
     for(const b of list){const id=b.dataset.character;const eligible=filter==="all"||(filter==="available"&&!b.querySelector(".rn-miss"))||(filter==="recent"&&recent.includes(id))||(filter==="favorites"&&favorites.includes(id));b.hidden=!(eligible&&matchCard(q,id,label(b)));if(!b.hidden)count++;}
     $("mc-count").textContent=count+" / "+list.length+" キャラクター";
-    $("mc-empty").hidden=count!==0||list.length===0;
+    $("mc-empty").hidden=count!==0||list.length===0;fitSoon();
   }
-  function fold(value){$("mc-picker").hidden=value;$("mc-fold").setAttribute("aria-expanded",String(!value));$("mc-fold").textContent=value?"一覧を開く":"閉じる";save();}
+  function fold(value){$("mc-picker").hidden=value;$("mc-fold").setAttribute("aria-expanded",String(!value));$("mc-fold").textContent=value?"一覧を開く":"閉じる";save();if(!value)fitSoon();}
   $("mc-fold").addEventListener("click",()=>fold(!$("mc-picker").hidden));
   $("mc-search").addEventListener("input",refresh);
   $("mc-clear").addEventListener("click",()=>{$("mc-search").value="";filter="all";for(const b of tools.querySelectorAll("[data-mc-filter]"))b.setAttribute("aria-pressed",String(b.dataset.mcFilter===filter));refresh();});
