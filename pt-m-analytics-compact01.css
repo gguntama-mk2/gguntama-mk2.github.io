@@ -1,0 +1,45 @@
+/* PROJECT T M analytics compact preview: no shared stylesheet changes. */
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #global-panel #card-select{overflow:visible}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #card-select>header{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:7px 8px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-fold{margin-left:auto;min-height:44px;min-width:52px;padding:4px 8px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #card-select>.card-content{padding:6px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;min-width:0}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip>.rn-chip:not([hidden]){box-sizing:border-box;min-height:48px!important;height:auto!important;min-width:0;padding:3px 1px!important;gap:1px!important;justify-content:center;border-radius:7px;overflow:hidden}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip .character-identity{width:100%;min-width:0;gap:2px!important}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip .eye-icon{width:100%;max-width:62px!important;height:16px!important;object-fit:cover!important;border-radius:3px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip .character-label,html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip .character-label.char-long{font-size:10px!important;line-height:1.15!important;overflow-wrap:anywhere;letter-spacing:-.02em}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip .rn-miss{font-size:9px;line-height:1.1}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-selected-bar:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 5px;font-size:12px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-selected{overflow-wrap:anywhere}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-favorite{min-height:44px;padding:4px 7px;white-space:nowrap;font-size:11px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-tools:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;position:sticky;top:calc(57px + env(safe-area-inset-top,0px));z-index:5;background:var(--bg);padding:4px 0}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-search{width:100%;min-width:0;min-height:44px;font-size:16px;padding:4px 8px;border:1px solid var(--a-common-edge,var(--line));border-radius:8px;background:var(--panel);color:var(--text)}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-clear{min-height:44px;padding:4px 8px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .mc-filters{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .mc-filters button{min-width:0;min-height:44px;font-size:11px;padding:3px 2px;white-space:nowrap;letter-spacing:-.02em}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] :is(.mc-filters button,#mc-favorite)[aria-pressed="true"]{outline:2px solid var(--accent,#e1c46f);outline-offset:-2px;background:var(--panel2,var(--panel));font-weight:800}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-count{grid-column:1/-1;margin:0;font-size:11px;color:var(--muted,var(--text))}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-empty{margin:6px;font-size:12px}
+@media(max-width:359px){html[data-pt-variant="m"][data-pt-standalone="analytics"] #char-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+/* Remove fixed empty reservations on M only; native hidden/disabled controls stay authoritative. */
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls),
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls):has(>.pt-period-status[hidden]){grid-template-rows:auto auto auto auto!important;align-items:start;grid-template-areas:"head" "actions" "status" "context"!important}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) #period-selection{min-block-size:0;line-height:1.2}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) .period-actions{display:grid;grid-template-rows:none!important;grid-auto-rows:auto;gap:4px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) .period-date-controls{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto!important;gap:4px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) .period-date-controls>:is(.cond,#period-range-hint):not([hidden]){grid-column:1/-1!important;grid-row:auto!important;min-block-size:0!important;max-block-size:none!important;overflow:visible!important;inline-size:100%;min-inline-size:0}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) .period-date-controls:not(:has(>.cond:not([hidden]),#period-range-hint:not([hidden]))){display:none}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) .period-commands{grid-row:auto!important;min-block-size:0}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls)>.pt-period-status{min-block-size:0!important;max-block-size:none!important;overflow:visible;padding:4px 8px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls)>.pt-period-context #conditions>.cond{min-block-size:48px!important;max-block-size:none!important;overflow:visible}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card:has(.period-date-controls) #global-rank-status{block-size:auto!important;min-block-size:0!important;max-block-size:none!important;overflow:visible}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] .rn #period-card #global-rank-status:empty{display:none}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-conditions>summary{min-height:44px;padding:8px 4px;cursor:pointer;font-weight:700;overflow-wrap:anywhere;line-height:1.3}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-conditions[open]>summary{margin-bottom:4px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #global-panel>.rn-kpis{gap:4px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #global-panel>.rn-kpis>.rn-kpi{min-height:48px;padding:4px 5px;gap:1px 4px;border-radius:9px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #global-panel>.rn-kpis>.rn-kpi strong{font-size:clamp(15px,4.8vw,20px)}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #global-panel>.rn-kpis>.rn-kpi .k-sub{font-size:10px;line-height:1.2}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] #mc-jumps button{min-height:44px;min-width:0;padding:3px;font-size:11px}
+html[data-pt-variant="m"][data-pt-standalone="analytics"] :is(#card-select,#card-usage,#card-rank,#card-matchup){scroll-margin-top:calc(64px + env(safe-area-inset-top,0px))}
