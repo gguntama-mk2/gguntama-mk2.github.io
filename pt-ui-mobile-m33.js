@@ -194,19 +194,23 @@
 (() => {
   'use strict';
   document.querySelectorAll('nav.pagenav').forEach(nav => {
+    let fitFrame=0;
     function fit() {
+      fitFrame=0;
       const n = [...nav.querySelectorAll(':scope > [data-go]')]
         .filter(b => getComputedStyle(b).display !== 'none').length;
-      if (n) nav.style.setProperty('--pt-nav-cols', String(Math.ceil(n / 2)));
+      const cols=String(Math.ceil(n / 2));
+      if (n && nav.style.getPropertyValue('--pt-nav-cols')!==cols) nav.style.setProperty('--pt-nav-cols',cols);
     }
-    new MutationObserver(fit).observe(nav, {
+    function scheduleFit(){if(!fitFrame)fitFrame=requestAnimationFrame(fit);}
+    new MutationObserver(scheduleFit).observe(nav, {
       childList: true,
       subtree: true,
       attributes: true,
       attributeFilter: ['hidden', 'class']
     });
-    window.addEventListener('resize', fit);
-    window.addEventListener('pageshow', fit);
+    window.addEventListener('resize', scheduleFit);
+    window.addEventListener('pageshow', scheduleFit);
     fit();
   });
 })();
