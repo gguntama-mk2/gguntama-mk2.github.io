@@ -1017,3 +1017,50 @@ html[data-pt-variant=pc] #pc-matrix-pan-y button{width:100%;min-width:0;min-heig
 html[data-pt-variant=pc] #pc-matrix-pan-y button:disabled{opacity:.45;cursor:default}
 html[data-pt-variant=pc] #pc-matrix-pan-y input[type=range]{writing-mode:vertical-lr;direction:ltr;display:block;inline-size:100%;block-size:28px;min-inline-size:0;max-inline-size:100%;margin:0;cursor:ns-resize;accent-color:var(--accent,#f4c858)}
 html[data-pt-variant=pc] #pc-matrix-pan-y :is(button,input):focus-visible{outline:2px solid var(--accent,#f4c858);outline-offset:1px}
+
+
+/* CompactPublic01: stable period-control geometry. Existing hidden/disabled state and native handlers remain authoritative. */
+html .rn #period-card,
+html .rn #period-card:has(>.pt-period-status[hidden]){
+ grid-template-areas:"head" "actions" "status" "context"!important;
+ grid-template-rows:auto auto 80px auto!important;
+}
+html .rn #period-card #period-selection{min-block-size:2lh;align-content:center}
+html .rn #period-card #period-tabs button{height:38px;min-height:38px;max-height:38px}
+html .rn #period-card .period-actions{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:118px 44px;align-items:start;gap:6px}
+html .rn #period-card .period-date-controls{
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:76px 36px;
+ grid-auto-rows:0;gap:6px;align-items:stretch;min-width:0;
+}
+html .rn #period-card .period-date-controls>.cond:not([hidden]){grid-row:1;min-block-size:76px;max-block-size:76px;overflow:auto;box-sizing:border-box}
+html .rn #period-card .period-date-controls>.cond[hidden]{display:none!important}
+html .rn #period-card :is(.period-date,.period-year){grid-column:1/-1}
+html .rn #period-card .period-month{grid-column:1}
+html .rn #period-card .period-date-controls:has(.period-week[hidden])>.period-month{grid-column:1/-1}
+html .rn #period-card .period-week{grid-column:2}
+html .rn #period-card .pt-date-range:has(#period-range-from){grid-column:1}
+html .rn #period-card .pt-date-range:has(#period-range-to){grid-column:2}
+html .rn #period-card #period-range-hint:not([hidden]){grid-column:1/-1;grid-row:2;overflow:auto;max-block-size:36px}
+html .rn #period-card .period-commands{grid-row:2;min-block-size:44px;align-items:center;justify-content:flex-end}
+html .rn #period-card #period-range-apply{min-block-size:42px}
+html .rn #period-card>.pt-period-status{box-sizing:border-box;min-block-size:80px;max-block-size:80px;overflow:auto}
+html .rn #period-card>.pt-period-context #conditions>.cond{min-block-size:76px;max-block-size:76px;overflow:auto;box-sizing:border-box}
+@media(min-width:900px){
+ html[data-pt-variant=pc] .rn #period-card,
+ html[data-pt-variant=pc] .rn #period-card:has(>.pt-period-status[hidden]){
+  grid-template-areas:"head context" "actions context" "status status"!important;
+  grid-template-rows:auto auto 80px!important;
+ }
+}
+@media(max-width:740px){
+ html .rn #period-card #period-tabs button{height:44px;min-height:44px;max-height:44px}
+}
+/* On very narrow screens reserve both date rows in every period; never cover range controls. */
+@media(max-width:620px){
+ html .rn #period-card .period-actions{grid-template-rows:202px 44px}
+ html .rn #period-card .period-date-controls{grid-template-columns:minmax(0,1fr);grid-template-rows:76px 76px 38px}
+ html .rn #period-card .period-date-controls>.cond:not([hidden]){grid-column:1/-1}
+ html .rn #period-card .period-date-controls>.period-week:not([hidden]),
+ html .rn #period-card .pt-date-range:has(#period-range-to):not([hidden]){grid-row:2}
+ html .rn #period-card #period-range-hint:not([hidden]){grid-row:3;max-block-size:38px}
+}
