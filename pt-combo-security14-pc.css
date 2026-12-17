@@ -498,7 +498,7 @@ input[type="checkbox"] { border-radius: 8px; }
 .combo .chead,.combo .cmeta,.combo .cfoot,.combo .cfoot .acts { flex-wrap:wrap; }
 .combo .chead > :is(.cb-starter-go,.compact-toggle) { flex:0 0 auto; min-height:40px; max-width:100%; white-space:normal; }
 .combo .cmeta > :is(.tag,.gtag,.avtag,.edtag) { min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal; }
-.combo .lv { font-weight:800; color:color-mix(in srgb,var(--pt-cb-accent,var(--accent)) 75%,var(--text)); }
+.combo .lv { font-weight:800; color:var(--pt-cb-accent,var(--accent)); color:color-mix(in srgb,var(--pt-cb-accent,var(--accent)) 70%,var(--text)); }
 .combo .lv i { color:var(--sub); }
 @media not (forced-colors:active) {
   .list > .combo:not(.ghost,.arch,.sel,.dragging) { border-color:color-mix(in srgb,var(--text) 32%,var(--line)); border-inline-start-color:var(--pt-cb-accent,var(--accent)); box-shadow:0 2px 6px #0003; }
