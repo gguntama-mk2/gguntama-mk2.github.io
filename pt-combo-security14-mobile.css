@@ -483,3 +483,21 @@ input[type="checkbox"] { border-radius: 8px; }
     box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
   }
 }
+
+/* Compact02: independent card disclosure, separate from category disclosure. */
+.list{align-items:start}
+.combo[data-compact-closed]{min-height:0!important;height:auto!important;align-self:start;padding-block:8px!important;gap:4px!important}
+.combo[data-compact-closed]>:not(.chead):not(.cnicons):not(.cmeta){display:none!important}
+.combo .compact-toggle{min-height:36px;min-width:52px;white-space:nowrap;margin-left:auto;border-color:var(--accent);color:var(--text)}
+.compact-card-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:6px 0}
+.compact-card-tools button{min-height:36px}
+
+.combo{padding:8px 9px;border-radius:10px;gap:5px}
+.combo .chead{gap:4px 6px;align-items:center}
+.combo .compact-toggle,.compact-card-tools button{min-height:44px}
+.combo .recipe{font-size:.85rem;line-height:2.15;padding:5px 7px}
+.combo .cnicons{font-size:.80rem;line-height:2.05;margin:0}
+.combo :is(.recipe,.cnicons) .ci{width:1.8em;height:1.8em;vertical-align:-.58em}
+.combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.tch,.jst,.hld,.kk,.smv){font-size:.76rem;padding-inline:.42em;line-height:1.45}
+.combo .cmeta{gap:3px 5px}
+.list{gap:7px}

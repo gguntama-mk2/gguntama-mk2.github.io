@@ -1,0 +1,4 @@
+/* Only loaded by mobile shell. Keep scroll targets and final cards clear of fixed controls. */
+html{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+html body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+#viewCombo,#viewPunish,#viewGlossary,#viewStage{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
