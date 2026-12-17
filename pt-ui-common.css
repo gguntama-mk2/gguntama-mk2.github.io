@@ -835,3 +835,6 @@ html body .ptc-modal .ptc-dialog {
 
 /* CompactPublic01: duplicate VS links are not displayed; keep their DOM for existing navigation scripts. */
 html body .vsgo:has(>a.vsgo-btn){display:none!important}
+
+/* ComboRect02: inherit the actual document theme, not the neutral shadow palette. */
+:root{--pt-cb-accent:var(--accent);--pt-cb-accent-soft:var(--accent-soft);}

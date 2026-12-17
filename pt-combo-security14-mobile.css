@@ -501,3 +501,23 @@ input[type="checkbox"] { border-radius: 8px; }
 .combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.tch,.jst,.hld,.kk,.smv){font-size:.76rem;padding-inline:.42em;line-height:1.45}
 .combo .cmeta{gap:3px 5px}
 .list{gap:7px}
+
+/* ComboRect01: one card per row, preserve native disclosure and editing. */
+.list { grid-template-columns:minmax(0,1fr)!important; gap:12px!important; align-items:start; }
+.list > .combo:not(.ghost) { grid-column:1/-1; box-sizing:border-box; width:100%; max-width:100%; min-width:0; height:auto!important; max-height:none!important; aspect-ratio:auto!important; overflow:visible!important; align-self:start; border-width:1px; border-inline-start-width:4px; }
+.combo:not(.ghost) > :is(.chead,.cnicons,.cmeta,.recipe,.cnote,.cfoot,.memo,.cvid) { min-width:0; max-width:100%; }
+.combo:not(.ghost) :is(.cn,.cnicons,.recipe,.cnote) { white-space:normal; overflow-wrap:anywhere; word-break:normal; text-overflow:clip; max-height:none; overflow:visible; }
+.combo:not(.ghost) .cnote { white-space:pre-wrap; }
+.combo .chead,.combo .cmeta,.combo .cfoot,.combo .cfoot .acts { flex-wrap:wrap; }
+.combo .chead > :is(.cb-starter-go,.compact-toggle) { flex:0 0 auto; min-height:40px; max-width:100%; white-space:normal; }
+.combo .cmeta > :is(.tag,.gtag,.avtag,.edtag) { min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+.combo .lv { font-weight:800; color:color-mix(in srgb,var(--pt-cb-accent,var(--accent)) 75%,var(--text)); }
+.combo .lv i { color:var(--sub); }
+@media not (forced-colors:active) {
+  .list > .combo:not(.ghost,.arch,.sel,.dragging) { border-color:color-mix(in srgb,var(--text) 32%,var(--line)); border-inline-start-color:var(--pt-cb-accent,var(--accent)); box-shadow:0 2px 6px #0003; }
+  .list > .combo.hasvid:not(.ghost,.arch,.sel,.dragging) { border-color:var(--pt-cb-accent,var(--accent)); }
+  .combo[data-compact-closed] .compact-toggle:not(:disabled) { background:color-mix(in srgb,var(--pt-cb-accent,var(--accent)) 25%,var(--panel)); background-image:none; border:2px solid var(--pt-cb-accent,var(--accent)); color:var(--text); font-weight:800; }
+  .combo .cb-starter-go:not(:disabled) { background:#0969a8; background-image:none; color:#fff; border:1px solid #87d5ff; font-weight:800; }
+  .combo .cb-starter-go:not(:disabled):hover { background:#07578e; }
+}
+@media (pointer:coarse) { .combo .chead > :is(.cb-starter-go,.compact-toggle) { min-height:44px; } }
