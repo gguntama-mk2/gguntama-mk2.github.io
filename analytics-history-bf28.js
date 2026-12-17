@@ -486,7 +486,7 @@
       if(!guard())return;
       if(!ok||detailPeriodKind()!==kind||!active.scope)throw Error('DETAIL_PERIOD_UNAVAILABLE');
       renderDetails();
-      const m=active.doc.periodMeta;detailPeriodMessage(m?'収録 '+m.available+'/'+m.days+'日・欠損 '+m.missing.length+'日。':'');
+      const m=active.doc.periodMeta;detailPeriodMessage(m?'収録 '+m.available+'/'+m.days+'日。':'');
     }catch(_){if(guard()){try{if(active.scope)renderDetails();detailPeriodMessage(active.doc===previous?'選択期間を取得できません。現在の集計を維持しています。':'期間切替後の表示確認に失敗しました。表示中の期間をご確認ください。');}catch(_){$('detail-head').replaceChildren();$('detail-body').replaceChildren();$('detail-pager').hidden=true;setText('detail-count','集計表示失敗');detailPeriodMessage('集計を表示できません。画面を開き直してください。');}}}
     finally{if(token===detailPeriodToken){detailPeriodBusy=false;detailPeriodSync();}}
   }
@@ -815,7 +815,7 @@
       const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen}),anchor),name=kind+'.json';
       const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
       const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
-      periodCommit(doc,kind,anchor,gen,!!matrixGuard,!!detailGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=false;return true;
+      periodCommit(doc,kind,anchor,gen,!!matrixGuard,!!detailGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日。`);return true;
     }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：選択期間の集計を表示できません。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)periodDates(pstate.index);}}
     finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;pstate.controller=null;periodControls();}}
   }
@@ -824,7 +824,7 @@
     ++pstate.seq;pstate.controller?.abort();pstate.controller=null;pstate.busy=false;pstate.requested='day';
     if(!pstate.latest){periodStatus('日：最新日次集計が未取得です。ページを再読み込みしてください。');periodControls();return;}
     if(active.doc!==pstate.latest)periodCommit(pstate.latest,'day','','',false,keepDetail===true);
-    pstate.shown='day';pstate.anchor='';pstate.generation='';$('period-missing-box').hidden=true;
+    pstate.shown='day';pstate.anchor='';pstate.generation='';
     if(pstate.index)periodDates(pstate.index);
     if(!pstate.index&&dailyEndDay(pstate.latest))$('period-date-fixed').textContent=dailyEndDay(pstate.latest);
     periodStatus('日：取得済みの最新日次集計を表示中。');periodControls();return true;
@@ -841,8 +841,8 @@
     const fixedDate=elt('strong','','保存日一覧は未取得');fixedDate.id='period-date-fixed';date.addEventListener('change',()=>periodSelect(pstate.requested,date.value));l.append(date,fixedDate);conditions.append(l);
     for(const [id,label,fn] of [['period-latest','最新日次',periodLatest],['period-refresh','保存日確認',()=>periodSelect(pstate.requested,null,true)]]){const b=elt('button','',label);b.id=id;b.type='button';b.addEventListener('click',fn);conditions.append(b);}
     const msg=elt('p','rn-note','最新日次集計を確認中');msg.id='period-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
-    const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);
-    const bf39Note=elt('p','rn-note',BF39_HISTORY?'固定過去統計：2026-12-06基準・28日分・全収録15,863,015試合（全バージョン）。通常の自動更新とは別です。欠測・未収録日は0ではありません。 ':'固定過去統計も利用できます。 ');const bf39Link=elt('a','',BF39_HISTORY?'通常GLOBALへ戻る':'28日分の固定過去統計へ');bf39Link.href=BF39_HISTORY?BF39_NORMAL:BF39_NORMAL+'?pt_history=bf28';bf39Note.append(bf39Link);content.append(bf39Note,conditions,msg,details);panel.append(header,content);$('global-panel').prepend(panel);if(BF39_HISTORY)$('period-latest').hidden=true;pstate.busy=true;periodControls();
+    
+    const bf39Note=elt('p','rn-note',BF39_HISTORY?'固定過去統計：2026-12-06基準・28日分・全収録15,863,015試合（全バージョン）。通常の自動更新とは別です。欠測・未収録日は0ではありません。 ':'固定過去統計も利用できます。 ');const bf39Link=elt('a','',BF39_HISTORY?'通常GLOBALへ戻る':'28日分の固定過去統計へ');bf39Link.href=BF39_HISTORY?BF39_NORMAL:BF39_NORMAL+'?pt_history=bf28';bf39Note.append(bf39Link);content.append(bf39Note,conditions,msg);panel.append(header,content);$('global-panel').prepend(panel);if(BF39_HISTORY)$('period-latest').hidden=true;pstate.busy=true;periodControls();
   }
   async function periodDailyReady(){
     pstate.latest=active.doc;const day=dailyEndDay(pstate.latest);if(day)$('period-date-fixed').textContent=day;

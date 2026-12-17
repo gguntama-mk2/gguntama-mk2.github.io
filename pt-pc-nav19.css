@@ -13,7 +13,7 @@ html[data-pt-variant="pc"] .a-nav {
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))){
  --pt-pc-nav-gap:4px;
  display:grid!important;grid-template-columns:none!important;grid-template-rows:auto!important;
- grid-auto-flow:column!important;grid-auto-columns:clamp(54px,calc((100% - 76px)/20),78px)!important;
+ grid-auto-flow:column!important;grid-auto-columns:clamp(70px,calc((100% - 76px)/20),78px)!important;
  gap:var(--pt-pc-nav-gap)!important;min-width:0!important;max-width:100%!important;
  overflow-x:auto;overflow-y:hidden;justify-content:safe center;align-items:start;
  padding-block:3px 5px;scrollbar-width:thin;
@@ -23,9 +23,9 @@ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is
  height:auto!important;min-height:0!important;max-height:none!important;min-width:0!important;
  --pt-pc-glyph-size:clamp(23px,1.85vw,34px);
  padding:calc(var(--pt-pc-glyph-size) + 5px) 2px 3px!important;
- flex-flow:row wrap;align-content:center;justify-content:center;text-align:center;
- font-size:clamp(9px,.66vw,11px)!important;line-height:1.08!important;
- white-space:normal!important;overflow-wrap:anywhere;letter-spacing:0!important;
+ flex-flow:row nowrap!important;column-gap:0!important;align-content:center;justify-content:center;text-align:center;
+ font-size:clamp(9px,.55vw,10px)!important;line-height:1.08!important;
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;letter-spacing:0!important;
 }
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>.lf{display:inline!important}
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>.ls{display:none!important}
@@ -66,3 +66,7 @@ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is
  padding:0!important;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap!important;
 }
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):has(>.lf):has(>.ls)>.ls{display:inline!important}
+
+/* CompactPublic04 — all desktop captions remain on one line, including split download spans. */
+html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>:is(.ls,.nb,.a-nav-label){white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;flex-wrap:nowrap!important}
+html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>.nb{display:inline!important}

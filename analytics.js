@@ -804,7 +804,7 @@
       if(!guard())return;
       if(!ok||detailPeriodKind()!==kind||!active.scope)throw Error('DETAIL_PERIOD_UNAVAILABLE');
       renderDetails();
-      const m=active.doc.periodMeta;detailPeriodMessage(selectedRank&&!rankView().extension?rankLabel()+'：段位×キャラ '+rankMissingText()+'。':m?'収録 '+m.available+'/'+m.days+'日・欠損 '+m.missing.length+'日。':'');
+      const m=active.doc.periodMeta;detailPeriodMessage(selectedRank&&!rankView().extension?rankLabel()+'：段位×キャラ '+rankMissingText()+'。':m?'収録 '+m.available+'/'+m.days+'日。':'');
     }catch(_){if(guard()){try{if(active.scope)renderDetails();detailPeriodMessage(active.doc===previous?'選択期間を取得できません。現在の集計を維持しています。':'期間切替後の表示確認に失敗しました。表示中の期間をご確認ください。');}catch(_){$('detail-head').replaceChildren();$('detail-body').replaceChildren();$('detail-pager').hidden=true;setText('detail-count','集計表示失敗');detailPeriodMessage('集計を表示できません。画面を開き直してください。');}}}
     finally{if(token===detailPeriodToken){detailPeriodBusy=false;detailPeriodSync();}}
   }
@@ -1169,7 +1169,7 @@
     const gap=f.latestBehind?' / 保存日一覧が基準より古い':f.indexAhead?' / 日次と期間の更新日が不一致':'';
     const note=` / 表示対象 ${m.anchor} / 更新確認基準 ${f.due}（端末時計・JST 00:30）${pstate.index?' / 取得済み保存日一覧の末尾 '+pstate.index.latest:' / 保存日一覧未確認'}${dailyEndDay(pstate.latest)?' / 取得済み日次 '+dailyEndDay(pstate.latest):' / 24時間日次未確認'}${gap}`;
     setText('info-observed','期間別集計・元観測日時未収録');setText('info-expires','表示期限なし（更新状態は別判定）');const label=$('info-expires').previousElementSibling;if(label)label.textContent='表示期限';setText('data-status',`期間別集計 / ${coverage} / ${selected}${gap}`);setText('validity',`${PERIOD_LABEL[m.kind]} / 収録 ${m.available}/${m.days}日・選択バージョン ${active.scope.periodDays.length}日${note}。${active.doc.scope_note}`);periodLabels();}
-  function periodStatusVisibility(){const msg=$('period-message'),details=$('period-missing-box'),status=$('period-status');if(status&&msg&&details)status.hidden=msg.hidden&&details.hidden;}
+  function periodStatusVisibility(){const msg=$('period-message'),status=$('period-status');if(status&&msg)status.hidden=msg.hidden;}
   function periodStatus(msg,quiet=false){const node=$('period-message');setText('period-message',msg);if(node)node.hidden=quiet||!msg;periodStatusVisibility();}
   function periodControls(){
     const selected=PERIOD_LABEL[pstate.requested],shown=active.doc?(active.doc.periodMeta?PERIOD_LABEL[pstate.shown]+'別':'日次'):'なし';
@@ -1188,7 +1188,7 @@
     syncPanelPeriods();window.PT_DATE_CONTROLS?.sync();
   }
   function rangeSelectionValid(){const from=$('period-range-from')?.value,to=$('period-range-to')?.value;return !!(pstate.index&&pdate(from)&&pdate(to)&&from<=to&&Object.prototype.hasOwnProperty.call(pstate.index.entries,from)&&Object.prototype.hasOwnProperty.call(pstate.index.entries,to)&&(Date.parse(to)-Date.parse(from))/86400000<3660);}
-  function rangeSummary(){if(!pstate.index)return '保存日一覧を取得後に選択できます。';if(!rangeSelectionValid())return '開始日と終了日を正しい順序で選択してください（最大3660日）。';const from=$('period-range-from').value,to=$('period-range-to').value,total=(Date.parse(to)-Date.parse(from))/86400000+1,n=Object.keys(pstate.index.entries).filter(d=>d>=from&&d<=to).length;return '選択 '+from+' ～ '+to+' / 収録 '+n+'/'+total+'日・欠損 '+(total-n)+'日（適用前）';}
+  function rangeSummary(){if(!pstate.index)return '保存日一覧を取得後に選択できます。';if(!rangeSelectionValid())return '開始日と終了日を正しい順序で選択してください（最大3660日）。';const from=$('period-range-from').value,to=$('period-range-to').value,total=(Date.parse(to)-Date.parse(from))/86400000+1,n=Object.keys(pstate.index.entries).filter(d=>d>=from&&d<=to).length;return '選択 '+from+' ～ '+to+' / 収録 '+n+'/'+total+'日（適用前）';}
   function periodDates(index){
     const s=$('period-date');s.replaceChildren();
     for(const d of Object.keys(index.entries).sort().reverse()){const o=elt('option','',d);o.value=d;s.append(o);}
@@ -1291,8 +1291,8 @@
       periodCommit(doc,kind,result.range.effectiveEnd,'',!!matrixGuard,!!detailGuard);
       if(kind==='day')$('period-date').value=result.range.effectiveEnd;
       const rankRecorded=kind==='day'?(rankDayArchive.has(result.range.effectiveEnd)||result.range.effectiveEnd===dailyEndDay(pstate.latest)):periodRankSources.has(active.scope);
-      periodStatus((kind==='range'?doc.periodMeta.first+' ～ '+doc.periodMeta.anchor+' / ':'')+'収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日・欠損 '+doc.periodMeta.missing.length+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
-      $('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=doc.periodMeta.missing.length===0;
+      periodStatus((kind==='range'?doc.periodMeta.first+' ～ '+doc.periodMeta.anchor+' / ':'')+'収録 '+doc.periodMeta.available+'/'+doc.periodMeta.days+'日'+archiveNote+'。掲載済み行のみ集計。'+(rankRecorded?'':'段位×キャラの内訳は未提供。'));
+      
       refreshFreshness();return true;
     }catch(e){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：選択期間の集計を表示できません。現在の集計を維持。');refreshFreshness();}return false;}
     finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;pstate.controller=null;periodControls();}}
@@ -1310,7 +1310,7 @@
       const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen},history),anchor),name=kind+'.json';
       const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name],history);
       const doc=periodAdapt(periodExpand05(data),kind,anchor,new Set(Object.keys(window.PT_STAT_EYES||{})),new Set(Object.keys(window.PT_STAT_RANK_IMAGES||{})));pcheck(seq===pstate.seq&&!controller.signal.aborted&&doc.scopes.length>0&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
-      periodCommit(doc,kind,anchor,gen,!!matrixGuard,!!detailGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日・欠損 ${doc.periodMeta.missing.length}日。`);$('period-missing').textContent=doc.periodMeta.missing.length?'未収録日：'+doc.periodMeta.missing.join('、'):'欠損なし';$('period-missing-box').hidden=doc.periodMeta.missing.length===0;return true;
+      periodCommit(doc,kind,anchor,gen,!!matrixGuard,!!detailGuard);$('period-date').value=anchor;periodStatus(`収録 ${doc.periodMeta.available}/${doc.periodMeta.days}日。`);return true;
     }catch(_){if(seq===pstate.seq){periodStatus(PERIOD_LABEL[kind]+'：選択期間の集計を表示できません。'+(active.doc?'表示中の集計は切り替えていません。':'確認済み集計なし。'));refreshFreshness();if(pstate.index)periodDates(pstate.index);}}
     finally{clearTimeout(timer);if(seq===pstate.seq){pstate.busy=false;pstate.controller=null;periodControls();}}
   }
@@ -1319,7 +1319,7 @@
     ++pstate.seq;pstate.controller?.abort();pstate.controller=null;pstate.busy=false;pstate.requested='day';
     if(!pstate.latest){periodStatus('日：最新日次集計が未取得です。ページを再読み込みしてください。');periodControls();return;}
     if(active.doc!==pstate.latest)periodCommit(pstate.latest,'day','','',false,keepDetail===true);
-    pstate.shown='day';pstate.anchor='';pstate.generation='';$('period-missing-box').hidden=true;
+    pstate.shown='day';pstate.anchor='';pstate.generation='';
     if(pstate.index)periodDates(pstate.index);
     if(!pstate.index&&dailyEndDay(pstate.latest))$('period-date-fixed').textContent=dailyEndDay(pstate.latest);
     periodStatus('',true);periodControls();return true;
@@ -1350,12 +1350,12 @@
     commands.id='period-commands';commands.hidden=true;
     conditions.append(dateControls,commands);
     const msg=elt('p','rn-note','最新日次集計を確認中');msg.id='period-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
-    const details=elt('details');details.id='period-missing-box';details.hidden=true;details.append(elt('summary','','欠損日を確認'));const miss=elt('p','rn-note');miss.id='period-missing';details.append(miss);
+    
     // CompactConditions01: keep the existing controls and dynamic data nodes; only relocate their layout.
     const side=elt('div','pt-period-context');side.setAttribute('aria-label','現在の集計条件');
     const rankStatus=elt('p','rn-note');rankStatus.id='global-rank-status';rankStatus.setAttribute('role','status');
     side.append($('conditions'),rankStatus);
-    const status=elt('div','pt-period-status');status.id='period-status';status.append(msg,details);
+    const status=elt('div','pt-period-status');status.id='period-status';status.append(msg);
     content.append(conditions);panel.append(header,content,side,status);$('global-panel').prepend(panel);pstate.busy=true;periodControls();
   }
   async function periodDailyReady(){
