@@ -70,3 +70,58 @@ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is
 /* CompactPublic04 — all desktop captions remain on one line, including split download spans. */
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>:is(.ls,.nb,.a-nav-label){white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;flex-wrap:nowrap!important}
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)>.nb{display:inline!important}
+
+/* CompactPublic05: one geometry contract for all 20 PC navigation destinations.
+   Keep page contents, active state, theme palette and mobile navigation independent. */
+@media screen {
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]){
+  scrollbar-gutter:stable!important;scrollbar-width:auto;
+  --pt-pc-header-inset-start:12px;--pt-pc-header-inset-end:12px;
+  --pt-pc-header-max:1800px;--pt-pc-header-title:72px;--pt-pc-header-gap:9px;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]) body[data-pt-compact-header]{
+  padding-top:0!important;padding-inline:var(--pt-pc-header-inset-start) var(--pt-pc-header-inset-end)!important;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]) body[data-pt-compact-header] > .wrap > .titlebar{
+  box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"pt-title" "pt-nav"!important;grid-template-rows:var(--pt-pc-header-title) auto!important;
+  align-items:start!important;row-gap:var(--pt-pc-header-gap)!important;
+  width:100%!important;max-width:var(--pt-pc-header-max)!important;min-width:0!important;
+  margin:0 auto 12px!important;padding:0 0 12px!important;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]) body[data-pt-compact-header] > .wrap > .titlebar > .titleleft{
+  box-sizing:border-box!important;height:var(--pt-pc-header-title)!important;min-height:var(--pt-pc-header-title)!important;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30])[data-pt-variant="pc"] body > .a-top{
+  box-sizing:border-box!important;height:var(--pt-pc-header-title)!important;min-height:var(--pt-pc-header-title)!important;
+  width:min(var(--pt-pc-header-max),calc(100% - var(--pt-pc-header-inset-start) - var(--pt-pc-header-inset-end)))!important;
+  margin:0 auto!important;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30])[data-pt-variant="pc"] body > header.a-shell{
+  box-sizing:border-box!important;display:block!important;
+  width:min(var(--pt-pc-header-max),calc(100% - var(--pt-pc-header-inset-start) - var(--pt-pc-header-inset-end)))!important;
+  max-width:var(--pt-pc-header-max)!important;margin:var(--pt-pc-header-gap) auto 12px!important;padding:0 0 12px!important;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]) body :is(.titlebar > nav.pagenav.pagenav,header.a-shell > nav.a-nav){
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  justify-self:stretch!important;align-self:start!important;margin:0!important;
+  padding:3px 0 5px!important;border:0!important;
+  grid-template-columns:none!important;grid-template-rows:auto!important;grid-auto-flow:column!important;
+  grid-auto-columns:clamp(70px,calc((100% - 76px)/20),78px)!important;gap:4px!important;
+  justify-content:safe center!important;align-items:start!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;
+ }
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]) body :is(.titlebar > nav.pagenav.pagenav,header.a-shell > nav.a-nav) > :is(button[data-go],a):not([hidden]){
+  box-sizing:border-box!important;width:100%!important;aspect-ratio:1/1!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  min-width:0!important;max-width:none!important;margin:0!important;align-self:start!important;
+  white-space:nowrap!important;flex-wrap:nowrap!important;
+ }
+}
+@media screen and (min-width:700px) and (max-width:1167px){
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]){--pt-pc-header-inset-start:42px}
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30])[data-pt-variant="pc"] body > :is(.a-top,header.a-shell){margin-left:var(--pt-pc-header-inset-start)!important;margin-right:var(--pt-pc-header-inset-end)!important}
+}
+@media screen and (max-width:740px){
+ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]){--pt-pc-header-title:112px}
+}
