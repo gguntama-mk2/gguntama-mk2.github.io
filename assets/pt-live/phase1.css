@@ -38,3 +38,7 @@
 #pt-live .ptl-service[data-live-provider=youtube] .ptl-service-icon{color:#ef6b72}#pt-live .ptl-service[data-live-provider=twitch] .ptl-service-icon{color:#b695ff}#pt-live .ptl-service[data-live-provider=chzzk] .ptl-service-icon{color:#45c99e}
 [data-theme=dojo] #pt-live .ptl-service[data-live-provider=youtube] .ptl-service-icon{color:#a52c35}[data-theme=dojo] #pt-live .ptl-service[data-live-provider=twitch] .ptl-service-icon{color:#673ab7}[data-theme=dojo] #pt-live .ptl-service[data-live-provider=chzzk] .ptl-service-icon{color:#157454}
 @container ptlive (max-width:650px){#pt-live .ptl-service-icon{width:25px;height:25px}}
+
+/* CompactPublic01: only user-relevant stream availability, no internal acquisition status. */
+#live-status,#live-observed,#live-empty-detail{display:none!important}
+#live-count:empty{display:none!important}
