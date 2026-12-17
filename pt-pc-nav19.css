@@ -59,3 +59,10 @@ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is
 html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):is([data-go="guide"],a[href$="#guide"]){--pt-pc-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23e2e7ee%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205h7v15H4z%20M13%205h7v15h-7z%22%2F%3E%3C%2Fsvg%3E");--pt-pc-glyph-size-bg:contain;--pt-pc-glyph-x:50%;--pt-pc-glyph-y:50%;}
 /* Legacy mobile info links are excluded using the existing rewritten M href. */
 @media(forced-colors:active){html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a)::after{display:none}html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):not([hidden]){padding:3px!important}}
+
+/* CompactPublic03: short visible captions; retain full accessible link names. */
+html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):has(>.lf):has(>.ls)>.lf{
+ display:inline!important;position:absolute!important;inline-size:1px;block-size:1px;
+ padding:0!important;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap!important;
+}
+html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):has(>.lf):has(>.ls)>.ls{display:inline!important}
