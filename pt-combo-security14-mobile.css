@@ -516,8 +516,17 @@ input[type="checkbox"] { border-radius: 8px; }
 @media not (forced-colors:active) {
   .list > .combo:not(.ghost,.arch,.sel,.dragging) { border-color:color-mix(in srgb,var(--text) 32%,var(--line)); border-inline-start-color:var(--pt-cb-accent,var(--accent)); box-shadow:0 2px 6px #0003; }
   .list > .combo.hasvid:not(.ghost,.arch,.sel,.dragging) { border-color:var(--pt-cb-accent,var(--accent)); }
-  .combo[data-compact-closed] .compact-toggle:not(:disabled) { background:color-mix(in srgb,var(--pt-cb-accent,var(--accent)) 25%,var(--panel)); background-image:none; border:2px solid var(--pt-cb-accent,var(--accent)); color:var(--text); font-weight:800; }
-  .combo .cb-starter-go:not(:disabled) { background:#0969a8; background-image:none; color:#fff; border:1px solid #87d5ff; font-weight:800; }
-  .combo .cb-starter-go:not(:disabled):hover { background:#07578e; }
+  /* ComboRect04: PROJECT T metal finish, with distinct action colors. */
+  .combo .compact-toggle { --cb-act-edge:var(--pt-cb-accent,var(--accent)); --cb-act-top:#34363b; --cb-act-bottom:#101216; --cb-act-top:color-mix(in srgb,var(--cb-act-edge) 42%,#101216); --cb-act-bottom:color-mix(in srgb,var(--cb-act-edge) 13%,#08090b); }
+  .combo .cb-starter-go { --cb-act-edge:#87d5ff; --cb-act-top:#22558e; --cb-act-bottom:#06192f; }
+  .combo .chead > :is(.compact-toggle,.cb-starter-go):not(:disabled,[aria-disabled="true"]) {
+    background:linear-gradient(135deg,transparent 84%,#ffffff66 84.5%,#ffffff22 87%,transparent 87.5%),linear-gradient(180deg,#ffffff40 0%,#ffffff12 9%,#ffffff05 46%,#00000024 49%,transparent 53%,#00000035 92%,#ffffff1c 100%),linear-gradient(155deg,var(--cb-act-top),var(--cb-act-bottom) 78%)!important;
+    color:#fff!important; border:1px solid var(--cb-act-edge)!important; border-radius:999px;
+    box-shadow:inset 0 0 0 1px #06080b,inset 0 2px 0 #ffffffa0,inset 0 -2px 0 var(--cb-act-edge),inset 0 -4px 4px #0008!important;
+    font-weight:800;
+  }
+  .combo .chead > :is(.compact-toggle,.cb-starter-go):not(:disabled,[aria-disabled="true"]):hover {filter:brightness(1.12);}
+  .combo .chead > :is(.compact-toggle,.cb-starter-go):not(:disabled,[aria-disabled="true"]):active {filter:brightness(.88);}
+  .combo .chead > :is(.compact-toggle,.cb-starter-go):focus-visible {outline:2px solid var(--cb-act-edge);outline-offset:2px;}
 }
 @media (pointer:coarse) { .combo .chead > :is(.cb-starter-go,.compact-toggle) { min-height:44px; } }
