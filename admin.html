@@ -623,7 +623,9 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
 #secLive .ptla-table th:nth-child(1){width:46%}
 #secLive .ptla-table th:nth-child(2){width:16%}
 #secLive .ptla-table th:nth-child(3){width:25%}
-#secLive .ptla-table th:nth-child(4){width:13%}
+#secLive .ptla-table th:nth-child(4){width:19%}
+#secLive .ptla-table th:nth-child(1){width:40%}
+#secLive .ptla-row-actions .btn{margin:2px;min-height:34px}
 #secLive .ptla-table td{vertical-align:middle;padding:9px 6px}
 #secLive .ptla-table td:first-child strong{display:block;overflow-wrap:anywhere}
 #secLive .ptla-url{display:block;font-size:12px;color:var(--sub);overflow-wrap:anywhere}
@@ -692,7 +694,7 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
 <section class="ptla-block" aria-labelledby="ptla-form-title">
 <div class="ptla-heading"><h3 id="ptla-form-title">チャンネル登録</h3><button class="btn" id="ptla-named-bulk" type="button" disabled>プレイヤーから一括登録</button></div>
 <form class="pt-live-admin-form" id="ptla-named-form"><label>チャンネルURL<input id="ptla-named-url" type="url" inputmode="url" maxlength="2000" placeholder="https://www.twitch.tv/..." required></label><label>登録名<input id="ptla-named-name" maxlength="120" required></label><div class="ptla-form-actions"><button class="btn primary" id="ptla-named-save" type="submit" disabled>登録する</button><button class="btn" id="ptla-named-cancel" type="button" hidden>キャンセル</button></div></form>
-<p id="ptla-named-status" role="status">登録一覧を読み込み中</p><div id="ptla-named-reauth" hidden></div>
+<div id="ptla-pending-replace" hidden class="ptla-note"><label>新しいチャンネルURL<input id="ptla-pending-new-url" type="url" inputmode="url" maxlength="2000" placeholder="同じサービスの新URL"></label><button class="btn" id="ptla-pending-replace-save" type="button" disabled>旧URLを停止して新URLを確認待ちに追加</button><p class="muted">両URLが同一の公開プレイヤーに紐付く場合のみ。旧登録は削除しません。</p></div><p id="ptla-named-status" role="status">登録一覧を読み込み中</p><div id="ptla-named-reauth" hidden></div>
 <p id="ptla-named-bulk-status" role="status" class="muted">公開プレイヤーの登録済みURLのみ追加。既存登録・取得設定は変更しません。</p>
 <details id="ptla-named-bulk-details" hidden><summary>URL未登録・保留の内訳</summary><ul id="ptla-named-bulk-holds"></ul></details>
 </section>
@@ -718,7 +720,7 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
 <script src="net-admin-punish.js?v=net-admin-frame-priority-20261213" defer></script>
 <script src="net-host.js?v=current-net03" defer></script>
 <script src="pt-ui-characters.js" defer></script>
-<script src="admin-live.js?v=live-admin-unified29" defer></script>
+<script src="admin-live.js?v=live-admin-auto34" defer></script>
 <script src="admin.js?v=live-admin-auth-recovery26&amp;sitewideui03-header&amp;ptui=ui03-20261209-r1&amp;ptpoll=poll-tab-20261211-r1&amp;ptmove=reserved-ids-1&amp;ptsheet=approved-conflict-20261211&amp;answermerge=01&amp;ptsec=preview02" defer></script>
 <script src="admin-move-media.js?v=video-revision01-secdeep04&amp;stillfresh=01" defer></script>
 <script src="admin-move-icons.js?v=closeui02" defer></script>
