@@ -832,3 +832,6 @@ html body .ptc-modal .ptc-dialog {
     border-radius: 3px;
   }
 }
+
+/* CompactPublic01: duplicate VS links are not displayed; keep their DOM for existing navigation scripts. */
+html body .vsgo:has(>a.vsgo-btn){display:none!important}
