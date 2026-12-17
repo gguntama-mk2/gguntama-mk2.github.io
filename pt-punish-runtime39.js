@@ -163,7 +163,7 @@ const LBL={h:"ヒート中",b:"ヒート発動",r:"レイジ中",d:"デビル",w
 if(p.he)tg+='<span class="bd he" title="ヒートが発動していないとき使うと、ヒートが発動する技（ヒート発動技）">ヒート発動技</span>';if(nt&& !p.cmd.includes(nt.replace(/に$/,"")))cb+='<span class="bd n" title="'+esc(nt)+'">'+esc(nt)+"</span>";let l4="";for(const t of p.cn||[])l4+=t==="立"?'<span class="bd sS" title="しゃがみ状態の相手には上段が当たらないので、相手が立っているときだけ使える技です">相手立ち状態限定</span>':'<span class="bd sC" title="しゃがみ状態の相手にだけ当たる技です">相手しゃがみ状態限定</span>';for(const w of p.wl||[])l4+='<span class="bd w '+(w.lv==="強"?"s":"m")+'" title="壁際でヒットすると壁やられ('+w.lv+')を誘発します'+(w.q?"（"+w.q+"）":"")+'">壁やられ('+w.lv+")"+(w.q?"<small>"+esc(w.q)+"</small>":"")+"</span>";for(const g of p.gm||[])l4+='<span class="bd g'+(g.f?" f":"")+'" title="'+esc(g.tip)+'を誘発します">'+g.t+(g.q?"<small>"+esc(g.q)+"</small>":"")+"</span>";const jc=p.hd?hdKey(p.cmd):jkey(p.cmd),jn=jm&&(!p.ck||p.hd)?jm(jc):0;
 if(PN_COMPACT_M){
  const eligible=!p.ck||p.hd;
- return '<div class="pc pn-compact'+(p.cond?' cd':'')+(p.uk?' uk':'')+(p.hs?' hs':p.he?' he':'')+(jn?' pn-has-combo':'')+'"'+(eligible?' data-pn-cmd="'+esc(jc)+'"':'')+' data-pn-name="'+esc(p.name)+'"><div class="pn-summary"><div class="l1"><b class="cmd">'+esc(p.cmd)+'</b><span class="fr1">発生'+(p.adminStartup!==undefined?esc(p.adminStartup):p.f+'F'+(p.p?'～':''))+'</span></div><span class="nm">'+esc(p.name)+'</span>'+atkHtml(p.at)+'<div class="l3">'+(p.dmg?'<span class="dm">'+esc(p.dmg)+'</span>':'')+(p.badge?'<span class="bd">'+esc(p.badge)+'</span>':'')+tg+cb+hitShort+'</div>'+(l4?'<div class="l4">'+l4+'</div>':'')+'</div><div class="pn-actions"><button type="button" class="pn-action" data-pn-action="detail" aria-label="'+esc(p.name)+'の技詳細">詳細</button>'+(eligible?'<button type="button" class="pn-action pn-combo" data-pn-action="combo" data-jump="'+esc(jc)+'" data-jn="'+esc(p.name)+'"'+(jn?'':' hidden')+'>コンボへ'+(jn?' '+jn+'件':'')+'</button>':'')+'</div></div>';
+ return '<div class="pc pn-compact'+(p.cond?' cd':'')+(p.uk?' uk':'')+(p.hs?' hs':p.he?' he':'')+(jn?' pn-has-combo':'')+'"'+(eligible?' data-pn-cmd="'+esc(jc)+'"':'')+' data-pn-name="'+esc(p.name)+'"><div class="pn-summary"><div class="l1"><b class="cmd">'+esc(p.cmd)+'</b><span class="fr1">発生'+(p.adminStartup!==undefined?esc(p.adminStartup):p.f+'F'+(p.p?'～':''))+'</span></div><span class="nm">'+esc(p.name)+'</span>'+atkHtml(p.at)+'<div class="l3">'+(p.dmg?'<span class="dm">'+esc(p.dmg)+'</span>':'')+(p.badge?'<span class="bd">'+esc(p.badge)+'</span>':'')+tg+cb+hitShort+'</div>'+(l4?'<div class="l4">'+l4+'</div>':'')+'</div><div class="pn-actions"><button type="button" class="pn-action" data-pn-action="detail" aria-label="'+esc(p.name)+'の技詳細">詳細</button>'+'</div></div>';
 }
 return'<div class="pc'+(p.cond?" cd":"")+(p.uk?" uk":"")+(jn?" jp":"")+(p.hs?" hs":p.he?" he":"")+'"'+(jn?' role="button" tabindex="0" data-jump="'+esc(jc)+'" data-jn="'+esc(p.name)+'" title="'+esc(p.name)+"：押すと、この技から始まる通常ヒットのコンボ（"+jn+'件）をコンボ集で開きます"':' title="'+esc(p.name)+'"')+'><div class="l1"><b class="cmd">'+esc(p.cmd)+'</b><span class="fr1">発生'+(p.adminStartup!==undefined?esc(p.adminStartup):p.f+"F"+(p.p?"～":""))+"</span></div>"+'<span class="nm">'+esc(p.name)+"</span>"+atkHtml(p.at)+'<div class="l3">'+(p.dmg?'<span class="dm">'+esc(p.dmg)+"</span>":"")+(p.badge?'<span class="bd">'+esc(p.badge)+"</span>":"")+tg+cb+hitShort+(jn?'<span class="bd j">コンボ'+jn+"件</span>":"")+"</div>"+(l4?'<div class="l4">'+l4+"</div>":"")+"</div>";}
 const pick=(list,maxSt,launchOnly)=>list.filter(p=>p.f<=maxSt&&(!launchOnly||p.tier>=1));const isSit=p=> /^シットジャブ/.test(p.name||"")||(p.f===10&& /^(2LP|1LP|しゃがみ中LP)$/.test(p.cmd||""));const sitOK=(low,g,others)=>low&&g===10&& !others.length;function forcedCrouch(a){return/^[-\u2212\u2013]\s*\d+\s*s/i.test(String(a.guard||"").trim());}
@@ -181,7 +181,7 @@ function renderReady(need,paint){const seq=++renderSeq;const active=()=>shown&&s
 loadRetry.addEventListener("click",()=>{if(shown&&!loadRetry.hidden)render();});
 function renderMine(){const c0=charOf(current)||CHARACTERS[0];renderReady([c0].filter(c=>c&&PTMV.isLazy(c0.id)),renderMine0);}
 
-/* Mobile disclosure uses native page scroll; only explicit button taps navigate. */
+/* Mobile disclosure uses native page scroll; short taps on accent-framed cards navigate. */
 function tapAllowed(dx,dy,elapsed,canceled){return !canceled&&elapsed>=0&&elapsed<500&&Math.hypot(dx,dy)<=10;}
 let pnGesture=null,pnDetail=null;
 function compactMatcher(){return window.CB&&typeof CB.matcher==="function"?CB.matcher(current):null;}
@@ -189,10 +189,16 @@ function updateCompactLinks(){
  if(!PN_COMPACT_M)return;
  jm=compactMatcher();
  for(const card of body.querySelectorAll(".pn-compact[data-pn-cmd]")){
-  const b=card.querySelector('[data-pn-action="combo"]');if(!b)continue;
+  const b=card.querySelector(".pn-summary");if(!b)continue;
   const n=jm?jm(card.dataset.pnCmd):0;
-  b.hidden=!n;card.classList.toggle("pn-has-combo",!!n);
-  if(n){b.textContent="コンボへ "+n+"件";b.setAttribute("aria-label",card.dataset.pnName+"の通常ヒットコンボ "+n+"件を開く");}
+  card.classList.toggle("pn-has-combo",!!n);
+  if(n){
+   b.setAttribute("role","button");b.tabIndex=0;b.dataset.pnAction="combo";b.dataset.jump=card.dataset.pnCmd;b.dataset.jn=card.dataset.pnName;
+   b.setAttribute("aria-label",card.dataset.pnName+"の通常ヒットコンボ "+n+"件を開く");
+   b.title="コンボ "+n+"件";
+  }else{
+   b.removeAttribute("role");b.removeAttribute("tabindex");b.removeAttribute("data-pn-action");b.removeAttribute("data-jump");b.removeAttribute("data-jn");b.removeAttribute("aria-label");b.removeAttribute("title");
+  }
  }
 }
 function openCompactDetail(card){
@@ -203,11 +209,12 @@ function openCompactDetail(card){
   pnDetail.append(content,close);root.append(pnDetail);
  }
  const source=card.querySelector(".pn-summary");if(!source)return;
- pnDetail.querySelector(".pn-detail-content").replaceChildren(source.cloneNode(true));
+ const copy=source.cloneNode(true);for(const attr of ["role","tabindex","data-pn-action","data-jump","data-jn","aria-label","title"])copy.removeAttribute(attr);
+ pnDetail.querySelector(".pn-detail-content").replaceChildren(copy);
  if(!pnDetail.open)pnDetail.showModal();
 }
 if(PN_COMPACT_M){
- const action=e=>e.target.closest?.("[data-pn-action]");
+ const action=e=>e.target.closest?.("[data-pn-action]")||e.target.closest?.(".pn-has-combo")?.querySelector('.pn-summary[data-pn-action="combo"]');
  root.addEventListener("pointerdown",e=>{
   const b=action(e);pnGesture=b&&e.isPrimary&&e.button===0?{button:b,id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,canceled:false,ok:false}:null;
  },{passive:true});
@@ -232,6 +239,11 @@ if(PN_COMPACT_M){
    jumpFrom(b);
   }
  });
+ root.addEventListener("keydown",e=>{
+  const b=e.target;if(b?.classList?.contains("pn-summary")&&b.dataset.pnAction==="combo"&&(e.key==="Enter"||e.key===" ")){
+   e.preventDefault();if(!e.repeat&&compactMatcher()?.(b.dataset.jump))jumpFrom(b);
+  }
+ });
  document.addEventListener("pt-combo-links-updated",()=>{if(shown)updateCompactLinks();});
 }
 function renderMine0(){if(PN_COMPACT_M)jm=compactMatcher();const c=charOf(current)||CHARACTERS[0];const hasNet=hasNetOf(c);const stance=pref.stance==="crouch"?"crouch":"stand";let html='<h2 class="pt">'+esc(c.name)+"<small>"+esc(c.en)+"</small></h2>"+'<p class="sub">ガードして-N Fの不利なら<b>発生N F以内</b>の技が確定反撃になります。キャラは上のボタンで切り替えられます。'+(hasNet?"表は<b>立ち</b>（相手が立っている）と<b>しゃがみ</b>（技表で-11sのように「s」が付く技のあと。相手は強制しゃがみで、上段は当たりません）で分かれています。":"")+"</p>";html+='<div class="filters">';if(hasNet)html+='<div class="fgrp"><span class="lbl">状態</span><button type="button" class="chip" data-stance="stand" aria-pressed="'+(stance==="stand")+'">立ち</button><button type="button" class="chip" data-stance="crouch" aria-pressed="'+(stance==="crouch")+'">しゃがみ</button></div>';html+='<div class="fgrp"><label class="lbl" for="pn-cap">不利フレーム</label><select id="pn-cap"><option value="0">すべて</option>'+FRAMES.map(n=>'<option value="'+n+'"'+(pref.cap===n?" selected":"")+">-"+n+"F（発生"+n+"F以内）</option>").join("")+"</select></div>"+sortSel(["",""])+'<div class="fgrp"><button type="button" class="chip" data-launch aria-pressed="'+pref.launch+'">浮き・コンボ始動の技だけ</button>'+(hasNet?'<button type="button" class="chip" data-nocond aria-pressed="'+pref.nocond+'">条件付きの技を隠す</button>':"")+"</div></div>"+LEGEND+(hasNet?LEGEND3:"")+LEGEND2;const rows=(hasNet?netRows(c,stance):punishers(c)).filter(r=>(!pref.cap||r.f<=pref.cap)&&(!pref.launch||r.tier>=1)&&(!pref.nocond|| !r.cond));if(!rows.length){html+='<div class="empty">'+(hasNet&& !(netRows(c,stance)||[]).length?"このキャラの該当する状態の確定反撃表はありません。":"条件に合う技がありません。")+"</div>";}else if(hasNet){const groups=new Map();for(const r of rows){if(!groups.has(r.f))groups.set(r.f,[]);groups.get(r.f).push(r);}
@@ -245,7 +257,10 @@ root.getElementById("pn-opp").value=oid;root.getElementById("pn-min").value=Stri
 rows.sort((x,y)=>(pref.sort==="desc"?y.g-x.g:x.g-y.g)||x.m.k-y.m.k);const total=rows.length,view=rows.slice(0,limit),cnts={};for(const r of rows)cnts[r.g]=(cnts[r.g]||0)+1;root.getElementById("pn-stat").innerHTML="<b>"+esc(opp.name)+"</b>の-"+pref.min+(pref.min===MAXG?"F":"F～-"+MAXG+"F")+"の技：<b>"+total+"</b>件";let html="",lastG=null;for(const r of view){if(r.g!==lastG){lastG=r.g;html+='<h2 class="gh"><span class="n">-'+r.g+'F</span><span class="cnt">該当'+cnts[r.g]+"技</span></h2>";}
 const low=hasNetOf(me)&&forcedCrouch(r.a),bs=bestFor(me,r.g,low),cs=bs?[]:cands(me,r.g,low);const key=me.id+"|"+opp.id+"|"+r.m.k,done= !!pref.chk[key];html+='<article class="mv '+(low?"sC":"sS")+(done?" done":"")+'"><div><h3>'+esc(r.m.name)+'</h3><div class="mm"><b class="cmd">'+esc(r.a.command||"")+'</b><span class="gd">ガード '+esc(r.a.guard)+'</span><span class="hh">'+esc(r.a.attack||"")+(r.a.startup&&r.a.startup!=="-"?"・発生"+esc(r.a.startup):"")+"</span>"+(low?'<span class="bd c sC" title="ガード硬直差に「s」が付く技です。ガード後に相手が強制しゃがみ状態になり、上段は当たらないため、しゃがみの表から反撃を選んでいます">しゃがみの表</span>':"")+"</div>"+'<label class="chk"><input type="checkbox" data-chk="'+esc(key)+'"'+(done?" checked":"")+"> 確認済み</label></div>"+(bs?bestHtml(bs):'<div class="chips">'+(cs.length?cs.map(chipHtml).join(""):'<p class="none">使用キャラの反撃候補がありません。</p>')+"</div>")+"</article>";}
 if(total>view.length)html+='<p style="text-align:center"><button type="button" class="more" data-next>さらに表示（残り'+(total-view.length)+"件）</button></p>";if(!total)html+='<div class="empty">条件に合う技がありません。</div>';root.getElementById("pn-list").innerHTML=html;updateCompactLinks();}
-function render(){dirty=false;jm=(window.CB&&typeof CB.matcher==="function")?CB.matcher(current):null;for(const t of root.querySelectorAll(".tab"))t.setAttribute("aria-selected",String(t.dataset.mode===pref.mode));if(pref.mode==="opp")renderOpp();else{body.dataset.view="mine";renderMine();}}
+function render(){if(PN_COMPACT_M&&!window.PROJECT_T_AUTH_API_BASE&&!root.querySelector(".pn-preview-note")){
+ const note=document.createElement("p");note.className="pn-preview-note";note.setAttribute("role","note");note.textContent="プレビュー：本番の管理者設定は未取得です。内蔵の確定反撃表を表示しています。";
+ root.querySelector(".tabs").after(note);
+ }dirty=false;jm=(window.CB&&typeof CB.matcher==="function")?CB.matcher(current):null;for(const t of root.querySelectorAll(".tab"))t.setAttribute("aria-selected",String(t.dataset.mode===pref.mode));if(pref.mode==="opp")renderOpp();else{body.dataset.view="mine";renderMine();}}
 if(window.PTNetPub)PTNetPub.load().then(ch=>{if(!ch)return;for(const k of Object.keys(cache))if(k.indexOf("|")>=0)delete cache[k];if(shown)render();else dirty=true;});
 root.addEventListener("click",e=>{const t=e.target.closest?e.target.closest("button"):null;if(!t)return;if(t.dataset.mode){pref.mode=t.dataset.mode;save();limit=PAGE_N;render();}
 else if(t.dataset.stance){pref.stance=t.dataset.stance;save();render();}

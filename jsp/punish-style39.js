@@ -309,4 +309,10 @@ input[type="checkbox"] { border-radius: 8px; }
 .pn-detail .pn-summary .l1{display:flex;justify-content:space-between;gap:6px}
 .pn-detail .pn-summary .nm{overflow-wrap:anywhere;color:var(--sub)}
 .pn-detail>.pn-action{display:block;width:100%;margin-top:12px}
+
+/* Compact04: PC-equivalent accent frame; the separate detail control remains. */
+.pc.pn-compact.pn-has-combo{border-color:var(--accent);border-style:solid;cursor:pointer}
+.pc.pn-compact.pn-has-combo .pn-summary:focus-visible{outline:2px solid var(--ok,var(--accent));outline-offset:-2px;border-radius:4px}
+.pc.pn-compact.pn-has-combo .pn-summary{cursor:pointer;touch-action:pan-y}
+.pn-preview-note{font-size:.75rem;line-height:1.4;color:var(--sub);margin:5px 0 7px}
 `;
