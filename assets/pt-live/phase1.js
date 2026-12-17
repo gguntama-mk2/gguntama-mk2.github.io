@@ -56,9 +56,9 @@
   const ready=fresh(),available=ready&&activeProvider(),lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=labels[provider];
-  $('live-twitch-status').textContent=ready?'取得正常':loading?'取得中':'準備中';
-  $('live-status').textContent=provider==='youtube'?'YouTube：API承認待ち':provider==='chzzk'?'CHZZK：公式取得準備中':ready?'Twitch登録配信者を表示中':loading?'Twitch配信情報を取得中':enabled?'Twitch配信情報は未確認です':'Twitch先行公開準備中';
-  $('live-observed').textContent=available?'最終取得：'+new Date(snapshot.stamp*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+' JST':'最終取得：未確認';
+  $('live-twitch-status').textContent='Twitch';
+  $('live-status').textContent='';
+  $('live-observed').textContent='';
   const rows=available?snapshot.rows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
   list.replaceChildren();
@@ -68,11 +68,11 @@
    if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','選手プロフィール');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
    view.append(text('small','視聴者数'),text('strong',r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人'));item.append(thumbnail(r),main,view);list.append(item);
   }
-  $('live-count').textContent=available?'件数：'+rows.length:'件数：未確認';
-  $('live-filter-summary').textContent=available?'取得済み登録配信を表示':'未確認';
+  $('live-count').textContent=available?'件数：'+rows.length:'';
+  $('live-filter-summary').textContent=available?rows.length+'件の配信を表示':'';
   $('live-empty').hidden=rows.length>0;
-  $('live-empty-title').textContent=provider==='youtube'||provider==='chzzk'?'準備中':available?'該当する配信はありません':loading?'配信情報を取得しています':'配信状況は未確認です';
-  $('live-empty-detail').textContent=available?'取得済みTwitchデータ内の件数です。':provider==='youtube'?'API承認待ち・通信停止中':provider==='chzzk'?'公式取得経路の準備中':'取得開始後に一覧が表示されます。';
+  $('live-empty-title').textContent=available?'該当する配信はありません':loading?'読み込み中':'現在表示できる配信情報はありません';
+  $('live-empty-detail').textContent='';
   refresh.disabled=!enabled||!activeProvider()||loading||Date.now()-lastAttempt<COOLDOWN;
  }
  async function readBounded(response){
