@@ -278,4 +278,43 @@ input[type="checkbox"] { border-radius: 8px; }
     box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
   }
 }
+
+/* Compact02 M-only: uniform fixed-size move cards; long tags remain scrollable. */
+.fr{margin:0 0 8px;padding:6px 7px 8px;border-radius:10px}
+.fr h3{margin:0 0 5px;gap:4px 7px}
+.fr .chips,.mv .chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:start}
+.fr .pc,.mv .pc{box-sizing:border-box;min-height:132px!important;height:132px!important;max-height:132px!important;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:6px;border-radius:8px;display:flex;flex-direction:column;gap:2px;background:var(--pt-neutral-inset-bg,var(--panel2,var(--bg)))}
+.pc>*{flex:none;min-width:0}
+.pc .l1{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:3px;min-height:20px}
+.pc .cmd{font-size:.8rem;line-height:1.2;overflow-wrap:anywhere}
+.pc .fr1{font-size:.63rem;white-space:normal;text-align:right;max-width:5em}
+.pc .nm{font-size:.69rem;line-height:1.25;min-height:0;margin:0;overflow-wrap:anywhere}
+.pc .at,.pc .l3,.pc .l4{gap:2px 3px;margin:0;flex-wrap:wrap;align-items:center;line-height:1.2}
+.pc :is(.bd,.ab){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.63rem;padding:1px 4px}
+.pc .dm{font-size:.74rem}
+@media(max-width:319px){.fr .chips,.mv .chips{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact03: no nested scrolling in a move card. Full content is available in a modal detail. */
+.fr .pc.pn-compact,.mv .pc.pn-compact{height:152px!important;min-height:152px!important;max-height:152px!important;overflow:hidden!important;overscroll-behavior:auto!important;touch-action:pan-y;display:grid;grid-template-rows:minmax(0,1fr) 44px;gap:3px;padding:5px}
+.pn-summary{min-height:0;min-width:0;overflow:hidden;touch-action:pan-y;display:flex;flex-direction:column;gap:2px}
+.pn-summary>*{flex:none;min-width:0}
+.pn-actions{display:flex;gap:3px;align-items:stretch;touch-action:pan-y}
+.pn-action{box-sizing:border-box;min-width:0;min-height:44px;flex:1;white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:.69rem;font-weight:700;padding:3px 2px;border:1px solid var(--line);border-radius:6px;background:var(--pt-neutral-card-bg,var(--panel));color:var(--text);touch-action:pan-y;cursor:pointer}
+.pn-action[hidden]{display:none!important}
+.pn-combo{border-color:var(--accent);color:var(--text);background:var(--accent-soft,var(--panel2))}
+.pn-has-combo{border-color:var(--accent)}
+.pn-detail{box-sizing:border-box;width:min(92vw,420px);max-height:80dvh;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+.pn-detail::backdrop{background:#0009}
+.pn-detail .pn-summary{overflow:visible;gap:5px}
+.pn-detail .pn-summary .l1{display:flex;justify-content:space-between;gap:6px}
+.pn-detail .pn-summary .nm{overflow-wrap:anywhere;color:var(--sub)}
+.pn-detail>.pn-action{display:block;width:100%;margin-top:12px}
+
+/* Compact04: PC-equivalent accent frame; the separate detail control remains. */
+/* Compact06: the mobile metallic skin deliberately neutralizes --accent on the host. Use the existing inherited navigation theme token for semantic link frames only. */
+#pn-body .pc.pn-compact.jp.pn-has-combo{border-color:var(--pt-m-jump-accent,var(--accent))!important;border-style:solid!important;box-shadow:inset 0 0 0 1px var(--pt-m-jump-accent,var(--accent))!important;cursor:pointer}
+@media(forced-colors:active){#pn-body .pc.pn-compact.jp.pn-has-combo{border-color:LinkText!important;box-shadow:none!important}}
+.pc.pn-compact.pn-has-combo .pn-summary:focus-visible{outline:2px solid var(--pt-m-jump-accent,var(--accent));outline-offset:-2px;border-radius:4px}
+.pc.pn-compact.pn-has-combo .pn-summary{cursor:pointer;touch-action:pan-y}
+.pn-preview-note{font-size:.75rem;line-height:1.4;color:var(--sub);margin:5px 0 7px}
 `;

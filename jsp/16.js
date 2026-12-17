@@ -164,6 +164,24 @@ input[type="checkbox"] { border-radius: 8px; }
     border-bottom-color:var(--pt-low-empty-edge,var(--line));
   }
 }
+
+/* Compact02 M-only: use natural height and native existing disclosure. */
+.grid{--glh:0px;--rowh:1.65rem;grid-template-columns:minmax(0,1fr);gap:6px}
+.ent,.ent.open{height:auto;min-height:0;overflow:visible;padding:8px 9px;border-radius:10px;box-shadow:none}
+.ent .term{font-size:.95rem;line-height:1.3}
+.ent .term .y{font-size:.68rem;margin-top:0}
+.ent .badges{margin:3px 0 0;gap:4px}
+.ent .more,.ent:not(.clip):not(.open) .more{display:inline-block;min-height:36px;padding:2px 7px}
+.ent .more::before{inset:0}
+.ent .desc{margin:4px 0 0;font-size:.82rem;line-height:1.45;-webkit-line-clamp:2;line-clamp:2}
+.ent.open .desc{display:block;overflow:visible}
+.ent .foot{margin-top:3px;padding:0}
+.ent .meta{margin:3px 0 0;font-size:.74rem;line-height:1.4}
+.ent .meta.rl .k{margin-top:5px}
+.ent .rchip{min-height:32px;padding:2px 6px;font-size:.73rem;margin:1px 3px 1px 0}
+.ent:not(.open) .meta.rl .chips{max-height:34px}
+.ent.open .meta.rl .chips{max-height:none}
+.gh{margin:10px 0 5px;font-size:.95rem}
 `;const host=document.getElementById("glHost");if(!host)return;if(!host.attachShadow){host.textContent="このブラウザでは用語集を表示できません。新しいバージョンのブラウザでお試しください。";return;}
 const root=host.attachShadow({mode:"open"});const TERM_ICON={"トルネード":"tornado","パワークラッシュ":"powercrush","ヒート発動技":"heatengage","ヒートバースト":"heatengage","ヒートダッシュ":"heatengage","回復可能体力":"recoverable","ホーミング":"homing","ウォールブレイク":"wallbreak","ウォールブラスト":"wallblast","ハードウォールブレイク":"hardwallbreak","フロアブレイク":"floorbreak","ハードフロアブレイク":"hardfloorbreak","フロアブラスト":"floorblast"};const termIcon=t=>TERM_ICON[t]?'<img class="ti" src="icons/'+TERM_ICON[t]+'.webp" alt="" width="28" height="28" draggable="false">':"";const CATS=GL_DATA.cats,SRCS=GL_DATA.src;const T=GL_DATA.terms.map((r,i)=>({i,c:r[0],s:r[1],t:r[2],y:r[3],a:r[4],r:r[5],u:r[6],d:r[7]}));const PREF_KEY="tekken-glossary-v1";const nrm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[\s・･]/g,"");for(const e of T){e.n=nrm([e.t,e.y].concat(e.a).join(" "));e.nt=nrm(e.t);e.nd=nrm(e.d);}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");const ROWS=[["あ","ぁあぃいぅうぇえぉお"],["か","かがきぎくぐけげこご"],["さ","さざしじすずせぜそぞ"],["た","ただちぢっつづてでとど"],["な","なにぬねの"],["は","はばぱひびぴふぶぷへべぺほぼぽ"],["ま","まみむめも"],["や","ゃやゅゆょよ"],["ら","らりるれろ"],["わ","わをんゎゐゑ"]];const rowOf=y=>{const c=nrm(y).charAt(0);for(const[k,cs]of ROWS)if(cs.includes(c))return k;return"他";};const cmp=(a,b)=>a.y.localeCompare(b.y,"ja")||a.t.localeCompare(b.t,"ja");const byYomi=T.slice().sort(cmp);const st={q:"",scope:"all",cat:"all",view:"cat"};try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");if(p.view==="kana")st.view="kana";if(p.scope==="g"||p.scope==="t")st.scope=p.scope;}catch(_){}

@@ -255,6 +255,19 @@ input[type="checkbox"] { border-radius: 8px; }
     box-shadow:var(--pt-low-empty-glint,0 4px 0 var(--pop-shadow,rgba(0,0,0,.5)));
   }
 }
+
+/* Compact02 M-only: two compact stage cards, original details remain unchanged. */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch;grid-auto-rows:1fr}
+.grid>.card{height:100%;min-width:0;display:flex;flex-direction:column;border-radius:10px;box-shadow:none}
+.grid>.card>.pic{width:100%;flex:none;aspect-ratio:16/9}
+.grid>.card .pic .zoom{right:3px;bottom:3px;font-size:.63rem;padding:1px 5px}
+.grid>.card>.info{display:flex;flex-direction:column;flex:1;min-width:0;padding:5px 6px 6px}
+.grid>.card .nm{font-size:.76rem;line-height:1.25;overflow-wrap:anywhere}
+.grid>.card .ja{font-size:.65rem;line-height:1.2;margin-top:2px}
+.grid>.card .tags{gap:2px;margin-top:4px}
+.grid>.card .tg{font-size:.62rem;padding:1px 4px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.grid>.card .tg .gi{margin-left:0;margin-right:2px}
+@media(max-width:319px){.grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}}
 `;const FILTERS=[["all","すべて"],["wall","ウォール系"],["floor","フロア系"],["balc","バルコニー"],["multi","階層変化"],["none","ギミックなし"]];const match=(s,f)=>f==="all"||(f==="wall"&&s.wall)||(f==="floor"&&s.floor)||(f==="balc"&&s.balc)||(f==="multi"&&s.multi)||(f==="none"&&s.none);const st={q:"",f:"all"};let shown=false,openIdx= -1,lastFocus=null,htmlOverflow="";root.innerHTML="<style>"+CSS+`</style>
 <div class="wrapsg">
   <div class="sbox"><input class="search" id="sg-q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" aria-label="ステージを検索" placeholder="ステージ名・ギミック・キャラで検索"></div>
