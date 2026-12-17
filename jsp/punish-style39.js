@@ -311,7 +311,8 @@ input[type="checkbox"] { border-radius: 8px; }
 .pn-detail>.pn-action{display:block;width:100%;margin-top:12px}
 
 /* Compact04: PC-equivalent accent frame; the separate detail control remains. */
-.pc.pn-compact.pn-has-combo{border-color:var(--accent);border-style:solid;cursor:pointer}
+#pn-body .pc.pn-compact.jp.pn-has-combo{border-color:var(--accent,#e4bc58)!important;border-style:solid!important;box-shadow:inset 0 0 0 1px var(--accent,#e4bc58);cursor:pointer}
+@media(forced-colors:active){#pn-body .pc.pn-compact.jp.pn-has-combo{border-color:LinkText!important;box-shadow:none}}
 .pc.pn-compact.pn-has-combo .pn-summary:focus-visible{outline:2px solid var(--ok,var(--accent));outline-offset:-2px;border-radius:4px}
 .pc.pn-compact.pn-has-combo .pn-summary{cursor:pointer;touch-action:pan-y}
 .pn-preview-note{font-size:.75rem;line-height:1.4;color:var(--sub);margin:5px 0 7px}
