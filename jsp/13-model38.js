@@ -312,7 +312,15 @@ $("tip").hidden=seen;$("tipClose").onclick=()=>{$("tip").hidden=true;try{localSt
 const THEME_KEY="tekken-checksheet-theme";const THEME_BG={navy:"#1a1c2c",heat:"#15110e",gold:"#0d0d10",steel:"#0f141a",jade:"#0e1815",dojo:"#f3efe6"};function applyTheme(t){if(!THEME_BG[t])t="gold";document.documentElement.setAttribute("data-theme",t);const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",THEME_BG[t]);const sel=document.getElementById("theme");if(sel)sel.value=t;}
 (function initTheme(){let t="gold";try{t=localStorage.getItem(THEME_KEY)||"gold";}catch(_){}
 applyTheme(t);document.getElementById("theme").addEventListener("change",e=>{applyTheme(e.target.value);try{localStorage.setItem(THEME_KEY,e.target.value);}catch(_){}});})();load();initTip();numJumpSetup({host:$("numJump"),cellOf:()=>null,refilter:()=>renderList(),top:()=>{const tp=document.querySelector(".top");return(tp?tp.offsetHeight:0)+sqStuckH();}});sqSetup({input:$("q"),top:()=>{const tp=document.querySelector(".top");return tp?tp.offsetHeight:0;},full:true});{let mp=null;shSetup({rows:()=>[...document.querySelectorAll("#list .card[data-i]")],info:el=>{if(!mp||mp.src!==M){mp={src:M,map:new Map(M.map(m=>[String(m.i),m]))};}const m=mp.map.get(el.dataset.i);return m?{idx:m.o,nums:m.nums,hay:m.q,qa:m.qa,cols:m.cols,cmd:normQ((m.a.command||"")+" "+((m.a.ci||"").replace(/[.^]/g,"")))}:null;},cellOf:(el,id)=>el.querySelector('.cell[data-col="'+id+'"]'),badge:true});}
-jumpSetup({host:$("jumpNav"),collapse:true,closeOnGo:true,rowOf:i=>{const m=M[i];return m?document.querySelector('#list .card[data-i="'+m.i+'"]'):null;},offset:()=>{const tp=document.querySelector(".top");return(tp?tp.offsetHeight:0)+njBarH();}});(function(){const id=current,my=++selSeq,go=()=>{if(my!==selSeq||current!==id)return;buildMoves();renderTop();renderList();};if(PTMV.isLazy(id))PTMV.ensure(id).then(go,e=>{console.error("[PTMV] "+id+" の技データを読めませんでした",e);go();});else go();})();
+jumpSetup({host:$("jumpNav"),collapse:true,closeOnGo:true,rowOf:i=>{const m=M[i];return m?document.querySelector('#list .card[data-i="'+m.i+'"]'):null;},offset:()=>{const tp=document.querySelector(".top");return(tp?tp.offsetHeight:0)+njBarH();}});(function(){
+ const root=document.documentElement;
+ function start(){const id=current,my=++selSeq,go=()=>{if(my!==selSeq||current!==id)return;buildMoves();renderTop();renderList();};if(PTMV.isLazy(id))PTMV.ensure(id).then(go,e=>{console.error("[PTMV] "+id+" の技データを読めませんでした",e);go();});else go();}
+ // Dedicated M shell only. Keep the legacy SP and every direct deep link unchanged.
+ if(root.dataset.ptM30!=="sp"||root.getAttribute("data-page")!=="home"||typeof MutationObserver!=="function"){start();return;}
+ C=CHARACTERS.find(x=>x.id===current);
+ const mo=new MutationObserver(()=>{if(root.getAttribute("data-page")==="home")return;mo.disconnect();if(selSeq===0)start();});
+ mo.observe(root,{attributes:true,attributeFilter:["data-page"]});
+})();
 
 // Read-only recovery export for all characters and both storage generations.
 (() => {
