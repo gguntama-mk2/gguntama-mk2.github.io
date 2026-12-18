@@ -33,24 +33,23 @@ return {kind:plan.kind,range:{start:plan.start,end:plan.end,effectiveEnd:plan.ef
 function aggregate(plan,docs){const acc=accumulator(plan);for(const [date,doc] of docs)acc.add(date,doc);return acc.finish()}
 async function run(kind,options,{index,roots,fetcher=fetch,onProgress,onVerifiedDay,allowPartialRead=false,signal}={}){safeIndex(index);const plan=calendar.plan(kind,{...options,latest:index.latest});const dates=Object.keys(index.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort();
  if(kind==='range')check(Object.prototype.hasOwnProperty.call(index.entries,plan.start)&&Object.prototype.hasOwnProperty.call(index.entries,plan.end),'RANGE_ENDPOINT_NOT_ARCHIVED');
- const acc=accumulator(plan),failedDays=[],failures={},pending=new Map();
+ const acc=accumulator(plan),failedDays=[],failures={};
  const notAborted=()=>check(!signal?.aborted,'PERIOD_ABORTED');
  let width=4,done=0,recoveredDays=0;
  const accept=(date,doc)=>{acc.add(date,doc);if(typeof onVerifiedDay==='function')onVerifiedDay(date,doc)};
  const attempt=async(date,refresh)=>{try{return {date,doc:await cachedDay(date,index,roots,fetcher,signal,refresh)}}catch(err){notAborted();return {date,err,code:failureCode(err)}}};
  for(let i=0;i<dates.length;){
   notAborted();const batch=await Promise.all(dates.slice(i,i+width).map(d=>attempt(d,false)));notAborted();
-  for(const r of batch){if(r.doc)accept(r.date,r.doc);else pending.set(r.date,r)}
-  i+=batch.length;done+=batch.length;if(batch.some(r=>!r.doc))width=2;
+  const failed=batch.filter(r=>!r.doc);if(failed.length)width=2;
+  // Recover before accepting this batch, preserving original chronological row/scope order.
+  for(let j=0;j<failed.length;j+=2){
+   notAborted();const recovered=await Promise.all(failed.slice(j,j+2).map(r=>attempt(r.date,true)));notAborted();
+   for(const r of recovered){batch[batch.findIndex(v=>v.date===r.date)]=r;if(r.doc)recoveredDays++}
+  }
+  for(const r of batch){if(r.doc)accept(r.date,r.doc);else{if(!allowPartialRead)throw r.err;failedDays.push(r.date);failures[r.date]=r.code}}
+  i+=batch.length;done+=batch.length;
   if(typeof onProgress==='function')onProgress(done,dates.length);
  }
- // Only failed days are retried, at most once, with HTTP cache revalidation.
- const retry=[...pending.keys()];
- for(let i=0;i<retry.length;i+=2){
-  notAborted();const batch=await Promise.all(retry.slice(i,i+2).map(d=>attempt(d,true)));notAborted();
-  for(const r of batch){if(r.doc){accept(r.date,r.doc);pending.delete(r.date);recoveredDays++}else pending.set(r.date,r)}
- }
- for(const [date,r] of pending){if(!allowPartialRead)throw r.err;failedDays.push(date);failures[date]=r.code}
 
  notAborted();
  const result=acc.finish();
