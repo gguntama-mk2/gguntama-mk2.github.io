@@ -1290,6 +1290,7 @@
   }
   // Per archived day, allow bounded time for the two verified static files and aggregation.
   const period7DeadlineMs=count=>Math.max(60000,Math.min(21600000,30000+count*6000));
+  const period7VerifiedSelection=new WeakMap();
   async function period7Select(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return false;
     const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：集計を読み込み中…');
@@ -1311,7 +1312,13 @@
         onProgress:(done,count)=>{if(seq===pstate.seq&&!controller.signal.aborted)periodStatus(PERIOD_LABEL[kind]+'：集計を読み込み中 '+done+'/'+count+'日（旧表示を維持）');}
       });
       pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
+      const selectionKey=JSON.stringify([kind,plan.start,plan.end,plan.effectiveEnd,Object.keys(idx.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort().map(d=>[d,idx.entries[d],roots[d]||roots.default])]);
+      const previous=active.doc&&period7VerifiedSelection.get(active.doc);
+      if(result.failedDays?.length&&previous?.key===selectionKey&&previous.available>result.availableDays){
+        periodStatus(PERIOD_LABEL[kind]+'：保存日の再取得に失敗。以前の検証済み集計を維持。'+periodReadFailureText(result.failedDays)+(result.recoveredDays?' / 自動復旧 '+result.recoveredDays+'日。':'')+(result.failedDays?.length?' / 原因区分 '+Object.entries(result.failures||{}).slice(0,5).map(([d,c])=>d+' '+c).join('、'):''));return false;
+      }
       const doc=period7ToDoc(result);
+      period7VerifiedSelection.set(doc,{key:selectionKey,available:result.availableDays});
       if(kind==='day'&&result.range.effectiveEnd!==dailyEndDay(pstate.latest)){
         await readArchivedRankDay(result.range.effectiveEnd);
         pcheck(seq===pstate.seq&&!controller.signal.aborted&&(!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));
