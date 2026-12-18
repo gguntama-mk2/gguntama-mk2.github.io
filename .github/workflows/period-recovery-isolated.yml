@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD^)" = "e182f3a7d291ab9e22b7f79d5c5940746d11f5cf"
-      - run: node tests/period-recovery-isolated.cjs
+      - run: test "$(git rev-parse HEAD^^)" = "e182f3a7d291ab9e22b7f79d5c5940746d11f5cf"
+      - run: node --expose-gc tests/period-recovery-isolated.cjs
