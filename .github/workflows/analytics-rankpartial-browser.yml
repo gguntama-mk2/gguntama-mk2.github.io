@@ -1,0 +1,31 @@
+name: Analytics rank partial browser acceptance
+on:
+  push:
+    branches:
+      - 'test/analytics-rankpartial-f8e52304'
+    paths:
+      - 'tests/analytics-rankpartial-browser.cjs'
+      - '.github/workflows/analytics-rankpartial-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Protect exact product candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "f8e523045f49b1b866fed95c82b46331b52c3895"
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/analytics-rankpartial-browser.yml tests/analytics-rankpartial-browser.cjs | sort)"
+      - name: Install standard browser test runner
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Actual candidate PC and M browser acceptance, local read only
+        run: node tests/analytics-rankpartial-browser.cjs
