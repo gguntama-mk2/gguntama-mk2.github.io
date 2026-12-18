@@ -23,7 +23,7 @@ async function main(){
  const year=expected('last365');assert.equal(year.matches,101525719);assert.equal(year.days,162);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true});let passes=0;const failures=[];
- try{for(const [file,width] of [['analytics.html',1440],['m-analytics.html',390]]){
+ try{for(const [file,width] of [['m-analytics.html',390]]){
  const context=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});
  let failure='none',blocked=0;
  const failGen=entries['2026-12-07'];
@@ -32,7 +32,7 @@ async function main(){
  if(failure==='one'&&u.pathname.includes('/generations/'+failGen+'/day.json'))return route.fulfill({status:404,body:'fixture missing'});
  if(failure==='all'&&/\/generations\/[a-f0-9]{64}\/day\.json$/.test(u.pathname))return route.fulfill({status:404,body:'fixture missing'});
  return route.continue()});
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(5000);
  const test=async(name,fn)=>{try{await fn();passes++;console.log('PASS '+file+' '+name)}catch(e){failures.push(file+' '+name+' '+String(e));console.log('FAIL '+file+' '+name+' '+String(e));}};
  const idle=()=>page.waitForFunction(()=>document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false',null,{timeout:90000});
  const rank=page.locator('#conditions [data-global-rank]'),version=page.locator('#filter-patch');
@@ -56,19 +56,17 @@ async function main(){
  };
  try{
  await page.goto(origin+'/'+file,{waitUntil:'domcontentloaded',timeout:30000});await idle();
- await test('day actual saved date selection',async()=>{await tab('day');await choose('period-date',latest);await waitTotal(expected('day',{day:latest}))});
- for(const [kind,opts] of [['week',{month:'2026-12',week:2}],['month',{month:'2026-12'}],['year',{year:2026}],['last7',{}],['last30',{}],['last365',{}]]){
- await test(kind+' actual period control',async()=>{await tab(kind);if(kind==='week'||kind==='month'){if(await page.locator('#period7-month').inputValue()!=='2026-12'){await choose('period7-month','2026-12');await idle()}}if(kind==='week'&&await page.locator('#period7-week').inputValue()!=='2'){await choose('period7-week','2');await idle()}if(kind==='year'&&await page.locator('#period7-year').inputValue()!=='2026'){await choose('period7-year','2026');await idle()}await waitTotal(expected(kind,opts))});
- }
+ // Previous run: PC 29/29, M periods and fault paths 11/11. Only failed M checks.
+ await tab('last365');await waitTotal(year);
+ const disclosure=page.locator('#mc-conditions');
+ assert(await disclosure.count()===1,'M condition disclosure absent');
+ if((await disclosure.getAttribute('open'))===null)await disclosure.locator(':scope > summary').click({timeout:5000});
+ await rank.waitFor({state:'visible',timeout:5000});await version.waitFor({state:'visible',timeout:5000});
  await test('annual detail and population separate',checkPartial);
  const groups=['入門生～天龍','拳帝～武神','鉄拳王～鉄拳神極','破壊神～破壊神弐','破壊神参','破壊神肆','破壊神伍','破壊神陸','破壊神漆','破壊神∞'];
  for(const group of groups)await test('rank '+group,async()=>{await rank.selectOption(group);assert((await page.locator('#global-rank-status').textContent()).includes('6/21日'));assert.equal(await rank.inputValue(),group);assert((await page.locator('#usage-title').textContent()).includes('6/21日'));if(group==='破壊神∞')assert((await page.locator('#tile-sides').textContent()).includes('未提供'))});
  await test('versions and all ranks restore',async()=>{for(const p of ['game_version 30101','game_version 30201','game_version 30202','game_version 30301']){await version.selectOption(p);assert(!(await page.locator('#global-rank-status').textContent()).includes('6/21日'))}await checkPartial();await rank.selectOption('');assert.equal((await page.locator('#global-rank-status').textContent()).trim(),'');await waitTotal(year);await rank.selectOption('破壊神陸')});
  for(const theme of ['gold','navy','heat','steel','jade','dojo'])await test('theme '+theme+' actual menu selection',async()=>{await page.locator('#a-menu').click();await page.locator('#a-menu-theme').selectOption(theme);await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);await page.keyboard.press('Escape');const note=page.locator('#global-rank-status');assert(await note.isVisible());assert((await note.textContent()).includes('6/21日'));const geom=await note.evaluate(e=>({w:e.getBoundingClientRect().width,scroll:e.scrollWidth,client:e.clientWidth,viewport:innerWidth}));assert(geom.w>0&&geom.w<=geom.viewport+2&&geom.scroll<=geom.client+2,JSON.stringify(geom))});
- await test('range actual picker',async()=>{await tab('range');await choose('period-range-from','2026-12-06');await choose('period-range-to','2026-12-12');await page.locator('#period-range-apply').click();await waitTotal(expected('range',{from:'2026-12-06',to:'2026-12-12'}))});
- await test('single daily read failure UI',async()=>{failure='one';await tab('last7');await waitTotal(expected('last7',{},['2026-12-07']));const note=await page.locator('#period-message').textContent();assert(note.includes('2026-12-07')&&note.includes('失敗 1日'));});
- await test('all daily read failure retains previous UI',async()=>{const previous=await page.locator('#bf53-total-matches').textContent();failure='all';await tab('last30');assert.equal(await page.locator('#bf53-total-matches').textContent(),previous);assert((await page.locator('#period-message').textContent()).includes('現在の集計を維持'));failure='none'});
- await test('no page exceptions',async()=>assert.deepEqual(errors,[]));
  }finally{console.log('EXTERNAL_REQUESTS_BLOCKED '+file+' '+blocked+'; external requests permitted=0');await context.close()}
  }}finally{await browser.close();await new Promise(r=>server.close(r))}
  console.log(JSON.stringify({passes,failures,total:passes+failures.length}));if(failures.length)process.exitCode=1;

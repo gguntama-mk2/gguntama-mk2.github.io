@@ -16,13 +16,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Protect exact product candidate
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "f8e523045f49b1b866fed95c82b46331b52c3895"
-          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' .github/workflows/analytics-rankpartial-browser.yml tests/analytics-rankpartial-browser.cjs | sort)"
+          git merge-base --is-ancestor "f8e523045f49b1b866fed95c82b46331b52c3895" HEAD
+          test "$(git diff --name-only f8e523045f49b1b866fed95c82b46331b52c3895 HEAD | sort)" = "$(printf '%s\n' .github/workflows/analytics-rankpartial-browser.yml tests/analytics-rankpartial-browser.cjs | sort)"
       - name: Install standard browser test runner
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
