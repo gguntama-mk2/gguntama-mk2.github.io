@@ -278,8 +278,7 @@
 
   /* ---- 一括操作（右端にまとめる） ---- */
 .cbtools { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; max-width: 100%; }
-.cbtools .pt-bulk { display: contents; }
-.cbtools:not(:has(button:not([hidden]))), :host(.ro) .cbtools:not(:has(.pt-bulk)) { display: none; }
+.cbtools:not(:has(button:not([hidden]))) { display: none; }
 .cbtools button.btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 36px; min-height: 36px; margin: 0; padding: 0 14px; font-size: .8125rem; line-height: 1; white-space: nowrap; text-decoration: none; color: #fff; background: linear-gradient(180deg, #34363b, #101216); border: 1px solid #bfc3ca; border-radius: 999px; }
 .cbtools button.btn:hover { filter: brightness(1.18); }
 .cbtools button.btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -489,12 +488,10 @@ input[type="checkbox"] { border-radius: 8px; }
 .combo[data-compact-closed]{min-height:0!important;height:auto!important;align-self:start;padding-block:8px!important;gap:4px!important}
 .combo[data-compact-closed]>:not(.chead):not(.cnicons):not(.cmeta){display:none!important}
 .combo .compact-toggle{min-height:36px;min-width:52px;white-space:nowrap;margin-left:auto;border-color:var(--accent);color:var(--text)}
-.compact-card-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:6px 0}
-.compact-card-tools button{min-height:36px}
 
 .combo{padding:8px 9px;border-radius:10px;gap:5px}
 .combo .chead{gap:4px 6px;align-items:center}
-.combo .compact-toggle,.compact-card-tools button{min-height:44px}
+.combo .compact-toggle{min-height:44px}
 .combo .recipe{font-size:.85rem;line-height:2.15;padding:5px 7px}
 .combo .cnicons{font-size:.80rem;line-height:2.05;margin:0}
 .combo :is(.recipe,.cnicons) .ci{width:1.8em;height:1.8em;vertical-align:-.58em}
@@ -530,3 +527,21 @@ input[type="checkbox"] { border-radius: 8px; }
   .combo .chead > :is(.compact-toggle,.cb-starter-go):focus-visible {outline:2px solid var(--cb-act-edge);outline-offset:2px;}
 }
 @media (pointer:coarse) { .combo .chead > :is(.cb-starter-go,.compact-toggle) { min-height:44px; } }
+
+/* ComboRect06: same opaque metal surface and stable dimensions for both toggles. */
+.cbtools button.btn.cb-bulk-toggle {
+  flex: 0 0 var(--cb-bulk-width, 120px); width: var(--cb-bulk-width, 120px);
+  min-width: var(--cb-bulk-width, 120px); max-width: var(--cb-bulk-width, 120px);
+  height: 36px; min-height: 36px; max-height: 36px; padding: 0 6px;
+  font-weight: 700; white-space: nowrap; transform: none;
+}
+.cbtools button.btn.cb-bulk-toggle:disabled { opacity: .48; cursor: default; }
+.cbtools button.btn.cb-bulk-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 819px) {
+  .cbtools { --cb-bulk-width: clamp(88px, 27vw, 112px); gap: 4px; }
+  .cbtools button.btn.cb-bulk-toggle { height: 40px; min-height: 40px; max-height: 40px; font-size: .75rem; }
+  .cbtools button.btn.selbtn { padding-inline: 8px; }
+}
+@media (forced-colors: active) {
+  .cbtools button.btn.cb-bulk-toggle { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+}
