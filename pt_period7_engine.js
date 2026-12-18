@@ -17,15 +17,27 @@ function accumulator(plan){const expected=new Set();for(let d=plan.start;d<=plan
 function finish(){const coverage=calendar.coverage(plan,byDate);const out=[];for(const s of scopes.values()){const metrics={};for(const k of ['rank','usage','win','matchup']){const m=s.metrics[k];metrics[k]={sample_count:m.sample_count,unit:k==='rank'?'daily_player_observations':'match_sides',rows:[...m.rows.values()].map(r=>({id:r.id,days_with_published_row:r.days_with_published_row,count:r.denominator,...(k==='win'||k==='matchup'?{wins:r.wins,losses:r.denominator-r.wins,win_rate:r.wins/r.denominator}:{share_lower_bound:r.denominator/m.sample_count})})),published_only:true}}out.push({patch:s.patch,days:s.days.sort(),metrics})}
 return {kind:plan.kind,range:{start:plan.start,end:plan.end,effectiveEnd:plan.effectiveEnd},requestedDays:plan.requestedDays,elapsedDays:plan.elapsedDays,availableDays:coverage.availableDays,missingDays:coverage.missingDays,partial:plan.partial,matchCount:matches,scopes:out,warning:'掲載済み行のみの集計。非掲載・欠測は0ではない。人数は延べ日別観測でありユニーク人数ではない。',ready:coverage.availableDays>0}}return {add,finish}}
 function aggregate(plan,docs){const acc=accumulator(plan);for(const [date,doc] of docs)acc.add(date,doc);return acc.finish()}
-async function run(kind,options,{index,roots,fetcher=fetch,onProgress}={}){safeIndex(index);const plan=calendar.plan(kind,{...options,latest:index.latest});const dates=Object.keys(index.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort();
+async function run(kind,options,{index,roots,fetcher=fetch,onProgress,onVerifiedDay,allowPartialRead=false,signal}={}){safeIndex(index);const plan=calendar.plan(kind,{...options,latest:index.latest});const dates=Object.keys(index.entries).filter(d=>d>=plan.start&&d<=plan.effectiveEnd).sort();
  if(kind==='range')check(Object.prototype.hasOwnProperty.call(index.entries,plan.start)&&Object.prototype.hasOwnProperty.call(index.entries,plan.end),'RANGE_ENDPOINT_NOT_ARCHIVED');
- const acc=accumulator(plan);
+ const acc=accumulator(plan),failedDays=[];
+ const notAborted=()=>check(!signal?.aborted,'PERIOD_ABORTED');
  for(let i=0;i<dates.length;i+=4){
-  const batch=await Promise.all(dates.slice(i,i+4).map(async date=>[date,await readVerifiedDay(date,index,roots,fetcher)]));
-  for(const [date,doc] of batch)acc.add(date,doc);
+  notAborted();
+  const batch=await Promise.all(dates.slice(i,i+4).map(async date=>{
+   try{return [date,await readVerifiedDay(date,index,roots,fetcher)]}
+   catch(err){notAborted();if(!allowPartialRead)throw err;return [date,null]}
+  }));
+  notAborted();
+  for(const [date,doc] of batch){
+   if(!doc){failedDays.push(date);continue}
+   acc.add(date,doc);
+   if(typeof onVerifiedDay==='function')onVerifiedDay(date,doc);
+  }
   if(typeof onProgress==='function')onProgress(Math.min(i+4,dates.length),dates.length);
  }
- return acc.finish();
+ notAborted();
+ const result=acc.finish();
+ return allowPartialRead?{...result,failedDays}:result;
 }
 return Object.freeze({run,aggregate,validDaily,safeIndex,readVerifiedDay,F});
 });
