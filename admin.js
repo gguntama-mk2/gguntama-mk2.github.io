@@ -1600,6 +1600,41 @@
       h("td", null, h("span", { class: u.is_admin ? "badge pub" : "badge", text: u.is_admin ? "管理者" : "一般" })),
       h("td", null, h("div", { class: "pt-row-actions" }, detailButton(u), roleAction(u, mine))));
   }
+  function buildTekkenBlocks() {
+    var id = h("input", {type:"text", maxlength:"80", "aria-label":"TEKKEN ID", placeholder:"TEKKEN ID"});
+    var memo = h("textarea", {maxlength:"1000", "aria-label":"非公開メモ", placeholder:"非公開メモ（任意）"});
+    var list = h("div"), msg = h("p", {role:"status"}), busy = false;
+    var path = "/api/v1/admin/tekken-blocks";
+    async function run(action, body) {
+      if (busy) return;
+      busy = true; msg.textContent = "";
+      try {
+        if (action) await api(path + action, {method:"POST", body:body});
+        var data = await api(path, {fresh:true});
+        list.replaceChildren();
+        data.blocks.forEach(function (row) {
+          list.appendChild(h("div", {class:"row"}, h("span", {text:row.tekken_id+" / "+row.created_at+" / "+row.note}),
+            h("button", {type:"button", text:"解除", onclick:function () {
+              if (confirm("このIDの登録制限を解除しますか？")) run("/delete", {tekken_id:row.tekken_id});
+            }})));
+        });
+        if (!data.blocks.length) list.textContent = "登録なし";
+        if (action === "") return;
+        if (action === "/add") { id.value = ""; memo.value = ""; }
+      } catch(e) { list.replaceChildren(); msg.textContent = e.message; }
+      finally { busy = false; }
+    }
+    var add = h("button", {type:"button", text:"ブロック登録", onclick:async function () {
+      if (busy || !id.value.trim() || !confirm("このIDの新規登録を拒否しますか？")) return;
+      busy = true;
+      try { await api(path, {method:"POST", body:{tekken_id:id.value,note:memo.value}}); id.value=""; memo.value=""; }
+      catch(e) { msg.textContent=e.message; busy=false; return; }
+      busy=false; await run(null);
+    }});
+    return h("details", {class:"card", ontoggle:function(ev){if(ev.target.open) run(null);}},
+      h("summary", {text:"TEKKEN ID登録ブロック"}), id, memo, add,
+      h("button", {type:"button",text:"一覧更新",onclick:function(){run(null);}}), msg, list);
+  }
   function buildUsersUI() {
     var input = h("input", { type: "search", id: "ptUsersSearch", autocomplete: "off",
       placeholder: "名前・PROJECT T ID・TEKKEN ID・連携名（空白で複数語）", "aria-label": "ユーザーを検索",
@@ -1664,7 +1699,7 @@
       label: resultLabel, tbody: tableBody, cards: cards, empty: empty, pages: pages };
     sec.users.replaceChildren(h("div", { class: "card" },
       h("div", { class: "pt-users-title" }, h("h2", { text: "ユーザー管理" }), counter),
-      warning, message,
+      warning, message, buildTekkenBlocks(),
       h("div", { class: "pt-users-controls" },
         h("div", { class: "pt-users-search" }, h("label", { for: "ptUsersSearch", text: "ユーザーを検索" }), input),
         h("details", { class: "pt-users-grant" },
