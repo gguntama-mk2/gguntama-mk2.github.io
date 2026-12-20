@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),root=$('pt-live');if(!root)return;
  const enabled=root.dataset.liveEnabled==='true';
  const ENDPOINT='https://api.project-t-god.com/api/live/v1/streams';
- const MAX=1024*1024,TTL=360,COOLDOWN=60000;
+ const MAX=1024*1024,TTL=600,COOLDOWN=60000;
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
  const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
  const labels={'':'全配信一覧',youtube:'YouTube',twitch:'Twitch',chzzk:'CHZZK'};
