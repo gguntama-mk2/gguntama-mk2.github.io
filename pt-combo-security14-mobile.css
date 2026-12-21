@@ -78,6 +78,7 @@
   .recipe .dsh, .preview .dsh, .cnicons .dsh { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--dsh-soft, rgba(34,211,238,.16)); border: 1px solid var(--dsh, #22d3ee); color: var(--dsh, #22d3ee); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* 前ダッシュ（66）（強k・T と同じカプセル型・紫） */
   .recipe .sep { margin: 0 .3em; color: var(--accent); font-weight: 800; }
   .recipe .hb, .preview .hb, .cnicons .hb { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--hb-soft, rgba(250,204,21,.16)); border: 1px solid var(--hb, #facc15); color: var(--hb, #facc15); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* HB＝ヒートバースト（強k・T・前ダッシュ と同じカプセル型） */
+  .recipe .ra, .preview .ra, .cnicons .ra { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--ra-soft, rgba(239,68,68,.18)); border: 1px solid var(--ra, #ef4444); color: var(--ra, #ef4444); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* RA＝レイジアート（HB と同じカプセル型） */
   .recipe .tch, .preview .tch, .cnicons .tch { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--std-soft, rgba(251,146,60,.16)); border: 1px solid var(--std, #fb923c); color: var(--std, #fb923c); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* 立ち途中（強k・T・前ダッシュ・HB と同じカプセル型・橙） */
   .recipe .jst, .preview .jst, .cnicons .jst { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--jst-soft, rgba(191,181,71,.16)); border: 1px solid var(--jst, #bfb547); color: var(--jst, #bfb547); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* ジャスト（強k・T・前ダッシュ・HB・立ち途中 と同じカプセル型。色味のない白に近い色） */
   .recipe .hld, .preview .hld, .cnicons .hld { display: inline-block; margin: 0 .15em; padding: 0 .55em; line-height: 1.55; border-radius: 999px; background: var(--hld-soft, rgba(103,243,212,.16)); border: 1px solid var(--hld, #67f3d4); color: var(--hld, #67f3d4); font-size: .875rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }   /* ホールド（カプセル型のタグ。方向キーを長押しする「6^」のホールドとは別。色味のある色） */
@@ -216,6 +217,7 @@
   .pal button.jstbtn { padding: 0 14px; border-radius: 999px; border-color: var(--jst, #bfb547); background: var(--jst-soft, rgba(191,181,71,.16)); color: var(--jst, #bfb547); font-weight: 800; }   /* ジャストのボタン：一覧のタグと同じカプセル型 */
   .pal button.hldbtn { padding: 0 14px; border-radius: 999px; border-color: var(--hld, #67f3d4); background: var(--hld-soft, rgba(103,243,212,.16)); color: var(--hld, #67f3d4); font-weight: 800; }   /* ホールド（カプセル）のボタン：一覧のタグと同じカプセル型。コマンドの「ホールド」（方向を長押し）は色なしのまま */
   .pal button.hbbtn { padding: 0 16px; border-radius: 999px; border-color: var(--hb, #facc15); background: var(--hb-soft, rgba(250,204,21,.16)); color: var(--hb, #facc15); font-weight: 800; }   /* HB（ヒートバースト）のボタン：一覧のタグと同じカプセル型 */
+  .pal button.rabtn { padding: 0 16px; border-radius: 999px; border-color: var(--ra, #ef4444); background: var(--ra-soft, rgba(239,68,68,.18)); color: var(--ra, #ef4444); font-weight: 800; }   /* RA（レイジアート）のボタン：一覧のタグと同じカプセル型 */
   .pal button.smvbtn { padding: 0 14px; border-radius: 999px; border-color: var(--mv); background: var(--mv-soft); color: var(--mv); font-weight: 800; }   /* 横移動などのボタン：一覧のタグと同じカプセル型（言葉ごとに別の色） */
   .pal button.torbtn, .pal button.kkbtn { padding: 0 16px; border-radius: 999px; font-weight: 800; }
   .pal button.torbtn { border-color: var(--tor, #4ade80); background: var(--tor-soft, rgba(74,222,128,.16)); color: var(--tor, #4ade80); }   /* T（トルネード誘発）のボタン：一覧のタグと同じ緑のカプセル型 */
@@ -359,7 +361,7 @@ dialog .row button:active:not(:disabled),
 .search, select, .catsel, .filters select, .fld input[type="text"], .fld select, .nfp select { border-radius: 999px; }
 .search { padding-left: 16px; }
 .pal button { border-radius: 14px; }
-.pal button.dshbtn, .pal button.tchbtn, .pal button.hbbtn, .pal button.torbtn, .pal button.kkbtn, .pal button.smvbtn, .pal button.jstbtn, .pal button.hldbtn { border-radius: 999px; }
+.pal button.dshbtn, .pal button.tchbtn, .pal button.hbbtn, .pal button.rabtn, .pal button.torbtn, .pal button.kkbtn, .pal button.smvbtn, .pal button.jstbtn, .pal button.hldbtn { border-radius: 999px; }
 .fld textarea, textarea.memo, .iodlg textarea, .memo textarea { border-radius: 16px; }
 input[type="checkbox"] { border-radius: 8px; }
 .bd.n, .bd.w, .bd.g, .ab, .mv .gd, .meta .k, mark { border-radius: 8px; }
@@ -495,7 +497,7 @@ input[type="checkbox"] { border-radius: 8px; }
 .combo .recipe{font-size:.85rem;line-height:2.15;padding:5px 7px}
 .combo .cnicons{font-size:.80rem;line-height:2.05;margin:0}
 .combo :is(.recipe,.cnicons) .ci{width:1.8em;height:1.8em;vertical-align:-.58em}
-.combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.tch,.jst,.hld,.kk,.smv){font-size:.76rem;padding-inline:.42em;line-height:1.45}
+.combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.ra,.tch,.jst,.hld,.kk,.smv){font-size:.76rem;padding-inline:.42em;line-height:1.45}
 .combo .cmeta{gap:3px 5px}
 .list{gap:7px}
 
