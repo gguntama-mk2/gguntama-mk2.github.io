@@ -56,9 +56,10 @@
       if (s.moves.length > MAX_MOVES) errors.push("技が多すぎます（" + MAX_MOVES + "件まで）：" + id);
       var dup = {}, bk = {}; if (b) b.moves.forEach(function (m) { (bk[m.k] = bk[m.k] || []).push(m); });
       s.moves.forEach(function (m, j) {
-        if (!m || typeof m !== "object" || Array.isArray(m) || !keysOk(m, ["k", "raw", "att", "review"])) { errors.push("技の指定が不正です：" + id + " " + (j + 1) + "番目"); return; }
+        if (!m || typeof m !== "object" || Array.isArray(m) || !keysOk(m, ["k", "raw", "att", "review", "cr"])) { errors.push("技の指定が不正です：" + id + " " + (j + 1) + "番目"); return; }
         if (!isInt(m.k)) { errors.push("技IDが不正です（整数のみ）：" + id + " " + (j + 1) + "番目"); return; }
         if (m.att !== undefined && m.att !== true) { errors.push("確認の指定が不正です：" + id); return; }
+        if (m.cr !== undefined && m.cr !== true) { errors.push("相手しゃがみ時限定の指定が不正です：" + id); return; }
         var orig = (bk[m.k] || []).find(function (x) { return canon(x.raw) === canon(m.raw) && m.raw !== undefined; });
         if (m.raw !== undefined) { if (!orig) { errors.push("原本に無い行は登録できません（技ID " + m.k + "）：" + id); return; } }
         if (m.k < 0) { if (!orig) errors.push("技表外の行は新しく追加できません：" + id); return; }
@@ -73,10 +74,10 @@
     return { errors: errors, unverified: unverified };
   }
   /* 組み込み(原本)との差だけを上書きとして持つ */
-  function slotEq(a, b) { return canon({ mode: a.mode, moves: a.moves.map(function (m) { return { k: m.k, raw: m.raw, att: m.att, review: m.review }; }) }) === canon({ mode: b.mode, moves: b.moves.map(function (m) { return { k: m.k, raw: m.raw, att: m.att, review: m.review }; }) }); }
+  function slotEq(a, b) { return canon({ mode: a.mode, moves: a.moves.map(function (m) { return { k: m.k, raw: m.raw, att: m.att, review: m.review, cr: m.cr }; }) }) === canon({ mode: b.mode, moves: b.moves.map(function (m) { return { k: m.k, raw: m.raw, att: m.att, review: m.review, cr: m.cr }; }) }); }
   function overrides(slots, builtin) { var bm = {}; builtin.forEach(function (s) { bm[s.slot_id] = s; }); var out = []; slots.forEach(function (s) { var b = bm[s.slot_id]; if (b) { if (!slotEq(s, b)) out.push(clone(s)); } else if (!(s.mode === "auto" && !s.moves.length && !s.custom)) out.push(clone(s)); }); return order(out); }
   function applyOverrides(builtin, ovr) { var m = {}; clone(builtin).forEach(function (s) { m[s.slot_id] = s; }); (ovr || []).forEach(function (o) { m[o.slot_id] = clone(o); }); return order(Object.keys(m).map(function (k) { return m[k]; })); }
-  function summary(slots) { var m = {}; slots.forEach(function (s) { m[s.slot_id] = s.mode + ":" + s.moves.map(function (x) { return x.k + (x.att ? "*" : ""); }).join(","); }); return m; }
+  function summary(slots) { var m = {}; slots.forEach(function (s) { m[s.slot_id] = s.mode + ":" + s.moves.map(function (x) { return x.k + (x.att ? "*" : "") + (x.cr ? "[しゃがみ限定]" : ""); }).join(","); }); return m; }
   function diff(a, b) { var A = summary(a), B = summary(b), out = []; Object.keys(Object.assign({}, A, B)).sort().forEach(function (k) { var fallback = STD.indexOf(frameOf(k)) >= 0 ? "auto:" : "未設定"; if ((A[k] || fallback) !== (B[k] || fallback)) out.push({ slot: k, before: A[k] || fallback, after: B[k] || fallback }); }); return out; }
   /* PN-K1: 公開前の保留(HOLD)判定。未決事項を勝手に確定せず、公開だけを止める。下書き保存は妨げない。
      HOLD_AUTO_MEANING  : 原本のある枠を「自動」にした場合の意味が未決(解除は独立承認証拠を検証したサーバーが policy.auto_meaning===true を渡した場合のみ)。

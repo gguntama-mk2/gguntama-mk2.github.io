@@ -267,6 +267,8 @@
               edit(function(){var arr=slotOf(id).moves, moving=arr.splice(i,1)[0];arr.splice(target,0,moving);}); } });
           s.moves.forEach(function(_,j){ ordinal.appendChild(h("option", {value:String(j+1),selected:j===i,text:String(j+1)+"番"})); });
           li.appendChild(h("label", {class:"pn-ordinal"}, "表示順 ", ordinal));
+          li.appendChild(h("label", {class:"pn-cr"}, h("input", {type:"checkbox", "data-act":"cr", "aria-label":"相手しゃがみ時限定 " + m.k, checked:!!m.cr, disabled:frozen() || !!m.review,
+            onchange:function(e){ var on=e.target.checked; edit(function(){ var mv=slotOf(id).moves[i]; if (on) mv.cr=true; else delete mv.cr; }); } }), " 相手しゃがみ時限定"));
           li.appendChild(h("button", {type:"button", "data-act":"replace", disabled:frozen(),
             text:"差し替え", onclick:function(){ picker(id, f, i); }}));
           li.appendChild(h("button", { type: "button", "aria-label": "外す", "data-act": "rm", disabled: frozen(), text: "外す", onclick: function () { edit(function () {
@@ -328,7 +330,7 @@
           if(replacement === undefined && current.moves.length>=C.MAX_MOVES) return note("技が多すぎます（"+C.MAX_MOVES+"件まで）","err");
           if(edit(function(){
             if (replacement === undefined) current.moves.push({k:m.k,att:true});
-            else current.moves.splice(replacement, 1, {k:m.k,att:true});
+            else { var keep={k:m.k,att:true}; if (current.moves[replacement] && current.moves[replacement].cr) keep.cr=true; current.moves.splice(replacement, 1, keep); }
           }))closePicker();
         }});li.appendChild(btn);list.appendChild(li);buttons.push(btn);});
       if(!all.length) list.appendChild(h("li",{class:"pn-hint",text:"候補がありません。検索条件を変更してください"}));mark(false); }
@@ -584,7 +586,7 @@
     var caption={auto:"自動",hidden:"表示なし",manual:"手動",deleted:"枠を削除"}[s.mode]||String(s.mode);
     var m=(s.moves||[]).map(function(x,i){
       var mv=c.char.moves.find(function(y){return y.k===x.k;});
-      return (i+1)+"番 k="+x.k+(mv?" "+mv.name+" / "+mv.command:"")+" / "+(x.att?"確認済み":"未確認")+(x.raw!==undefined?" / raw="+C.canon(x.raw):"");});
+      return (i+1)+"番 k="+x.k+(mv?" "+mv.name+" / "+mv.command:"")+" / "+(x.att?"確認済み":"未確認")+(x.cr?" / 相手しゃがみ時限定":"")+(x.raw!==undefined?" / raw="+C.canon(x.raw):"");});
     return caption+(s.custom?"（標準外枠）":"")+(m.length?" ｜ "+m.join(" ｜ "):"");
   }
   function compareHistory(c,x,tok){

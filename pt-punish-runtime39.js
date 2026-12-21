@@ -28,6 +28,7 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=PT_PN_CSS39;const PN_CO
           var row = { k: v.k };
           if (identity) Object.assign(row, { n: v.n, c: v.c, s: v.s });
           if (Array.isArray(v.raw)) row.raw = v.raw;
+          if (v.cr === true) row.cr = true;
           rows.push(row);
         });
         slots[s.slot_id] = { mode: s.mode === "manual" && !rows.length ? "hidden" : s.mode, moves: rows }; n++;
@@ -62,7 +63,7 @@ const root=host.attachShadow({mode:"open"});const PN_CSS=PT_PN_CSS39;const PN_CO
       var f = Number(m[2]), s = pub[id];
       if (s.mode === "hidden") delete by[f];
       else if (s.mode === "auto") put(f, { f: f, auto: true });
-      else put(f, { f: f, manual: true, items: s.moves.map(function (v) { return v.raw ? { raw: v.raw } : { k: v.k, n: v.n, c: v.c, s: v.s }; }) });
+      else put(f, { f: f, manual: true, items: s.moves.map(function (v) { var it = v.raw ? { raw: v.raw } : { k: v.k, n: v.n, c: v.c, s: v.s }; if (v.cr === true) it.cr = true; return it; }) });
     });
     return Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (f) { return by[f]; });
   }
@@ -154,7 +155,7 @@ const cache={};function punishers(c){if(cache[c.id])return cache[c.id];const out
 out.sort((x,y)=>y.tier-x.tier||y.d1-x.d1||x.f-y.f||x.n-y.n);return(cache[c.id]=out);}
 const kcache={};const kmap=c=>kcache[c.id]||(kcache[c.id]=Object.fromEntries(c.moves.map(m=>[m.k,m])));const kixc={};const kix=c=>kixc[c.id]||(kixc[c.id]=Object.fromEntries(c.moves.map((m,i)=>[m.k,i])));function pubRows(c,stance,d,P){P=PTNetPub.verify(P,c.moves);const km=kmap(c),ix=kix(c);const au=punishers(c).filter(p=>p.f>=10&&(p.f<=25||(p.f<=39&&P.slots[stance+":"+p.f]&&P.slots[stance+":"+p.f].mode==="auto"))&&(stance==="stand"||!/^\s*上/.test(String(p.at||"").split(/[,，、]/)[0])));const byF={};for(const p of au)(byF[p.f]=byF[p.f]||[]).push(p);
 const out=[];for(const e of PTNetPub.plan({stance,hasBase:!!d,base:d?PTNetPub.verifyBuiltin(d[stance]||[],P.refs,c.moves):[],pub:P,autoFrames:Object.keys(byF).map(Number)})){if(e.auto){for(const p of byF[e.f]||[])out.push(Object.assign({},p,{sp:km[p.k]?ix[p.k]:1e4,i:out.length}));continue;}
-e.items.forEach((it,j)=>{try{let r=null;if(it.raw)r=mapNet(c,it.raw,out.length);else if(km[it.k])r=mapNet(c,[e.f,0,"",km[it.k].name,"",it.k,0,"",{}],out.length);if(r){if(e.manual){r.sp=j;r.adminManual=true;if(!it.raw){const move=km[it.k];r.adminStartup=String((move.a||{}).startup||"不明");}}out.push(r);}}catch(_){}});}
+e.items.forEach((it,j)=>{try{let r=null;if(it.raw)r=mapNet(c,it.raw,out.length);else if(km[it.k])r=mapNet(c,[e.f,0,"",km[it.k].name,"",it.k,0,"",{}],out.length);if(r){if(it.cr===true)r.cn=["しゃがみ"];if(e.manual){r.sp=j;r.adminManual=true;if(!it.raw){const move=km[it.k];r.adminStartup=String((move.a||{}).startup||"不明");}}out.push(r);}}catch(_){}});}
 return out;}
 const hasNetOf=c=>netRows(c,"stand")!==null;
 function netRows(c,stance){const key=c.id+"|"+stance;if(cache[key])return cache[key];const d=NET[c.id],P=window.PTNetPub?PTNetPub.get(c.id):null;if(!d&&!P)return null;let out=null;if(P){try{out=pubRows(c,stance,d,P);}catch(_){out=null;}}
