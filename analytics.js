@@ -125,18 +125,18 @@
           const bar=elt('progress');bar.max=max;bar.value=r.share;
           bar.setAttribute('aria-label',id+' 割合 '+pct(r.share)+'／軸上限 '+pct(max));track.append(bar);
         }else{track.append(elt('span','rk-na','未掲載'));}
-        li.append(track,imgFor(id,'rank'),elt('small','rk-cnt',r?fmt(r.count)+punit():'未掲載'));
-        li.title=id+'：'+(r?fmt(r.count)+punit()+'／'+pct(r.share):'個別集計未掲載');
+        li.append(track,imgFor(id,'rank'),elt('small','rk-cnt',r?formatRankPeople(r.count):'未掲載'));
+        li.title=id+'：'+(r?formatRankPeople(r.count)+'／'+pct(r.share):'個別集計未掲載');
         list.append(li);
       }
       setText('rank-axis-note','棒の上限 '+pct(max)+' ／ 左から右へ横スクロールできます。未掲載の段位は0を意味しません。');
     }else{
       const max=Math.max(.05,...rows.map(r=>r.share));
-      for(const id of ids){const r=byId.get(id),li=elt('li','rn-rk'+(r?'':' rk-unobserved'));li.append(imgFor(id,'rank'),elt('strong','rk-pct',r?pct(r.share):'—'),elt('small','rk-cnt',r?fmt(r.count)+punit():'未掲載'));if(r)li.append(meter(r.share,false,max));else li.append(elt('span','rk-na-mobile','個別集計未掲載'));list.append(li);}
+      for(const id of ids){const r=byId.get(id),li=elt('li','rn-rk'+(r?'':' rk-unobserved'));li.append(imgFor(id,'rank'),elt('strong','rk-pct',r?pct(r.share):'—'),elt('small','rk-cnt',r?formatRankPeople(r.count):'未掲載'));if(r)li.append(meter(r.share,false,max));else li.append(elt('span','rk-na-mobile','個別集計未掲載'));list.append(li);}
     }
     const listed=rows.reduce((a,r)=>a+r.count,0),other=m.sample_count-listed;
-    setText('rank-caption',selectedRank?rankLabel()+'・掲載 '+fmt(listed)+punit()+' / 全段位の観測 '+fmt(m.sample_count)+punit()+'に対する割合':rows.length+'段位・掲載 '+fmt(listed)+punit()+' / 観測 '+fmt(m.sample_count)+punit()+'（'+pshortRank()+'）');
-    un.hidden=!!selectedRank||other<=0;if(!un.hidden)un.textContent='未掲載・未分類 '+fmt(other)+punit()+'（'+pct(other/m.sample_count)+'）：人数が少ない段位などで、既知の段位には振り分けていません。';
+    setText('rank-caption',selectedRank?rankLabel()+'・掲載 '+formatRankPeople(listed)+' / 全段位の観測 '+formatRankPeople(m.sample_count)+'に対する割合'+(isMultiDayRank()?'（延べ人数）':''):rows.length+'段位・掲載 '+formatRankPeople(listed)+' / 観測 '+formatRankPeople(m.sample_count)+'（'+pshortRank()+'）');
+    un.hidden=!!selectedRank||other<=0;if(!un.hidden)un.textContent='未掲載・未分類 '+formatRankPeople(other)+'（'+pct(other/m.sample_count)+'）：人数が少ない段位などで、既知の段位には振り分けていません。';
   }
   // ---- character selector (built once per data load; selection only toggles state)
   // Analytics_Character01 — reads only the validated active scope.
@@ -846,7 +846,7 @@
       rows=roster().filter(id=>detailFilterMatch(id,q)&&(!j.get(id)?.u||!j.get(id)?.w||!a.has(id)));
       for(const id of rows){const tr=elt('tr');const td=elt('td');td.append(identity(id));tr.append(td,elt('td','',j.get(id)?.u&&j.get(id)?.w?'掲載あり':'— / データなし'),elt('td','',a.has(id)?'掲載あり':'— / データなし'));fragment.append(tr);}
     }else{
-      const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率',selectedRank?'勝敗・母数':'母数']:['段位','割合',punit()==='人日'?'人日':'人数']);
+      const isMatch=detailType==='matchup';tableHead(isMatch?['自キャラ → 相手','勝率',selectedRank?'勝敗・母数':'母数']:['段位','割合',isMultiDayRank()?'延べ人数':'人数']);
       rows=sorted(detailType).filter(r=>detailFilterMatch(r.id,q));
       range=isMatch?pageBounds(rows.length,detailPage):null;if(range)detailPage=range.current;
       for(const r of range?rows.slice(range.start,range.end):rows){
@@ -1128,8 +1128,9 @@
   // No guessed identity, no ID alias merge, no invented image. Unknown names outside the contract fail closed.
   const periodCharId=(id,known)=>typeof id==='string'&&validName(id)&&(known.has(id)||Object.prototype.hasOwnProperty.call(jp,id)||(/^未確認キャラID (0|[1-9][0-9]{0,9})$/.test(id)&&Number(id.slice('未確認キャラID '.length))<4294967296));
   const periodRankId=(id,known)=>typeof id==='string'&&validName(id)&&(known.has(id)||/^段位ID (?:[0-9]|[1-9][0-9])$/.test(id));
-  const punit=()=>active.doc?.periodMeta?.kind!=='day'&&active.doc?.periodMeta?'人日':'人';
-  const pshortRank=()=>punit()==='人日'?'日別最終段位の延べ観測':'期間内の最終段位';
+  const formatRankPeople=count=>fmt(count)+'人';
+  const isMultiDayRank=()=>!!active.doc?.periodMeta&&active.doc.periodMeta.kind!=='day';
+  const pshortRank=()=>isMultiDayRank()?'各日の最終段位で集計した延べ人数':'期間内の最終段位';
   function periodIndex(v){
     pcheck(pkeys(v,['schema','latest','entries'])&&v.schema==='project-t-period-index/1'&&pdate(v.latest)&&v.entries&&typeof v.entries==='object'&&!Array.isArray(v.entries));
     const dates=Object.keys(v.entries);pcheck(dates.length>=1&&dates.length<=3660&&dates.every(d=>pdate(d)&&phash(v.entries[d]))&&dates.sort().at(-1)===v.latest);return v;
@@ -1176,7 +1177,7 @@
     if(expected){pcheck(!expected.bytes||expected.bytes===n);pcheck(globalThis.crypto?.subtle);const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');pcheck(h===expected.sha256);}
     return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }
-  function periodLabels(){const label=$('tile-players').previousElementSibling,sub=$('tile-players').nextElementSibling;if(label)label.textContent=punit()==='人日'?'延べ日別観測人数':'観測プレイヤー数';if(sub)sub.textContent=punit()==='人日'?'期間ユニーク人数ではない':'最終段位ベース';}
+  function periodLabels(){const label=$('tile-players').previousElementSibling,sub=$('tile-players').nextElementSibling;if(label)label.textContent=isMultiDayRank()?'延べ人数':'観測プレイヤー数';if(sub)sub.textContent=isMultiDayRank()?'同じ人も日ごとに数えます':'最終段位ベース';}
   // Freshness is not coverage. Use the local clock only; no network polling or fabricated failures.
   function dueDay(now){return new Date(now+30600000-86400000).toISOString().slice(0,10);}
   function freshnessState(now,anchor,indexLatest,dailyDay,available,days){
