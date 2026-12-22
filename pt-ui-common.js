@@ -364,7 +364,7 @@
       danger: '#cb-selBtn,#cb-catSelBtn',
       // UI_Final02: retain the common skin when the video is open.
       lead: 'button.btn.vid[aria-expanded="true"]',
-      key: '#cb-pal button:not(.dshbtn,.tchbtn,.hbbtn,.rabtn,.torbtn,.kkbtn,.smvbtn,.jstbtn,.hldbtn)'
+      key: '#cb-pal button:not(.dshbtn,.tchbtn,.hbbtn,.rabtn,.hdbtn,.torbtn,.kkbtn,.smvbtn,.jstbtn,.hldbtn)'
     },
     pnHost: {normal: 'button.chip[data-bulk],button.more[data-more],button.more[data-next]'},
     // UI_Remain02: existing page-specific controls; keep previously styled controls untouched.
