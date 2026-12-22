@@ -80,16 +80,19 @@ window.PTAdminLive=(()=>{
   }
  }
  async function verifyPending(r){
-  if(namedBusy||registeredBusy||busy||namedVersion===null||r.provider!=='twitch'||r.channel_id!==null||r.paused||r.profile?.status!=='MATCH'||!authorized())return;
+  if(!current(r)||r.provider!=='twitch'||r.channel_id!==null||r.paused||!owner(r))return;
   const version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
   try{
    namedStatus('公式IDを確認しています（許可・予算範囲内のみ）');
    const d=await request(registeredPath+'/promote',{method:'POST',body:JSON.stringify({...version,url:r.url})});
-   if(d.status==='HOLD_PROVIDER'){await loadNamed();namedStatus('公式ID確認保留：取得許可・予算・稼働条件を確認してください。登録は保持しています。');return;}
+   if(d.status==='HOLD_PROVIDER'){
+    held.add(r.url);await loadNamed();
+    namedStatus('ID未取得。公式IDの該当なし・許可範囲外・利用上限・稼働条件のいずれかです。登録を保持しました。');return;
+   }
    if(d.status!=='VERIFIED_DISABLED'||d.revision!==version.revision+1||d.named_revision!==version.named_revision||typeof d.channel_id!=='string'||!/^\d{1,30}$/.test(d.channel_id))throw Error('保存応答未確認');
    saved=true;await loadNamed();
    const found=namedRows.filter(v=>v.provider==='twitch'&&v.url===r.url);
-   if(found.length!==1||found[0].channel_id!==d.channel_id||found[0].enabled!==false||found[0].display_name!==r.display_name)throw Error('保存後照合不一致');
+   if(found.length!==1||found[0].channel_id!==d.channel_id||found[0].enabled!==false||found[0].display_name!==r.display_name||found[0].paused||owner(found[0])?.id!==owner(r)?.id)throw Error('保存後照合不一致');
    namedStatus('公式ID確認・登録完了。掲載設定は停止のままです。取得は正式許可範囲内のみ。');
   }catch(e){
    namedVersion=null;
@@ -126,8 +129,8 @@ window.PTAdminLive=(()=>{
    if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存応答未確認');
    saved=true;await loadNamed();
    const current=namedRows.find(v=>v.provider===r.provider&&v.channel_id===r.channel_id);
-   if(!current||current.enabled!==enabled||current.url!==r.url)throw Error('保存後照合不一致');
-   namedStatus(enabled?'掲載設定を復元しました（実配信取得は正式許可範囲内のみ）':'掲載設定を停止しました（登録データは保持）');
+   if(!current||current.enabled!==enabled||current.url!==r.url||(enabled&&r.provider==='twitch'&&(current.paused||owner(current)?.id!==owner(r)?.id)))throw Error('保存後照合不一致');
+   namedStatus(enabled?'掲載設定をオンにしました。監視対象で配信中の場合に限り表示されます。':'掲載設定を停止しました（登録データは保持）');
    if($('details').open)await refreshRegistered();
   }catch(e){
    namedVersion=null;
@@ -138,6 +141,329 @@ window.PTAdminLive=(()=>{
  const providerLabel=p=>({twitch:'Twitch',youtube:'YouTube',chzzk:'CHZZK'}[p]||p);
  const rowState=r=>r.paused?'disabled':r.channel_id===null?'pending':r.enabled?'enabled':'disabled';
  const rowLabel=r=>r.display_name??r.channel_id??'未設定';
+ // ID resolution stays on the existing, authenticated admin routes. The browser
+ // never supplies a candidate ID to /promote and never grants monitoring rights.
+ const review=document.createElement('dialog'), panel=text('div',''), note=text('div','');
+ const tools=text('div',''), reviewHead=text('div',''), reviewContent=text('div','');
+ const reviewTitle=text('h3','掲載までの手順');
+ let reviewing=null, lastButton=null, reviewBusy=false;
+ const held=new Set();
+ function btn(label,action,primary=false){
+  const b=text('button',label);b.type='button';b.className=primary?'btn primary':'btn';
+  b.addEventListener('click',action);return b;
+ }
+ function group(...items){const g=text('div','');g.className='ptla-tools';g.append(...items);return g;}
+ function message(value,tone='note'){
+  note.dataset.tone=tone;note.textContent=value;
+  if(value&&review.open)note.scrollIntoView({block:'nearest'});
+ }
+ function filterPending(provider){
+  $('named-search').value='';$('named-filter').value=provider;$('named-state').value=provider?'pending':'';
+  namedPage=0;renderNamed();$('named-page').scrollIntoView({block:'center'});
+ }
+ const twitchFilter=btn('Twitch 未確認',()=>filterPending('twitch'));
+ const youtubeFilter=btn('YouTube 保留',()=>filterPending('youtube'));
+ const resetFilter=btn('全件表示',()=>filterPending(''));
+ const closeReview=btn('閉じる',()=>review.close());
+ function prepareReview(){
+  const css=text('style',`
+/* LIVE ID review. Styles stay inside the existing admin tab. */
+#secLive .ptla-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#secLive .ptla-tools .btn{min-height:38px;font-size:13px;white-space:normal}
+#secLive .ptla-tools .btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--panel2)}
+#secLive .ptla-tools .ptla-review-pick{font-variant-numeric:tabular-nums}
+#secLive .ptla-table th:nth-child(1){width:37%}
+#secLive .ptla-table th:nth-child(2){width:12%}
+#secLive .ptla-table th:nth-child(3){width:24%}
+#secLive .ptla-table th:nth-child(4){width:27%}
+#secLive .ptla-row-actions .btn{font-size:12px;white-space:normal}
+#secLive .ptla-table td{white-space:normal;overflow-wrap:anywhere}
+#secLive .ptla-state strong{display:block;font-size:13px}
+#secLive .ptla-state small{display:block;color:var(--sub);line-height:1.55;margin-top:3px;font-size:12px}
+#secLive .ptla-state[data-state=waiting]{color:var(--sub)}
+#secLive .ptla-id-dialog{width:min(560px,calc(100vw - 24px));max-width:100%;max-height:88vh;max-height:88dvh;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 60px #0007;padding:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#secLive .ptla-id-dialog::backdrop{background:rgb(3 6 16 / 75%)}
+#secLive .ptla-id-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+#secLive .ptla-id-top h3{font-size:17px;margin:0}
+#secLive .ptla-id-top .btn{flex:none;min-height:36px}
+#secLive .ptla-id-content{padding:16px 18px 20px}
+#secLive .ptla-id-content p{margin:6px 0 12px}
+#secLive .ptla-id-content .ptla-person{display:grid;gap:4px;background:var(--bg);padding:12px;border-radius:8px;margin-bottom:16px}
+#secLive .ptla-id-content a{color:#96ceff;text-decoration:underline;overflow-wrap:anywhere}
+#secLive .ptla-id-content h4{font-size:15px;margin:0 0 4px;color:var(--accent)}
+#secLive .ptla-id-content .btn{min-height:40px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#secLive .ptla-id-content .btn.primary{min-height:44px}
+#secLive .ptla-id-content label{display:grid;gap:6px;margin:10px 0 6px;font-size:13px}
+#secLive .ptla-id-content :is(select,input[type=search],textarea){color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;min-height:40px;display:block;min-width:0;width:100%;font:inherit}
+#secLive .ptla-id-content label.ptla-confirm{display:flex;align-items:flex-start;gap:8px;font-size:14px}
+#secLive .ptla-id-content input[type=checkbox]{width:18px;height:18px;flex:none}
+#secLive .ptla-id-content details{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+#secLive .ptla-id-content summary{cursor:pointer;font-weight:bold;padding:6px 0}
+#secLive .ptla-id-content [role=status]:not(:empty){padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);border-radius:4px;margin:14px 0 0;white-space:pre-line}
+#secLive .ptla-id-content [data-tone=ok]{border-color:var(--ok)}
+#secLive .ptla-id-content [data-tone=error]{border-color:var(--ng)}
+#secLive :is(.ptla-id-dialog,.ptla-tools,.ptla-table) :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:700px){
+ #secLive .ptla-table td:nth-child(4){grid-column:1/-1;grid-row:auto;display:flex;flex-wrap:wrap;gap:6px}
+ #secLive .ptla-table td:nth-child(3){grid-column:1/-1}
+ #secLive .ptla-row-actions .btn{margin:0;min-height:40px;flex:1 0 auto}
+ #secLive .ptla-id-content{padding:14px}
+ #secLive .ptla-tools .btn{flex:1 1 auto;min-height:42px}
+ #secLive .ptla-id-content :is(select,input[type=search],textarea){font-size:16px}
+}
+
+  `);
+  tools.className='ptla-tools';tools.id='ptla-review-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','ID未確認の絞り込み');
+  tools.append(twitchFilter,youtubeFilter,resetFilter);
+  for(const b of tools.children){b.disabled=true;b.setAttribute('aria-pressed','false');}
+  const pending=$('named-state').querySelector('option[value="pending"]');
+  if(pending)pending.textContent='ID未取得';
+  $('count-pending').after(tools);
+  review.className='ptla-id-dialog';review.id='ptla-review-dialog';reviewTitle.id='ptla-review-title';
+  reviewTitle.tabIndex=-1;review.setAttribute('aria-labelledby',reviewTitle.id);
+  reviewHead.className='ptla-id-top';reviewHead.append(reviewTitle,closeReview);
+  reviewContent.className='ptla-id-content';note.setAttribute('role','status');note.setAttribute('aria-atomic','true');
+  reviewContent.append(panel,note);review.append(reviewHead,reviewContent);root.append(css,review);
+  review.addEventListener('cancel',e=>{if(reviewBusy)e.preventDefault();});
+  review.addEventListener('close',()=>{reviewing=null;panel.replaceChildren();message('');
+   if(!lastButton?.isConnected||lastButton.disabled)$('named-reload').focus();lastButton=null;});
+ }
+ function updateFilters(q,provider,state){
+  const count=p=>namedRows.filter(r=>r.provider===p&&rowState(r)==='pending').length;
+  twitchFilter.textContent='Twitch 未確認 '+count('twitch')+'件';
+  youtubeFilter.textContent='YouTube 保留 '+count('youtube')+'件';
+  for(const [b,p] of [[twitchFilter,'twitch'],[youtubeFilter,'youtube'],[resetFilter,'']]){
+   b.disabled=false;b.setAttribute('aria-pressed',String(!q&&provider===p&&state===(p?'pending':'')));
+  }
+ }
+ function owner(r){
+  const p=r.profile?.player;
+  return r.profile?.status==='MATCH'&&typeof p?.id==='string'&&/^[a-z0-9][a-z0-9_-]{0,47}$/.test(p.id)&&typeof p.name==='string'&&p.name.trim()?p:null;
+ }
+ function explain(r){
+  if(r.paused)return ['停止中','登録は保持しています。',null];
+  if(r.provider==='youtube')return [r.channel_id===null?'YouTubeのID未取得':r.enabled?'掲載設定オン':'停止中','YouTubeの配信取得は保留中です。','保留の理由'];
+  if(r.channel_id!==null){
+   if(r.enabled)return ['掲載設定オン','許可された配信中のチャンネルだけ表示します。',null];
+   if(r.provider==='twitch')return ['ID登録済み・停止中','掲載設定がオフです。','掲載設定'];
+   return ['停止中','ID登録済み',null];
+  }
+  if(r.provider!=='twitch')return ['ID未取得','公式チャンネルURLを確認してください。','手順を見る'];
+  if(r.profile?.status==='NO_MATCH')return ['プロフィール未連携','公開プロフィールとURLが一致しません。','プロフィール連携'];
+  if(r.profile?.status==='AMBIGUOUS')return ['プロフィール重複','同じURLが複数人に登録されています。','重複を確認'];
+  if(!owner(r))return ['プロフィール確認不可','公開情報を読み直してください。','再読込'];
+  if(held.has(r.url))return ['ID照合を保留','取得許可・登録URLを確認してください。','解決手順'];
+  return ['公式ID未取得','プロフィール連携済み','IDを確認'];
+ }
+ function addRowControls(td,r,action){
+  if(action){
+   const open=btn(action,()=>openReview(r,open),r.provider==='twitch');
+   open.dataset.review='1';open.disabled=namedBusy||!namedVersion;td.append(open);
+  }
+  td.append(btn('編集',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();}));
+  if(r.channel_id===null||!r.paused){
+   if(r.channel_id!==null&&r.provider==='twitch'&&!r.enabled)return;
+   td.append(btn(r.channel_id===null?(r.paused?'確認対象に戻す':'停止'):(r.enabled?'停止':'復元'),
+    ()=>r.channel_id===null?changePending(r):setRowEnabled(r)));
+  }
+ }
+ function current(r){return authorized()&&namedVersion!==null&&namedRows.includes(r)&&!namedBusy&&!busy&&!registeredBusy;}
+ function openReview(r,trigger){
+  if(!current(r)||review.open||reviewBusy)return;
+  lastButton=trigger;showReview(r);review.showModal();reviewTitle.focus();
+ }
+ function goTab(tab){
+  if(!authorized()||reviewBusy)return;
+  const target=document.querySelector('#tabs button[data-tab="'+tab+'"]');
+  if(!target||target.disabled||target.hidden){message('上部の管理メニューから開いてください。');return;}
+  review.close();target.click();target.focus();
+ }
+ function more(label,...items){const el=text('details','');el.append(text('summary',label),...items);return el;}
+ function panelLink(r){
+  const box=text('div','');box.className='ptla-person';box.append(text('strong',rowLabel(r)+'　/　'+providerLabel(r.provider)));
+  const key=channelKey(r.provider,r.url);
+  if(key){const a=text('a',key.url+' ↗');a.href=key.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}
+  else box.append(text('span',r.url));
+  if(key&&r.provider==='twitch'){
+   const copy=btn('URLをコピー',async()=>{
+    try{await navigator.clipboard.writeText(key.url);copy.textContent='コピーしました';}
+    catch(_){const f=document.createElement('input');f.readOnly=true;f.value=key.url;f.setAttribute('aria-label','コピー用URL');copy.replaceWith(f);f.focus();f.select();}
+   });
+   box.append(group(copy));
+  }
+  if(owner(r))box.append(text('span','公開プレイヤー　'+owner(r).name+' （'+owner(r).id+'）'));
+  if(r.channel_id)box.append(text('span','登録ID　'+r.channel_id));
+  return box;
+ }
+ function requestInfo(r){
+  const data=text('textarea','');data.readOnly=true;data.rows=5;data.setAttribute('aria-label','監視許可の確認用メモ');
+  data.value=['PROJECT T LIVE　Twitch '+(r.channel_id?'監視対象の確認':'公式ID取得対象の確認'),
+   'チャンネル　'+r.url,'公開プレイヤー　'+owner(r).id,r.channel_id?'登録ID　'+r.channel_id:'公式ID　未取得',
+   '登録版　'+namedVersion.revision+' / '+namedVersion.named_revision].join('\n');
+  const copy=btn('確認用メモをコピー',async()=>{
+   try{await navigator.clipboard.writeText(data.value);copy.textContent='コピーしました';}
+   catch(_){data.focus();data.select();copy.textContent='選択した内容をコピーしてください';}
+  });
+  return more('取得許可を確認するには',text('p','登録だけでは監視対象に追加されません。許可外の場合は、管理者がこのURLのID取得と確認後の監視を別途承認する必要があります。メモをコピーしても送信や許可の変更は行いません。'),data,group(copy));
+ }
+ function showReview(r){
+  reviewing=r;message('');review.scrollTop=0;
+  const [title,help]=explain(r);reviewTitle.textContent=title;panel.replaceChildren(panelLink(r));
+  const players=btn('プレイヤー管理を開く',()=>goTab('players'));
+  const reload=btn('登録状況を読み直す',()=>runReview(r,'reload'));
+  if(r.paused){panel.append(text('p','停止中です。再開は一覧から行ってください。'));return;}
+  if(r.provider==='youtube'){
+   panel.append(text('p',r.channel_id?'YouTubeのIDは登録済みです。LIVEの自動取得は現在保留中です。':'YouTube LIVEの自動取得は現在保留中です。@ハンドルや旧形式のURLから公式IDを自動取得する処理は動いていません。'),
+    text('p','登録内容は保持されています。取得の再開までこの画面での操作は不要です。'));return;
+  }
+  if(r.provider!=='twitch'){panel.append(text('p',help));return;}
+  if(r.channel_id!==null){
+   if(r.enabled){panel.append(text('p','掲載設定はオンです。許可されたチャンネルが対象のゲームを配信し、定時取得で検出されるとLIVEに表示されます。'));}
+   else if(owner(r)){
+    panel.append(text('p','上のチャンネルと公開プレイヤーを確認してください。掲載を有効にしても、監視許可の範囲と配信状況によっては表示されません。'),
+     group(btn('掲載を有効にする',()=>runReview(r,'enable'),true)));
+   }else panel.append(text('p','掲載の前に同じURLを本人の公開プロフィールに登録してください。'),group(players,reload));
+   if(owner(r))panel.append(requestInfo(r));return;
+  }
+  if(r.profile?.status==='NO_MATCH'){
+   panel.append(text('h4','1　本人のプロフィールにURLを追加'),text('p','チャンネルを開いて本人のものか確認し、下書きのプレイヤーを選びます。名前だけで自動連携はしません。'));
+   addDraftChoice(r);panel.append(group(players,reload));return;
+  }
+  if(!owner(r)){
+   panel.append(text('p',r.profile?.status==='AMBIGUOUS'?'プレイヤー管理で上記URLを使っている人を調べ、本人だけに残してください。修正を公開してから読み直してください。':'公開情報の確認ができません。登録は保持しています。時間をおいて読み直してください。'),group(players,reload));return;
+  }
+  panel.append(text('h4','2　Twitchの公式IDを照合'),text('p','リンクからチャンネルを確認してください。照合に成功するとIDを保存し、続けて掲載設定を選べます。許可外の取得や自動再送は行いません。'));
+  panel.append(text('p','照合の受付時間は日本時間の0時15分から22時30分までです。監視の許可が必要な場合は下の手順をご覧ください。'));
+  if(held.has(r.url))panel.append(text('p','直前の照合でIDを取得できませんでした。URL・取得許可・通信上限・受付時間を確認し、条件が変わってから再度お試しください。'));
+  panel.append(group(btn('公式IDを照合して保存',()=>runReview(r,'verify'),true),reload),requestInfo(r));
+  const replace=btn('URLの修正へ',()=>{
+   if(!current(r)||reviewBusy)return;
+   if(namedEditing!==r&&($('named-url').value||$('named-name').value)){message('登録フォームに入力があります。保存またはキャンセルしてからやり直してください。');return;}
+   review.close();editMode(r);$('pending-new-url').focus();
+  });
+  panel.append(more('改名などでURLが変わった場合',text('p','まずプレイヤー管理で旧URLを残し、同じ人に新しいTwitchのURLを追加して公開します。次にここから新URLを登録します。旧URLは停止して履歴を残します。'),group(players,replace)));
+ }
+ // A draft change is local. Use the community editor's lock, validation,
+ // history and storage comparison. Never publish or overwrite a social link.
+ function twitchLinks(p){
+  const s=p.socials||{};
+  return [s.twitch,...(s.others||[]).filter(x=>x.platform==='twitch').map(x=>x.url)].filter(Boolean);
+ }
+ function hasLink(p,key){return twitchLinks(p).some(url=>channelKey('twitch',url)?.key===key);}
+ function addDraftChoice(r){
+  const cm=window.PTAdminCommunity, target=channelKey('twitch',r.url);
+  const hint=text('p','');
+  if(!cm?.getState||!cm?.replaceState||!cm?.sameStorage||!target||!cm.sameStorage()){
+   panel.append(text('p','下書きの状態を確認できません。プレイヤー管理で本人の「SNS・配信サイト」に上記のURLを追加してください。'));return;
+  }
+  const snapshot=cm.getState(),list=snapshot.players.filter(p=>!p.hidden),original=JSON.stringify(snapshot);
+  // The community editor may display the seed while retaining a damaged backup.
+  // Never let an unrelated LIVE edit replace such a draft.
+  try{
+   const saved=localStorage.getItem('PROJECT_T_ADMIN_COMMUNITY_DRAFT_V1');
+   if(saved!==null&&cm.validate(JSON.parse(saved)).length)throw Error('');
+  }catch(_){panel.append(text('p','保存済みの下書きを確認できません。プレイヤー管理で復元または内容の確認を行ってください。'));return;}
+  const normalize=s=>String(s).normalize('NFKC').trim().toLowerCase();
+  const tokens=normalize(rowLabel(r)).split('/').map(v=>v.trim()).filter(Boolean);
+  const attrs=p=>[p.name,p.id,...(p.aliases||[])].map(normalize);
+  const rank=p=>attrs(p).some(v=>tokens.includes(v))?0:1;
+  list.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'ja'));
+  const local=snapshot.players.filter(p=>hasLink(p,target.key));
+  if(local.length){
+   panel.append(text('p','同じURLが下書きにあります。対象は '+local.map(p=>p.name+'（'+p.id+'）').join('、')+' です。追加は行いません。余分なパラメータや重複を確認し、公開後に読み直してください。'),
+    group(btn('公開画面で差分を確認',()=>goTab('publish'))));return;
+  }
+  const search=document.createElement('input'),pick=document.createElement('select'),check=document.createElement('input');
+  search.type='search';search.placeholder='名前・別名・プレイヤーID';search.maxLength=120;
+  const choices=text('label','プレイヤーを検索');choices.append(search);
+  const label=text('label','連携するプレイヤー');label.append(pick);
+  const notice=text('label','');notice.className='ptla-confirm';check.type='checkbox';
+  notice.append(check,document.createTextNode('本人のチャンネルであることを確認しました'));
+  const save=btn('下書きにURLを追加',async()=>{
+   const id=pick.value;
+   if(!id||!check.checked||!current(r)||reviewBusy)return;
+   const selected=list.find(p=>p.id===id);
+   if(!selected)return;
+   reviewBusy=true;closeReview.disabled=true;panel.inert=true;message('公開情報と下書きを照合しています。');
+   try{
+    await ctx.refreshIdentity(principal);
+    const pub=await request('/api/v1/community/published'),d=await request(namedPath);
+    if(!current(r)||!sameRow(d,r)||!cm.sameStorage()||JSON.stringify(cm.getState())!==original)throw Error('');
+    if(pub?.schema!==1||pub.published!==true||!Number.isSafeInteger(pub.version)||pub.version<1||pub.data?.schema!==1||!Array.isArray(pub.data.players))throw Error('');
+    const published=pub.data.players,people=published.filter(p=>p.id===id);
+    if(people.length!==1||people[0].name!==selected.name||people[0].hidden){
+     message('選択した人が公開版と一致しません。プレイヤー管理で最新のプロフィールを確認してください。','error');return;
+    }
+    if(published.some(p=>hasLink(p,target.key))){
+     message('公開版にも同じチャンネルがあります。URLの余分なパラメータや登録の重複を確認してください。追加は行いません。','error');return;
+    }
+    if(JSON.stringify(twitchLinks(people[0]))!==JSON.stringify(twitchLinks(selected))){
+     message('公開中のTwitchリンクと下書きが異なります。既存リンクを保護するため、プレイヤー管理で差分を確認してください。','error');return;
+    }
+    const next=cm.getState(),p=next.players.find(v=>v.id===id),social=p.socials||(p.socials={});
+    if(!social.twitch){social.twitch=target.url;social.twitch_verification='source-unverified';}
+    else (social.others||(social.others=[])).push({platform:'twitch',label:'',url:target.url,verification:'source-unverified'});
+    p.updatedAt=new Date().toISOString();
+    if(cm.validate(next).length){message('下書きの入力内容やSNSの件数をプレイヤー管理で確認してください。保存していません。','error');return;}
+    if(!await cm.replaceState(next,'LIVE管理からTwitchのURLを追加'))throw Error('');
+    panel.replaceChildren(panelLink(r),text('h4','下書きに追加しました'),text('p',selected.name+' の公開前の変更です。「公開」でほかの変更も含めて差分を確認してください。公開後にLIVE管理へ戻ると連携状況を読み直します。'),
+     group(btn('公開画面で差分を確認',()=>goTab('publish'),true)));
+    message('この操作で公開・ID取得・掲載は行っていません。','ok');
+   }catch(_){message('登録または下書きの状態を確認できません。再操作の前に一覧とプレイヤー管理を読み直してください。','error');}
+   finally{reviewBusy=false;panel.inert=false;closeReview.disabled=false;}
+  },true);
+  const change=()=>{
+   check.checked=false;save.disabled=true;const p=list.find(p=>p.id===pick.value);check.disabled=!p;
+   hint.textContent=p?(p.name+' に '+target.url+' を追加します。'+(twitchLinks(p).length?'既存のTwitchリンクは残します。':'')):'候補にいない場合は上のURLをコピーし、「プレイヤー管理」→「新規登録」→「SNS・配信サイト」でTwitchを指定して保存・公開してください。';
+  };
+  function choose(){
+   const q=normalize(search.value);pick.replaceChildren(new Option('本人を選択してください',''));
+   for(const p of list)if(!q||attrs(p).some(v=>v.includes(q)))pick.add(new Option(p.name+'（'+p.id+'）',p.id));
+   change();
+  }
+  search.addEventListener('input',choose);pick.addEventListener('change',change);
+  check.addEventListener('change',()=>{save.disabled=!check.checked||!pick.value;});choose();
+  panel.append(choices,label,hint,notice,group(save),text('p','保存先はこの端末の下書きです。公開後に公式IDを照合します。'));
+ }
+ function sameRow(d,r){
+  if(!namedVersion||d.revision!==namedVersion.revision||d.named_revision!==namedVersion.named_revision||!Array.isArray(d.rows)||!Array.isArray(d.pending))return false;
+  const a=[...d.rows,...d.pending].filter(x=>x.provider===r.provider&&x.url===r.url);
+  const v=a[0];
+  return a.length===1&&v.channel_id===r.channel_id&&v.display_name===r.display_name&&v.enabled===r.enabled&&!v.paused&&
+   v.profile?.status===r.profile?.status&&owner(v)?.id===owner(r)?.id;
+ }
+ async function runReview(r,action){
+  if(reviewBusy||reviewing!==r||!current(r)){if(!reviewBusy)message('最新の登録一覧を読み直してください。');return;}
+  reviewBusy=true;closeReview.disabled=true;panel.inert=true;message('最新の登録を確認しています。');
+  try{
+   if(action==='reload'){
+    await refreshNamed();
+   }else{
+    const snapshot=await request(namedPath);
+    if(!current(r)||!sameRow(snapshot,r)||!owner(r)){
+     namedVersion=null;namedControls();throw Error('');
+    }
+    if(action==='verify'&&r.channel_id===null){
+     message('Twitchの公式IDを照合しています。');await verifyPending(r);
+    }else if(action==='enable'&&!r.enabled&&typeof r.channel_id==='string'&&/^[0-9]{1,30}$/.test(r.channel_id)){
+     message('掲載設定を保存しています。');await setRowEnabled(r);
+    }else throw Error('');
+   }
+   const rows=namedRows.filter(x=>x.provider===r.provider&&x.url===r.url);
+   if(!namedVersion||rows.length!==1){throw Error('');}
+   const row=rows[0];
+   if(action==='verify'&&row.channel_id!==null)held.delete(r.url);
+   showReview(row);
+   if(action==='reload')message('最新の登録を読み込みました。');
+   else message($('named-status').textContent,row.channel_id!==null?'ok':'note');
+   reviewTitle.focus({preventScroll:true});
+  }catch(_){
+   const info=$('named-status').textContent;
+   panel.replaceChildren(panelLink(r),text('p','結果が確定するまで、同じ操作を繰り返さないでください。閉じて「一覧更新」で確認できます。'));
+   message((/照合未完了|認証|未確認|再送|登録台帳の読込失敗|競合/.test(info)?info:'権限、登録またはプロフィールが変わった可能性があります。')+' 自動再送は行いません。','error');
+  }finally{panel.inert=false;reviewBusy=false;closeReview.disabled=false;}
+ }
+
  function editMode(r){
   namedEditing=r||null;
   $('pending-replace').hidden=!(r&&r.channel_id===null&&!r.paused&&r.profile?.status==='MATCH');$('pending-new-url').value='';
@@ -150,11 +476,13 @@ window.PTAdminLive=(()=>{
  }
  function namedControls(){
   for(const id of ['named-url','named-name','named-reload','named-bulk','named-cancel','pending-new-url','pending-replace-save'])$(id).disabled=namedBusy;
+  for(const b of root.querySelectorAll('[data-review]'))b.disabled=namedBusy||!namedVersion;
   $('named-save').disabled=namedBusy||namedVersion===null;$('pending-replace-save').disabled=namedBusy||namedVersion===null;
  }
  function renderNamed(){
   if(!namedLoaded)return;
   const q=$('named-search').value.trim().normalize('NFKC').toLowerCase(),provider=$('named-filter').value,state=$('named-state').value,sort=$('named-sort').value;
+  updateFilters(q,provider,state);
   const size=[20,50,100].includes(Number($('named-size').value))?Number($('named-size').value):20;
   const rows=namedRows.filter(r=>(!provider||r.provider===provider)&&(!state||rowState(r)===state)&&(!q||[rowLabel(r),r.url,r.channel_id??''].some(v=>String(v).normalize('NFKC').toLowerCase().includes(q))));
   if(sort==='name'||sort==='provider')rows.sort((a,b)=>(sort==='provider'?String(a.provider).localeCompare(String(b.provider)):0)||String(rowLabel(a)).localeCompare(String(rowLabel(b)),'ja',{numeric:true,sensitivity:'base'})||String(a.url).localeCompare(String(b.url)));
@@ -162,10 +490,12 @@ window.PTAdminLive=(()=>{
   const offset=namedPage*size,visible=rows.slice(offset,offset+size);
   const nodes=visible.map(r=>{
    const tr=document.createElement('tr'),identity=document.createElement('td');
-   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',profile?.status==='MATCH'?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
-   const state=rowState(r),cell=text('td',state==='pending'?'ID確認待ち':state==='enabled'?'掲載設定有効':r.paused&&r.channel_id!==null?'停止・要確認':'停止');cell.className='ptla-state';cell.dataset.state=state;
-   const edit=text('button','編集');edit.type='button';edit.className='btn';edit.addEventListener('click',()=>{if(namedBusy||!authorized())return;editMode(r);$('named-name').focus();});
-   const td=document.createElement('td');td.className='ptla-row-actions';td.append(edit);if(r.channel_id===null||!r.paused){const toggle=text('button',r.channel_id===null?(r.paused?'再開':'停止'):(r.enabled?'停止':'復元'));toggle.type='button';toggle.className='btn';toggle.addEventListener('click',()=>r.channel_id===null?changePending(r):setRowEnabled(r));td.append(toggle);}if(r.provider==='twitch'&&r.channel_id===null&&!r.paused&&r.profile?.status==='MATCH'){const auto=text('span','自動ID確認待ち');auto.className='muted';td.append(auto);}tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
+   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',owner(r)?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
+   const [title,detail,action]=explain(r),cell=text('td','');
+   cell.append(text('strong',title),text('small',detail));cell.className='ptla-state';
+   cell.dataset.state=r.provider==='youtube'&&!r.paused?'waiting':rowState(r);
+   const td=text('td','');td.className='ptla-row-actions';addRowControls(td,r,action);
+   tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
   });
   if(!nodes.length){const tr=document.createElement('tr'),td=text('td','該当するチャンネルはありません');td.colSpan=4;tr.append(td);nodes.push(tr);}
   $('named-rows').replaceChildren(...nodes);
@@ -184,7 +514,7 @@ window.PTAdminLive=(()=>{
   namedRows=[...d.rows,...d.pending];namedLoaded=true;
   $('count-all').textContent=String(namedRows.length);
   for(const p of ['twitch','youtube','chzzk'])$('count-'+p).textContent=String(namedRows.filter(r=>r.provider===p).length);
-  $('count-pending').textContent='公式ID確認待ち '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件 ／ 停止 '+namedRows.filter(r=>rowState(r)==='disabled').length+'件（実際の配信中件数ではありません）';
+  $('count-pending').textContent='ID未取得 '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件 ／ 停止 '+namedRows.filter(r=>rowState(r)==='disabled').length+'件（実際の配信中件数ではありません）';
   renderNamed();namedVersion={revision:d.revision,named_revision:d.named_revision};
  }
  async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+namedRows.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
@@ -193,7 +523,7 @@ window.PTAdminLive=(()=>{
   $('named-reauth').hidden=true;const url=$('named-url').value.trim(),display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
   try{const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,url,display_name})});
    if(!['SAVED','REGISTERED_PENDING_ID'].includes(d.status)||![version.revision,version.revision+1].includes(d.revision)||![version.named_revision,version.named_revision+1].includes(d.named_revision))throw Error('保存未確認');
-   saved=true;editMode(null);await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録完了（公式ID確認待ち・取得なし）');if($('details').open)refreshRegistered();
+   saved=true;editMode(null);await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録しました。一覧からID未取得の理由と次の操作を確認してください。');if($('details').open)refreshRegistered();
   }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
 
@@ -296,7 +626,7 @@ window.PTAdminLive=(()=>{
  });
 
  $('details').addEventListener('toggle',()=>{if($('details').open&&authorized()){refresh(0);refreshRegistered();}});
- controls();namedControls();restoredDraft=restoreDraft();
+ prepareReview();controls();namedControls();restoredDraft=restoreDraft();
  enter=()=>{refreshNamed();if($('details').open){refresh(0);refreshRegistered();}};
  }
  return {mount,enter:()=>enter()};
