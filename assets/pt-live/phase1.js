@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id),root=$('pt-live');if(!root)return;
  const enabled=root.dataset.liveEnabled==='true';
  const ENDPOINT='https://api.project-t-god.com/api/live/v1/streams';
- const MAX=1024*1024,TTL=600,COOLDOWN=60000;
+ const MAX=1024*1024,TTL=600,COOLDOWN=60000,AUTO=300;
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
  const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
  const labels={'':'全配信一覧',youtube:'YouTube',twitch:'Twitch',chzzk:'CHZZK'};
@@ -65,7 +65,7 @@
   for(const r of rows){
    const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),a=text('a',r.display_name),view=text('div','','ptl-viewers');
    a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';main.append(a,text('p',r.title),text('small','Twitch / '+(r.language||'言語不明')));
-   if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','選手プロフィール');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
+   if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','ユーザープロファイル');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
    view.append(text('small','視聴者数'),text('strong',r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人'));item.append(thumbnail(r),main,view);list.append(item);
   }
   $('live-count').textContent=available?'件数：'+rows.length:'';
@@ -85,12 +85,12 @@
   if(!enabled||!activeProvider()||loading||Date.now()-lastAttempt<COOLDOWN)return;
   loading=true;lastAttempt=Date.now();render();const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{const response=await fetch(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});snapshot=parse(await readBounded(response));}
-  catch(_){snapshot=null;}finally{clearTimeout(timer);loading=false;render();}
+  catch(_){}finally{clearTimeout(timer);loading=false;render();}
  }
  for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveProvider))return;provider=b.dataset.liveProvider;render();});
  search.addEventListener('compositionstart',()=>{composing=true;});search.addEventListener('compositionend',()=>{composing=false;render();});search.addEventListener('input',e=>{if(!composing&&!e.isComposing)render();});
  for(const id of ['live-language','live-order'])$(id).addEventListener('change',render);
  $('live-reset').addEventListener('click',()=>{search.value='';$('live-language').value='';$('live-order').value='viewers';render();});
  refresh.addEventListener('click',load);
- render();if(enabled){setInterval(()=>{if((snapshot&&!fresh())||(!loading&&activeProvider()&&refresh.disabled&&Date.now()-lastAttempt>=COOLDOWN))render();},1000);document.addEventListener('visibilitychange',render);load();}
+ render();if(enabled){setInterval(()=>{if((snapshot&&!fresh())||(!loading&&activeProvider()&&refresh.disabled&&Date.now()-lastAttempt>=COOLDOWN))render();if(!document.hidden&&activeProvider()&&(!snapshot||now()-snapshot.stamp>=AUTO))load();},1000);document.addEventListener('visibilitychange',()=>{render();if(!document.hidden&&activeProvider()&&(!snapshot||now()-snapshot.stamp>=AUTO))load();});load();}
 })();
