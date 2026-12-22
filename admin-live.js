@@ -197,6 +197,10 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
 #secLive .ptla-id-content h4{font-size:15px;margin:0 0 4px;color:var(--accent)}
 #secLive .ptla-id-content .btn{min-height:40px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 #secLive .ptla-id-content .btn.primary{min-height:44px}
+#secLive .ptla-live-only .btn{width:100%;font-weight:700;margin:0}
+#secLive .ptla-live-only+small{display:block;line-height:1.5;margin-top:10px;color:var(--sub)}
+#secLive .ptla-id-content label.ptla-owner-check{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:8px}
+#secLive .ptla-id-content label.ptla-owner-check:has(:checked){border-color:var(--accent)}
 #secLive .ptla-id-content label{display:grid;gap:6px;margin:10px 0 6px;font-size:13px}
 #secLive .ptla-id-content :is(select,input[type=search],textarea){color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;min-height:40px;display:block;min-width:0;width:100%;font:inherit}
 #secLive .ptla-id-content label.ptla-confirm{display:flex;align-items:flex-start;gap:8px;font-size:14px}
@@ -270,13 +274,27 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
     FULL:'監視枠が上限です。新規の予約はできません。',FIXED:'新規IDの照合は事前に許可されたチャンネルに限ります。',
     INACTIVE:'自動照合は停止中です。定時処理の稼働状況を確認してください。'})[e.state]||'新規IDの取得許可を確認できません。自動照合は保留中です。';
  }
+ function standaloneCandidate(r,scope=enrollment){
+  return scope?.live_only===true&&r.provider==='twitch'&&!r.paused&&r.channel_id===null&&
+   r.profile?.status==='NO_MATCH'&&r.profile.player===null&&channelKey('twitch',r.url)?.kind==='login';
+ }
+ function standaloneActive(r){return r.provider==='twitch'&&r.listing_mode==='LIVE_ONLY'&&!!r.channel_id;}
+ function resumeStandalone(r,scope=enrollment){
+  return standaloneActive(r)&&!r.enabled&&!r.paused&&r.auto_state==='SUSPENDED'&&
+   scope?.live_only===true&&['READY','FULL'].includes(scope.state);
+ }
  function canQueue(r){
-  return r.provider==='twitch'&&!r.paused&&(!r.auto_state||['CANCELLED','EXPIRED'].includes(r.auto_state))&&r.channel_id===null&&owner(r)&&
+  return r.provider==='twitch'&&!r.paused&&(!r.auto_state||['CANCELLED','EXPIRED'].includes(r.auto_state))&&r.channel_id===null&&(owner(r)||standaloneCandidate(r))&&
    enrollment?.state==='READY'&&Number.isSafeInteger(enrollment.total_left)&&enrollment.total_left>(enrollment.queued||0);
  }
  function explain(r){
   if(r.provider==='twitch'&&!r.paused&&Object.hasOwn(autoHelp,r.auto_state)){
    if(canQueue(r))return [autoHelp[r.auto_state][0],'送信前に停止しました。本人確認からやり直せます。','再確認して予約'];
+   if(r.listing_mode==='LIVE_ONLY'){
+    if(r.auto_state==='SUSPENDED')return ['LIVE掲載を停止中',r.enabled?'監視許可とチャンネルの登録内容を確認してください。':'登録内容は保存されています。',resumeStandalone(r)?'掲載を再開':'状況を見る'];
+    if(r.auto_state==='ACTIVE')return ['監視対象に追加済み','鉄拳8の配信中だけLIVEに表示します。','監視の詳細'];
+    if(r.auto_state==='ID_SAVED_OFF')return ['ID保存済み・要確認','公式IDと登録状態を確認してください。自動で再取得しません。','状況を見る'];
+   }
    const [title,reason]=autoHelp[r.auto_state];
    return [title,reason,r.auto_state==='ACTIVE'?'監視の詳細':'状況を見る'];
   }
@@ -288,7 +306,11 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
    return ['停止中','ID登録済み',null];
   }
   if(r.provider!=='twitch')return ['ID未取得','公式チャンネルURLを確認してください。','手順を見る'];
-  if(r.profile?.status==='NO_MATCH')return ['プロフィール未連携','公開プロフィールとURLが一致しません。','プロフィール連携'];
+  if(r.profile?.status==='NO_MATCH'){
+   if(canQueue(r))return ['チャンネル確認待ち','プレイヤー登録は不要です。','LIVEだけに掲載'];
+   if(enrollment?.live_only)return ['照合枠の空き待ち','登録済みです。枠が空いてから予約してください。','状況を見る'];
+   return ['プロフィール未連携','LIVE単独掲載の許可を確認できません。','掲載方法を見る'];
+  }
   if(r.profile?.status==='AMBIGUOUS')return ['プロフィール重複','同じURLが複数人に登録されています。','重複を確認'];
   if(!owner(r))return ['プロフィール確認不可','公開情報を読み直してください。','再読込'];
   if(canQueue(r))return ['本人の確認待ち','公開プロフィールと一致しました。','自動掲載を設定'];
@@ -332,7 +354,8 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
    });
    box.append(group(copy));
   }
-  if(owner(r))box.append(text('span','公開プレイヤー　'+owner(r).name+' （'+owner(r).id+'）'));
+  if(standaloneActive(r))box.append(text('span','LIVEのみ・プロフィールリンクなし'));
+  else if(owner(r))box.append(text('span','公開プレイヤー　'+owner(r).name+' （'+owner(r).id+'）'));
   if(r.channel_id)box.append(text('span','登録ID　'+r.channel_id));
   return box;
  }
@@ -360,9 +383,10 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   if(r.provider!=='twitch'){panel.append(text('p',help));return;}
   if(Object.hasOwn(autoHelp,r.auto_state)&&!canQueue(r)){
    panel.append(text('p',help),group(reload));
-   if(r.auto_state==='SUSPENDED'&&r.channel_id&&!r.enabled&&owner(r))
+   if(resumeStandalone(r))panel.append(group(btn('LIVEの掲載を再開',()=>runReview(r,'enable'),true)));
+   else if(!standaloneActive(r)&&r.auto_state==='SUSPENDED'&&r.channel_id&&!r.enabled&&owner(r))
     panel.append(group(btn('掲載を有効にする',()=>runReview(r,'enable'),true)));
-   if(['SUSPENDED','NOT_FOUND','CANCELLED'].includes(r.auto_state))panel.append(group(players));
+   if(r.listing_mode!=='LIVE_ONLY'&&['SUSPENDED','NOT_FOUND','CANCELLED'].includes(r.auto_state))panel.append(group(players));
    return;
   }
   if(r.channel_id!==null){
@@ -374,8 +398,31 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
    if(owner(r))panel.append(requestInfo(r));return;
   }
   if(r.profile?.status==='NO_MATCH'){
-   panel.append(text('h4','1　本人のプロフィールにURLを追加'),text('p','チャンネルを開いて本人のものか確認し、下書きのプレイヤーを選びます。名前だけで自動連携はしません。'));
-   addDraftChoice(r);panel.append(group(players,reload));return;
+   if(canQueue(r)&&standaloneCandidate(r)){
+    reviewTitle.textContent='LIVEだけに掲載';
+    const check=document.createElement('input'),label=text('label','');
+    const submit=btn('自動掲載を予約',()=>{
+     if(check.checked&&standaloneCandidate(r)&&canQueue(r))runReview(r,'liveOnly');
+    },true);
+    check.type='checkbox';label.className='ptla-owner-check';
+    submit.disabled=true;
+    check.addEventListener('change',()=>{submit.disabled=!check.checked||reviewBusy;});
+    label.append(check,text('span','上のURLが本人のTwitchチャンネルであることを確認しました'));
+    const actions=group(submit);actions.classList.add('ptla-live-only');
+    panel.append(text('h4','プレイヤー登録は不要です'),
+     text('p','公式IDを照合し、鉄拳8の配信中だけ表示します。プロフィールは作成・変更・公開しません。'),
+     label,actions);
+    if(!enrollment.daily_left)panel.append(text('p','本日の照合枠は使用済みです。予約後、日本時間の午前9時以降に順番に照合します。'));
+    else panel.append(text('small','本日の照合枠は残り'+enrollment.daily_left+'件です。通常の配信確認後に順番に照合します。'));
+   }else panel.append(text('p',help),group(reload));
+   const extra=text('div',''),optional=more('プレイヤーにも連携する（任意）',extra);
+   // A LIVE-only review never opens or reads the community draft.
+   optional.addEventListener('toggle',()=>{
+    if(!optional.open||extra.childElementCount||reviewing!==r)return;
+    try{addDraftChoice(r,extra);}catch(_){extra.append(text('p','下書きを確認できません。プレイヤー管理で確認してください。'));}
+    extra.append(group(players));
+   });
+   panel.append(optional);return;
   }
   if(!owner(r)){
    panel.append(text('p',r.profile?.status==='AMBIGUOUS'?'プレイヤー管理で上記URLを使っている人を調べ、本人だけに残してください。修正を公開してから読み直してください。':'公開情報の確認ができません。登録は保持しています。時間をおいて読み直してください。'),group(players,reload));return;
@@ -412,7 +459,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   return [s.twitch,...(s.others||[]).filter(x=>x.platform==='twitch').map(x=>x.url)].filter(Boolean);
  }
  function hasLink(p,key){return twitchLinks(p).some(url=>channelKey('twitch',url)?.key===key);}
- function addDraftChoice(r){
+ function addDraftChoice(r,panel){
   const cm=window.PTAdminCommunity, target=channelKey('twitch',r.url);
   const hint=text('p','');
   if(!cm?.getState||!cm?.replaceState||!cm?.sameStorage||!target||!cm.sameStorage()){
@@ -492,6 +539,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   const a=[...d.rows,...d.pending].filter(x=>x.provider===r.provider&&x.url===r.url);
   const v=a[0];
   return a.length===1&&v.channel_id===r.channel_id&&v.display_name===r.display_name&&v.enabled===r.enabled&&!v.paused&&
+   v.listing_mode===r.listing_mode&&v.auto_state===r.auto_state&&
    v.profile?.status===r.profile?.status&&owner(v)?.id===owner(r)?.id;
  }
  async function runReview(r,action){
@@ -502,20 +550,23 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
     await refreshNamed();
    }else{
     const snapshot=await request(namedPath);
-    if(!current(r)||!sameRow(snapshot,r)||!owner(r)){
+    const only=action==='liveOnly',restoring=action==='enable'&&standaloneActive(r);
+    const allowed=only?standaloneCandidate(r,snapshot.enrollment):
+     restoring?resumeStandalone(r,snapshot.enrollment):!!owner(r);
+    if(!current(r)||!sameRow(snapshot,r)||!allowed){
      namedVersion=null;namedControls();throw Error('');
     }
-    if(action==='enroll'&&canQueue(r)){
+    if((action==='enroll'||only)&&canQueue(r)){
      if(snapshot.enrollment?.state!=='READY'||snapshot.pending.find(v=>v.url===r.url)?.auto_state!==r.auto_state)throw Error('');
      const version=namedVersion;
      namedBusy=true;namedVersion=null;namedControls();
      try{
       const result=await request(registeredPath+'/auto-enroll',{method:'POST',body:JSON.stringify({
-       ...version,url:r.url,player_id:owner(r).id,confirm_owner:true})});
+       ...version,url:r.url,...(only?{mode:'LIVE_ONLY',confirm_channel:true}:{player_id:owner(r).id,confirm_owner:true})})});
       if(result.status!=='QUEUED'||result.revision!==version.revision||result.named_revision!==version.named_revision)throw Error('');
       await loadNamed();
       const fresh=namedRows.find(v=>v.provider==='twitch'&&v.url===r.url);
-      if(!fresh||(!Object.hasOwn(autoHelp,fresh.auto_state)||['CANCELLED','EXPIRED'].includes(fresh.auto_state)))throw Error('');
+      if(!fresh||only!==(fresh.listing_mode==='LIVE_ONLY')||(!Object.hasOwn(autoHelp,fresh.auto_state)||['CANCELLED','EXPIRED'].includes(fresh.auto_state)))throw Error('');
       namedStatus('保存を確認しました。'+autoHelp[fresh.auto_state][0]);
      }catch(e){namedStatus('予約結果は未確認です。一覧更新で状態を確認してください。');throw e;}
      finally{namedBusy=false;namedControls();}
@@ -566,7 +617,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   const offset=namedPage*size,visible=rows.slice(offset,offset+size);
   const nodes=visible.map(r=>{
    const tr=document.createElement('tr'),identity=document.createElement('td');
-   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',owner(r)?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
+   identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',r.listing_mode==='LIVE_ONLY'?'LIVEのみ・プロフィールリンクなし':owner(r)?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':standaloneCandidate(r)?'LIVE単独掲載に対応':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
    const [title,detail,action]=explain(r),cell=text('td','');
    cell.append(text('strong',title),text('small',detail));cell.className='ptla-state';
    cell.dataset.state=(r.provider==='youtube'&&!r.paused)||(r.auto_state&&r.auto_state!=='ACTIVE')?'waiting':rowState(r);
