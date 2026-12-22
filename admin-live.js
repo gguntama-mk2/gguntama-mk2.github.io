@@ -14,7 +14,7 @@ window.PTAdminLive=(()=>{
   const write=options.method==='POST';
   const run=async()=>{for(let attempt=0;;attempt++){
    if(!authorized())throw Error('管理者権限を確認してください');
-   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status'||path===base+'/registered/pending-status'||path===base+'/registered/promote')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
+   try{if(write&&(path===base+'/registered/named'||path===base+'/registered/status'||path===base+'/registered/pending-status'||path===base+'/registered/promote'||path===base+'/registered/auto-enroll')){await ctx.refreshIdentity(principal);if(!authorized())throw Error('管理者権限を確認してください');}const data=await ctx.api(path,write?{method:'POST',body:JSON.parse(options.body),retried:true}:{fresh:true});if(!authorized())throw Error('管理者権限を確認してください');return data;}
    catch(e){e.code=e.status;if(write||e.status!==503||attempt>=2||!authorized())throw e;await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));}
   }};
   const task=requestTail.then(run);requestTail=task.catch(()=>{});return task;
@@ -57,6 +57,7 @@ window.PTAdminLive=(()=>{
   const row={provider:$('registered-provider').value,channel_id:$('registered-id').value.trim(),url:$('registered-url').value.trim(),candidate_id:$('registered-candidate').value.trim()||null,enabled:$('registered-enabled').checked};
   try{const d=await request(registeredPath,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:JSON.stringify({revision,row})});if(d.status!=='SAVED'||d.revision!==revision+1)throw Error('保存未確認');await readRegistered();registeredStatus('保存済み・取得は署名範囲内のみ');refreshNamed();}catch(e){registeredStatus('保存結果を確認できません。再送せず一覧を再取得してください。');}finally{registeredBusy=false;$('registered-save').disabled=registeredRevision===null;}
  });
+ let enrollment=null;
  let namedVersion=null,namedBusy=false,restoredDraft=false,namedRows=[],namedPage=0,namedLoaded=false,namedEditing=null;
  const namedPath=registeredPath+'/named',namedStatus=s=>{$('named-status').textContent=s;};
  const draftKey='pt-live-named-reauth-v26', draftTTL=15*60*1000;
@@ -167,6 +168,9 @@ window.PTAdminLive=(()=>{
  const closeReview=btn('閉じる',()=>review.close());
  function prepareReview(){
   const css=text('style',`
+#secLive dialog .ptla-owner-check{display:flex;gap:.6rem;align-items:flex-start;line-height:1.6;margin:1rem 0;cursor:pointer}
+dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:none;margin:.25rem 0}
+.ptla-enroll-info{line-height:1.55;overflow-wrap:anywhere;padding:.6rem .8rem;border-inline-start:3px solid currentColor}
 /* LIVE ID review. Styles stay inside the existing admin tab. */
 #secLive .ptla-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 #secLive .ptla-tools .btn{min-height:38px;font-size:13px;white-space:normal}
@@ -240,7 +244,42 @@ window.PTAdminLive=(()=>{
   const p=r.profile?.player;
   return r.profile?.status==='MATCH'&&typeof p?.id==='string'&&/^[a-z0-9][a-z0-9_-]{0,47}$/.test(p.id)&&typeof p.name==='string'&&p.name.trim()?p:null;
  }
+ const enrollmentSummary=text('p','');
+ enrollmentSummary.setAttribute('role','status');
+ enrollmentSummary.className='ptla-enroll-info';
+ const autoHelp={
+  NO_MONITOR:['監視対象外','設定は保存されています。現行の監視許可または有効な照合記録を確認できないため、配信を取得していません。'],
+  PRIOR_REVIEW:['前回の照合を要確認','以前の照合結果を保護しています。本人の最新URLを確認してください。同じIDは自動で再取得しません。'],
+  QUEUED:['照合予約済み','通常の配信確認後、取得枠に余裕があるときに1件ずつ照合します。'],
+  CLAIMED:['処理中・結果待ち','送信準備を記録しました。表示が変わらない場合は管理記録を確認してください。再送はしません。'],
+  UNCERTAIN:['照合結果が未確定','通信または本人情報を確認できませんでした。重複取得を避けるため自動再送を停止しました。'],
+  NOT_FOUND:['公式IDが見つかりません','本人のチャンネルで最新のURLを確認してください。同じURLは自動で再取得しません。'],
+  REVIEW:['照合結果を要確認','IDの重複、登録内容の変更、通信枠を確認してください。掲載は保留中です。'],
+  ID_SAVED_OFF:['ID保存済み・要確認','登録の途中で処理が止まりました。管理記録と公開プロフィールの照合が必要です。'],
+  SUSPENDED:['自動掲載を停止中','公開プロフィールと登録URL、掲載設定、監視許可を確認してください。'],
+  CANCELLED:['予約を取り消しました','登録またはプロフィールの変更を検出し、照合前に停止しました。'],
+  EXPIRED:['取得許可の期限切れ','古い予約を新しい許可に引き継いで送信することはありません。'],
+  ACTIVE:['監視対象に追加済み','対象のゲームの配信を検出すると掲載し、終了を確認すると非表示にします。']
+ };
+ function enrollmentInfo(){
+  const e=enrollment;
+  if(!e)return '';
+  if(e.state==='READY'&&[e.daily_left,e.total_left,e.maximum].every(Number.isSafeInteger))
+   return 'Twitch 新規ID照合　今日の残り '+e.daily_left+'件（日本時間9時更新） ／ 許可期間の残り '+e.total_left+'件（予約 '+(e.queued||0)+'件） ／ 監視上限 '+e.maximum+'人';
+  return ({NO_SCOPE:'新規IDの取得許可は0件です。監視対象を追加するには新しい署名付き許可が必要です。',
+    FULL:'監視枠が上限です。新規の予約はできません。',FIXED:'新規IDの照合は事前に許可されたチャンネルに限ります。',
+    INACTIVE:'自動照合は停止中です。定時処理の稼働状況を確認してください。'})[e.state]||'新規IDの取得許可を確認できません。自動照合は保留中です。';
+ }
+ function canQueue(r){
+  return r.provider==='twitch'&&!r.paused&&(!r.auto_state||['CANCELLED','EXPIRED'].includes(r.auto_state))&&r.channel_id===null&&owner(r)&&
+   enrollment?.state==='READY'&&Number.isSafeInteger(enrollment.total_left)&&enrollment.total_left>(enrollment.queued||0);
+ }
  function explain(r){
+  if(r.provider==='twitch'&&!r.paused&&Object.hasOwn(autoHelp,r.auto_state)){
+   if(canQueue(r))return [autoHelp[r.auto_state][0],'送信前に停止しました。本人確認からやり直せます。','再確認して予約'];
+   const [title,reason]=autoHelp[r.auto_state];
+   return [title,reason,r.auto_state==='ACTIVE'?'監視の詳細':'状況を見る'];
+  }
   if(r.paused)return ['停止中','登録は保持しています。',null];
   if(r.provider==='youtube')return [r.channel_id===null?'YouTubeのID未取得':r.enabled?'掲載設定オン':'停止中','YouTubeの配信取得は保留中です。','保留の理由'];
   if(r.channel_id!==null){
@@ -252,6 +291,8 @@ window.PTAdminLive=(()=>{
   if(r.profile?.status==='NO_MATCH')return ['プロフィール未連携','公開プロフィールとURLが一致しません。','プロフィール連携'];
   if(r.profile?.status==='AMBIGUOUS')return ['プロフィール重複','同じURLが複数人に登録されています。','重複を確認'];
   if(!owner(r))return ['プロフィール確認不可','公開情報を読み直してください。','再読込'];
+  if(canQueue(r))return ['本人の確認待ち','公開プロフィールと一致しました。','自動掲載を設定'];
+  if(enrollment&&enrollment.state!=='FIXED')return ['公式IDの取得待ち',enrollment.state==='READY'?'許可期間の取得枠は予約済み、または使用済みです。':enrollmentInfo(),'理由を見る'];
   if(held.has(r.url))return ['ID照合を保留','取得許可・登録URLを確認してください。','解決手順'];
   return ['公式ID未取得','プロフィール連携済み','IDを確認'];
  }
@@ -317,6 +358,13 @@ window.PTAdminLive=(()=>{
     text('p','登録内容は保持されています。取得の再開までこの画面での操作は不要です。'));return;
   }
   if(r.provider!=='twitch'){panel.append(text('p',help));return;}
+  if(Object.hasOwn(autoHelp,r.auto_state)&&!canQueue(r)){
+   panel.append(text('p',help),group(reload));
+   if(r.auto_state==='SUSPENDED'&&r.channel_id&&!r.enabled&&owner(r))
+    panel.append(group(btn('掲載を有効にする',()=>runReview(r,'enable'),true)));
+   if(['SUSPENDED','NOT_FOUND','CANCELLED'].includes(r.auto_state))panel.append(group(players));
+   return;
+  }
   if(r.channel_id!==null){
    if(r.enabled){panel.append(text('p','掲載設定はオンです。許可されたチャンネルが対象のゲームを配信し、定時取得で検出されるとLIVEに表示されます。'));}
    else if(owner(r)){
@@ -331,6 +379,20 @@ window.PTAdminLive=(()=>{
   }
   if(!owner(r)){
    panel.append(text('p',r.profile?.status==='AMBIGUOUS'?'プレイヤー管理で上記URLを使っている人を調べ、本人だけに残してください。修正を公開してから読み直してください。':'公開情報の確認ができません。登録は保持しています。時間をおいて読み直してください。'),group(players,reload));return;
+  }
+  if(canQueue(r)){
+   const check=document.createElement('input'),label=text('label','');
+   check.type='checkbox';label.className='ptla-owner-check';
+   const submit=btn('自動掲載を予約',()=>{if(check.checked&&canQueue(r))runReview(r,'enroll');},true);
+   submit.disabled=true;check.addEventListener('change',()=>{submit.disabled=!check.checked||reviewBusy;});
+   label.append(check,text('span','上のリンクが本人のチャンネルであることを確認し、公式IDが一致したら掲載を許可します。'));
+   panel.append(text('h4','本人のチャンネルを確認'),text('p','リンク先と公開プレイヤーを確認してください。予約後は通常の配信確認に合わせて公式IDを取得します。対象ゲームの配信中だけ表示します。'),
+    text('p',enrollmentInfo()),label,group(submit));
+   if(!enrollment.daily_left)panel.append(text('p','今日の照合枠は残っていません。次の枠まで待機します。'));
+   return;
+  }
+  if(enrollment&&enrollment.state!=='FIXED'){
+   panel.append(text('p',help),text('p','登録内容は保存済みです。許可後にここで本人のチャンネルを確認してください。'),group(reload));return;
   }
   panel.append(text('h4','2　Twitchの公式IDを照合'),text('p','リンクからチャンネルを確認してください。照合に成功するとIDを保存し、続けて掲載設定を選べます。許可外の取得や自動再送は行いません。'));
   panel.append(text('p','照合の受付時間は日本時間の0時15分から22時30分までです。監視の許可が必要な場合は下の手順をご覧ください。'));
@@ -443,7 +505,21 @@ window.PTAdminLive=(()=>{
     if(!current(r)||!sameRow(snapshot,r)||!owner(r)){
      namedVersion=null;namedControls();throw Error('');
     }
-    if(action==='verify'&&r.channel_id===null){
+    if(action==='enroll'&&canQueue(r)){
+     if(snapshot.enrollment?.state!=='READY'||snapshot.pending.find(v=>v.url===r.url)?.auto_state!==r.auto_state)throw Error('');
+     const version=namedVersion;
+     namedBusy=true;namedVersion=null;namedControls();
+     try{
+      const result=await request(registeredPath+'/auto-enroll',{method:'POST',body:JSON.stringify({
+       ...version,url:r.url,player_id:owner(r).id,confirm_owner:true})});
+      if(result.status!=='QUEUED'||result.revision!==version.revision||result.named_revision!==version.named_revision)throw Error('');
+      await loadNamed();
+      const fresh=namedRows.find(v=>v.provider==='twitch'&&v.url===r.url);
+      if(!fresh||(!Object.hasOwn(autoHelp,fresh.auto_state)||['CANCELLED','EXPIRED'].includes(fresh.auto_state)))throw Error('');
+      namedStatus('保存を確認しました。'+autoHelp[fresh.auto_state][0]);
+     }catch(e){namedStatus('予約結果は未確認です。一覧更新で状態を確認してください。');throw e;}
+     finally{namedBusy=false;namedControls();}
+    }else if(action==='verify'&&r.channel_id===null){
      message('Twitchの公式IDを照合しています。');await verifyPending(r);
     }else if(action==='enable'&&!r.enabled&&typeof r.channel_id==='string'&&/^[0-9]{1,30}$/.test(r.channel_id)){
      message('掲載設定を保存しています。');await setRowEnabled(r);
@@ -493,7 +569,7 @@ window.PTAdminLive=(()=>{
    identity.append(text('strong',rowLabel(r)));const url=text('span',r.url);url.className='ptla-url';identity.append(url);const profile=r.profile;const player=text('span',owner(r)?'公開プロフィール：'+profile.player.name:profile?.status==='AMBIGUOUS'?'公開プロフィール：重複・要確認':profile?.status==='HOLD_PUBLICATION'?'公開プロフィール：確認不能':'公開プロフィール：未紐付け');player.className='ptla-url';identity.append(player);
    const [title,detail,action]=explain(r),cell=text('td','');
    cell.append(text('strong',title),text('small',detail));cell.className='ptla-state';
-   cell.dataset.state=r.provider==='youtube'&&!r.paused?'waiting':rowState(r);
+   cell.dataset.state=(r.provider==='youtube'&&!r.paused)||(r.auto_state&&r.auto_state!=='ACTIVE')?'waiting':rowState(r);
    const td=text('td','');td.className='ptla-row-actions';addRowControls(td,r,action);
    tr.append(identity,text('td',providerLabel(r.provider)),cell,td);return tr;
   });
@@ -511,6 +587,9 @@ window.PTAdminLive=(()=>{
  async function loadNamed(){
   namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
+  enrollment=d.enrollment||null;
+  enrollmentSummary.textContent=enrollmentInfo();enrollmentSummary.hidden=!enrollment;
+  tools.after(enrollmentSummary);
   namedRows=[...d.rows,...d.pending];namedLoaded=true;
   $('count-all').textContent=String(namedRows.length);
   for(const p of ['twitch','youtube','chzzk'])$('count-'+p).textContent=String(namedRows.filter(r=>r.provider===p).length);
@@ -520,10 +599,15 @@ window.PTAdminLive=(()=>{
  async function refreshNamed(){if(namedBusy)return;namedBusy=true;namedControls();try{await loadNamed();namedStatus(restoredDraft?'入力を復元しました。内容を確認して登録してください。':'登録 '+namedRows.length+'件');restoredDraft=false;}catch(e){namedStatus('登録台帳の読込失敗：'+e.message+'。登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}}
  $('named-reload').addEventListener('click',refreshNamed);
  $('named-form').addEventListener('submit',async e=>{e.preventDefault();if(namedBusy||namedVersion===null||!authorized())return;
-  $('named-reauth').hidden=true;const url=$('named-url').value.trim(),display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
+  $('named-reauth').hidden=true;const rawUrl=$('named-url').value.trim();
+  const url=/^https:\/\/(?:www\.)?twitch\.tv\/[A-Za-z0-9_]{1,25}\/?\?lang=[A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?$/.test(rawUrl)?rawUrl.split('?')[0]:rawUrl,display_name=$('named-name').value.trim(),version=namedVersion;namedBusy=true;namedVersion=null;namedControls();let saved=false;
   try{const d=await request(namedPath,{method:'POST',body:JSON.stringify({...version,url,display_name})});
    if(!['SAVED','REGISTERED_PENDING_ID'].includes(d.status)||![version.revision,version.revision+1].includes(d.revision)||![version.named_revision,version.named_revision+1].includes(d.named_revision))throw Error('保存未確認');
-   saved=true;editMode(null);await loadNamed();namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録しました。一覧からID未取得の理由と次の操作を確認してください。');if($('details').open)refreshRegistered();
+   saved=true;editMode(null);await loadNamed();
+   const next=namedRows.find(v=>v.provider==='twitch'&&v.url===url);
+   if(next&&canQueue(next)&&d.status==='REGISTERED_PENDING_ID')
+    setTimeout(()=>{if(current(next))openReview(next,$('named-reload'));},0);
+   namedStatus(d.status==='SAVED'?'登録完了（取得・掲載は許可範囲内）':'登録しました。一覧からID未取得の理由と次の操作を確認してください。');if($('details').open)refreshRegistered();
   }catch(e){if(!saved&&(e.code===401||e.code===403)){namedStatus('登録は認証で拒否されました。入力は保持しています。');authRecovery();}else namedStatus(saved?'登録済み・一覧の再取得に失敗しました。':e.code===400?'URLまたは登録名を確認してください。':e.code===409?'台帳が更新されました。登録一覧を再取得してください。':'登録結果未確認。再送前に登録一覧を再取得してください。');}finally{namedBusy=false;namedControls();}
  });
 

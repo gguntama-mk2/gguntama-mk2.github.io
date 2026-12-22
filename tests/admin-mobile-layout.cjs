@@ -19,7 +19,7 @@ const sheet = sheetFixture([{id:"alisa",name:"アリサ",en:"Alisa",moves:[{k:0,
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
   if (sheet.staticData(pathname, res)) return;
-  if (["/admin.html", "/admin.js", "/net-current.css", "/pt-ui-characters.js", "/pt-admin-preview-data02.js"].includes(pathname)) {
+  if (["/admin.html", "/admin.js", "/admin-live.js", "/net-current.css", "/pt-ui-characters.js", "/pt-admin-preview-data02.js"].includes(pathname)) {
     const file = path.join(process.cwd(), pathname.slice(1));
     const body = await fs.readFile(file);
     res.writeHead(200, { "Content-Type": pathname.endsWith(".html") ? "text/html; charset=utf-8" : pathname.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" });
