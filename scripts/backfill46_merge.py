@@ -5,7 +5,7 @@ No Wavu API calls. Intended to run after normal period publishing.
 import datetime as dt, hashlib, json, pathlib, sys, zipfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 H=ROOT/'wavu/history32'; LIVE=ROOT/'wavu/periods'; SEED=H/'source-days.zip'
-BF=H/'backfill'; BF_MANIFEST_SHA='c9733b2ccfc6f9fc9e57638dbbd31f5e15e7c06fd0d5b11723e380cd2cd59117'
+BF=H/'backfill'; BF_MANIFEST_SHA='bcfade312afc814429f7fccd796ffbc180f085706d215d4109f14d5185ce956e'
 KINDS={'day':1,'week':7,'month':30,'year':365}
 NOTE='日別公開対象行のみ合算。未掲載行は0とみなさない。段位は日別観測人日の合計で、期間内のユニーク人数ではない。勝率は掲載済み行の勝敗母数で加重。'
 def enc(x):return (json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
