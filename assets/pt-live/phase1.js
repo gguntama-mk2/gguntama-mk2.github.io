@@ -35,7 +35,7 @@
  function imageKey(r){return JSON.stringify([r.provider_stream_id,r.checked_at,r.display_name,previewURL(r)]);}
  function thumbnail(r){
   const key=imageKey(r);if(images.has(key))return images.get(key);
-  const frame=text('div','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.append(fallback);
+  const frame=text('a','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.href=r.official_url;frame.target='_blank';frame.rel='noopener noreferrer';frame.setAttribute('aria-label',r.display_name+' の配信ページを開く');frame.append(fallback);
   const u=previewURL(r);
   if(u!==null){
    const img=document.createElement('img');img.alt=r.display_name+' の配信プレビュー';img.width=320;img.height=180;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
