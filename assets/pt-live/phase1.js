@@ -17,25 +17,105 @@
  const activeProvider=()=>provider===''||provider==='twitch';
  const now=()=>Math.floor(Date.now()/1000);
  const validTime=v=>Number.isSafeInteger(v)&&v>=0;
+ // Record the complete response before any UI filter. Keep only the minimum
+ // required to reconstruct an observation. No background work or storage.
+ const historyPanel=$('live-history'),historyFind=$('live-history-search');
+ const journal=[],historyLimit=120;
+ let truncated=false;
+ const loginOf=r=>r.official_url.split('/').pop().toLowerCase();
+ const identity=r=>JSON.stringify([loginOf(r),r.provider_stream_id,r.started_at,typeof r.player_profile_hash==='string']);
+ function remember({stamp,rows,served}){
+  if(journal.length===historyLimit){journal.shift();truncated=true;}
+  journal.push({observed_at:stamp,served_at:served,items:rows.map(r=>({
+   login:loginOf(r),stream:r.provider_stream_id,started_at:r.started_at,
+   profile_link:typeof r.player_profile_hash==='string'
+  }))});
+  refreshHistory();
+ }
+ function withdraw(stamp){
+  if(journal.at(-1)?.observed_at===stamp)journal.pop();
+  refreshHistory();
+ }
+ function intervals(){
+  // A new stream or a return after a real absence starts another interval.
+  // Neither one proves when, or why, the previous stream ended.
+  const active=new Map(),all=[];
+  for(const {observed_at:at,items} of journal){
+   const current=new Map(items.map(r=>[r.login,r.stream]));
+   for(const [login,entry] of active){
+    if(current.get(login)!==entry.stream){
+     entry.missing=at;entry.changed=current.has(login);active.delete(login);
+    }
+   }
+   for(const r of items){
+    const prior=active.get(r.login);
+    if(prior){prior.last=at;continue;}
+    const entry={...r,first:at,last:at,missing:null};
+    all.push(entry);active.set(r.login,entry);
+   }
+  }
+  return all.sort((a,b)=>b.last-a.last||a.login.localeCompare(b.login));
+ }
+ function refreshHistory(){
+  if(!historyPanel||!enabled)return;
+  historyPanel.hidden=false;
+  $('live-history-count').textContent='観測 '+journal.length+'回';
+  $('live-history-save').disabled=!journal.length;
+  if(!historyPanel.open)return;
+  const filter=historyFind.value.trim().toLowerCase();
+  const shown=intervals().filter(r=>r.login.includes(filter));
+  const target=$('live-history-rows');target.replaceChildren();
+  const info=shown.length?shown.length+'件の掲載期間':filter?'一致する履歴はありません':'掲載の記録はまだありません';
+  $('live-history-note').textContent=info+(shown.length>60?'（最新60件を表示）':'')+(truncated?'　直近120回の範囲で集計':'');
+  const time=t=>t===null?'不明':clockLabel(t).replace('（日本時間）','');
+  for(const item of shown.slice(0,60)){
+   const li=text('li','','ptl-interval'),head=text('div','','ptl-history-heading');
+   const state=item.missing===null?'最終確認時に掲載':item.changed?'別の配信に変更':'非掲載・配信終了は未確認';
+   head.append(text('strong',item.login),text('span',state));li.append(head);
+   const dl=text('dl','');
+   const slot=(label,t)=>{const pair=text('div','');pair.append(text('dt',label),text('dd',time(t)));dl.append(pair);};
+   slot('配信開始',item.started_at);slot('掲載を初確認',item.first);
+   slot('掲載を最終確認',item.last);
+   if(item.missing!==null)slot(item.changed?'新しい配信を確認':'非掲載を確認',item.missing);
+   li.append(dl);target.append(li);
+  }
+ }
+ if(historyPanel&&enabled){
+  historyPanel.addEventListener('toggle',refreshHistory);
+  historyFind.addEventListener('input',refreshHistory);
+  $('live-history-save').addEventListener('click',()=>{
+   if(!journal.length)return;
+   const output={schema:'pt-live-journal/5',scope:'twitch_tekken8_public',truncated,observations:journal};
+   const blob=new Blob([JSON.stringify(output,null,2)],{type:'application/json'});
+   const a=document.createElement('a'),u=URL.createObjectURL(blob);
+   a.href=u;a.download='PT_LIVE_'+journal.at(-1).observed_at+'.json';
+   try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}
+  });
+  refreshHistory();
+ }
+
+ // Only use the device date to catch a grossly implausible response. The TLS response carries both times in the same epoch.
  function parse(d){
   if(!d||d.schema!=='pt-live-display/1'||d.published!==true||!Array.isArray(d.providers)||d.providers.length!==2||!Array.isArray(d.items)||d.items.length>1000||!validTime(d.checked_at)||Math.abs(now()-d.checked_at)>TTL)throw Error('snapshot');
   if(d.providers.map(p=>p?.provider).sort().join(',')!=='chzzk,twitch')throw Error('providers');
   const provider=d.providers.filter(p=>p&&p.provider==='twitch');
   if(provider.length!==1||provider[0].status!=='COMPLETE'||!validTime(provider[0].checked_at))throw Error('provider');
   const stamp=provider[0].checked_at;
-  if(stamp>d.checked_at||d.checked_at-stamp>=TTL||now()-stamp>=TTL||stamp>now()+30)throw Error('stale');
-  const seen=new Set(),rows=d.items.map(r=>{
+  if(stamp>d.checked_at||d.checked_at-stamp>=TTL)throw Error('stale');
+  const seen=new Set(),channels=new Set(),rows=d.items.map(r=>{
    if(!r||r.provider!=='twitch'||r.status!=='LIVE'||r.checked_at!==stamp||typeof r.provider_stream_id!=='string'||!/^\d{1,30}$/.test(r.provider_stream_id)||seen.has(r.provider_stream_id)||typeof r.display_name!=='string'||!r.display_name.trim()||r.display_name.length>150||typeof r.title!=='string'||!r.title.trim()||r.title.length>500||typeof r.official_url!=='string'||!/^https:\/\/www\.twitch\.tv\/[a-zA-Z0-9_]{1,25}$/.test(r.official_url)||!(r.viewer_count===null||(Number.isSafeInteger(r.viewer_count)&&r.viewer_count>=0))||!(r.started_at===null||(validTime(r.started_at)&&r.started_at<=stamp))||!(r.language===null||(typeof r.language==='string'&&/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/.test(r.language))))throw Error('row');
-   seen.add(r.provider_stream_id);return r;
+   const login=loginOf(r);
+   if(channels.has(login))throw Error('duplicate channel');
+   channels.add(login);seen.add(r.provider_stream_id);return r;
   });
-  return {stamp,rows,serverAge:d.checked_at-stamp};
+  return {stamp,rows,served:d.checked_at,serverAge:d.checked_at-stamp};
  }
  // Provider time identifies the observation. HTTP time never renews its lease.
  function age(){
   if(!confirmed)return Infinity;
-  return Math.max(now()-confirmed.stamp,Math.floor((monotonic()-confirmed.origin)/1000));
+  return Math.floor((monotonic()-confirmed.origin)/1000);
  }
- function fresh(){return snapshot!==null&&age()<TTL&&confirmed.stamp<=now()+30;}
+ function fresh(){return snapshot!==null&&age()<TTL;}
  function plan(t){
   if(t<AUTO)return AUTO;
   // Reposition the last ordinary read before the expected handover. Leave the
@@ -46,30 +126,38 @@
   return t+2*STEP>pre?pre:t+STEP;
  }
  function accept(data){
-  const {stamp,rows,serverAge}=data;
-  // Use the older clock estimate. A slow response cannot buy extra display time.
-  const origin=Math.min(monotonic()-Math.max(0,now()-stamp)*1000,lastAttempt-serverAge*1000);
+  const {stamp,rows,serverAge,served}=data;
+  // Charge the whole round trip to the lease. Compare server times only;
+  // lastAttempt and received are on the same monotonic browser clock.
+  const received=monotonic(),origin=lastAttempt-serverAge*1000;
   if(monotonic()-origin>=TTL*1000)throw Error('late');
   if(confirmed){
    const gap=stamp-confirmed.stamp;
+   // No replay of a response captured before the last successful read.
+   // One second of slack accounts for integer server timestamps.
+   const minimum=Math.max(0,Math.floor((lastAttempt-confirmed.received)/1000)-1);
+   if(served-confirmed.served<minimum)throw Error('replayed response');
    if(gap<0||(!gap&&(age()>=TTL||confirmed.retired)))throw Error('replayed');
    if(!gap){
     // The same observation cannot prove a disappearance. Drop conflicting
     // membership immediately and wait for a distinct valid generation.
-    const ids=new Set(rows.map(r=>r.provider_stream_id));
+    const ids=new Set(rows.map(identity));
     if(ids.size!==confirmed.members.length||confirmed.members.some(id=>!ids.has(id))){
-     confirmed.retired=true;throw Error('conflict');
+     confirmed.retired=true;withdraw(stamp);throw Error('conflict');
     }
     confirmed.origin=Math.min(origin,confirmed.origin);
    }else if(gap>=AUTO&&gap<=TTL+STEP){
     expectedGap=gap;
    }else expectedGap=INITIAL_GAP;
   }
-  if(!confirmed||stamp>confirmed.stamp)confirmed={stamp,origin,retired:false,members:rows.map(r=>r.provider_stream_id)};
+  const next=!confirmed||stamp>confirmed.stamp;
+  if(next)confirmed={stamp,origin,retired:false,members:rows.map(identity)};
+  confirmed.served=served;confirmed.received=received;
   snapshot={stamp,rows};
   problem=false;
   // Cooldown starts at request dispatch. Do not count transfer time twice.
   plannedAge=plan(Math.max(0,age()-Math.floor((monotonic()-lastAttempt)/1000)));
+  if(next)remember(data);
  }
  function clockLabel(stamp){
   const d=new Date((stamp+9*3600)*1000),pad=n=>String(n).padStart(2,'0');
@@ -124,7 +212,7 @@
   images.set(key,frame);return frame;
  }
  function render(){
-  if(confirmed&&(age()>=TTL||confirmed.stamp>now()+30)){
+  if(confirmed&&age()>=TTL){
    snapshot=null;confirmed.retired=true;confirmed.members.length=0;
   }
   if(imageGeneration!==snapshot){
@@ -153,20 +241,21 @@
   showStatus(available,rows.length,available&&snapshot.rows.length>0&&Boolean(q||lang));
  }
  async function readBounded(response){
-  if(!response.ok||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
+  if(response.status!==200||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
   const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let bytes=0,body='';
   try{for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>MAX)throw Error('capacity');body+=decoder.decode(value,{stream:true});}return JSON.parse(body+decoder.decode());}
   finally{try{await reader.cancel();}catch(_){}reader.releaseLock();}
  }
  async function load(){
   if(!enabled||document.hidden||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN)return;
-  loading=true;lastAttempt=monotonic();
+  guardResume();const cycle=suspensions;loading=true;lastAttempt=monotonic();
   if(!snapshot||!fresh())render();else updateControls();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
    const response=await fetch(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
    const data=parse(await readBounded(response));
-   if(controller.signal.aborted)throw Error('timeout');
+   guardResume();
+   if(controller.signal.aborted||cycle!==suspensions)throw Error('timeout');
    accept(data);
   }catch(_){
    // Neither loss of publication (including HTTP 503) nor a failed read is
@@ -175,7 +264,19 @@
    snapshot=null;problem=true;
   }finally{clearTimeout(timer);loading=false;render();}
  }
+ // Some platforms suspend the monotonic clock during sleep. A long
+ // suspension must never restore an old card or count as a disappearance.
+ let slept=false,wallSample=Date.now(),monoSample=monotonic(),suspensions=0;
+ function guardResume(){
+  const w=Date.now(),m=monotonic(),wallGap=w-wallSample,elapsed=m-monoSample;
+  wallSample=w;monoSample=m;
+  if((document.hidden||slept)&&wallGap-elapsed>2000){
+   if(loading)suspensions++;
+   if(confirmed)confirmed.origin-=wallGap-elapsed;
+  }
+ }
  function tick(){
+  guardResume();slept=document.hidden;
   if((snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
      ($('live-empty').dataset.state==='waiting'&&age()>=TTL+2*STEP))render();
   else if(refresh.disabled&&!loading&&activeProvider()&&monotonic()-lastAttempt>=COOLDOWN)updateControls();
@@ -190,6 +291,7 @@
  if(enabled){
   setInterval(tick,1000);
   document.addEventListener('visibilitychange',tick);
+  window.addEventListener('pagehide',()=>{slept=true;});
   window.addEventListener('pageshow',tick);
   tick();
  }
