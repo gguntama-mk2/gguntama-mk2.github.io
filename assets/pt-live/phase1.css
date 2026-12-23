@@ -49,3 +49,33 @@
 @media (prefers-reduced-motion:no-preference){#pt-live .ptl-empty[data-state=waiting] h3::before{animation:ptLiveRefresh04 1.4s linear infinite}}
 @keyframes ptLiveRefresh04{to{transform:rotate(360deg)}}
 #pt-live a.ptl-thumbnail{text-decoration:none;cursor:pointer}#pt-live a.ptl-thumbnail:hover{border-color:var(--ptl-accent)}#pt-live a.ptl-thumbnail:focus-visible{outline:2px solid var(--ptl-accent);outline-offset:2px}
+/* The local observation journal is separate from the live list and filters. */
+#pt-live .ptl-history{margin:20px 0 2px;border:1px solid var(--ptl-frame);border-radius:12px;background:var(--ptl-panel);overflow-wrap:anywhere}
+#pt-live .ptl-history summary{padding:13px 17px;min-height:48px;cursor:pointer;font-size:15px;font-weight:700;letter-spacing:.03em}
+#pt-live .ptl-history summary::marker{color:var(--ptl-accent)}
+#pt-live .ptl-history summary:focus-visible{outline:2px solid var(--ptl-accent);outline-offset:3px;border-radius:10px}
+#pt-live #live-history-count{float:right;font-size:13px;line-height:1.8;font-weight:500;color:var(--ptl-sub);font-variant-numeric:tabular-nums}
+#pt-live .ptl-history-body{padding:0 16px 14px}
+#pt-live .ptl-history-info,#pt-live .ptl-history-foot{font-size:13px;line-height:1.7;color:var(--ptl-sub);margin:6px 0;text-wrap:pretty}
+#pt-live .ptl-history-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+#pt-live .ptl-history-tools input,#pt-live .ptl-history-tools button{width:100%;font:inherit;font-size:14px;background:var(--ptl-bg)}
+#pt-live #live-history-save{color:var(--ptl-accent);font-weight:bold}
+#pt-live #live-history-rows{display:grid;list-style:none;gap:9px;margin:9px 0 12px;padding:0;max-height:min(64vh,530px);overflow:auto}
+#pt-live .ptl-interval{padding:14px 16px;background:var(--ptl-bg);border:1px solid var(--ptl-frame);border-radius:9px}
+#pt-live .ptl-history-heading{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;justify-content:space-between}
+#pt-live .ptl-history-heading strong{font-size:16px;line-height:1.5}
+#pt-live .ptl-history-heading span{font-size:13px;color:var(--ptl-accent);line-height:1.5}
+#pt-live .ptl-interval dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;margin:12px 0 0}
+#pt-live .ptl-interval dt{font-size:12px;color:var(--ptl-sub);line-height:1.5}
+#pt-live .ptl-interval dd{font-size:14px;font-variant-numeric:tabular-nums;line-height:1.6;margin:2px 0 0}
+@container ptlive (max-width:740px){
+ #pt-live .ptl-history-body{padding-inline:10px}
+ #pt-live .ptl-interval{padding:11px 12px}
+ #pt-live .ptl-interval dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #pt-live .ptl-interval dd{font-size:13px}
+}
+@container ptlive (max-width:380px){
+ #pt-live .ptl-history-tools{grid-template-columns:100%}
+ #pt-live .ptl-interval dl{grid-template-columns:100%;gap:4px}
+ #pt-live .ptl-interval dl>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px}
+}
