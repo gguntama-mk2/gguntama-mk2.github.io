@@ -37,7 +37,74 @@
       '<h2>立ち回り</h2><p>立ち回りの考え方を書きます。</p><div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div>' +
       '<h2>対策</h2><p>このキャラクターと戦うときの注意点を書きます。</p>' },
     simple: { label: "かんたんな記事", html: '<p>ここから書き始めます。</p><h2>見出し</h2><p>本文を書きます。</p>' },
-    video: { label: "動画解説の型", html: '<h2>動画で見る</h2><div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div><h2>ポイント</h2><ol><li>1つめ</li><li>2つめ</li><li>3つめ</li></ol>' }
+    video: { label: "動画解説の型", html: '<h2>動画で見る</h2><div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div><h2>ポイント</h2><ol><li>1つめ</li><li>2つめ</li><li>3つめ</li></ol>' },
+    combo: { label: "コンボ集（表で並べる）", html:
+      '<p class="kt-lead">よく使うコンボを、状況ごとの表にまとめます。</p>' +
+      '<h2>基本のコンボ</h2><table><thead><tr><th>コンボ</th><th>ダメージ</th><th>使う場面</th></tr></thead><tbody>' +
+      '<tr><td><span class="kk">強k</span>＞<span class="hd">HD</span></td><td>00</td><td>ここに使う場面</td></tr>' +
+      '<tr><td><span class="hb">HB</span>＞<span class="ra">RA</span></td><td>00</td><td>ここに使う場面</td></tr>' +
+      '<tr><td><br></td><td><br></td><td><br></td></tr></tbody></table>' +
+      '<h2>壁際のコンボ</h2><table><thead><tr><th>コンボ</th><th>ダメージ</th><th>使う場面</th></tr></thead><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table>' +
+      '<div class="kt-callout kt-tip"><strong>練習のコツ</strong><p>最初は短いコンボから、安定して出せるようにします。</p></div>' },
+    matchup: { label: "対策ページ（注意と狙い目を左右に）", html:
+      '<p class="kt-lead">このキャラクターと戦うときの考え方を、ひとことで書きます。</p>' +
+      '<div class="kt-cols"><div class="kt-col"><div class="kt-callout kt-danger"><strong>注意する技</strong><ul><li>技名：ここに対処</li><li>技名：ここに対処</li></ul></div></div>' +
+      '<div class="kt-col"><div class="kt-callout kt-tip"><strong>狙いたい場面</strong><ul><li>場面：ここに狙い</li><li>場面：ここに狙い</li></ul></div></div></div>' +
+      '<h2>立ち回りの流れ</h2><ol><li>序盤：</li><li>中盤：</li><li>終盤：</li></ol>' +
+      '<h2>確定反撃</h2><p>相手の技と、返す技を書きます。</p>' +
+      '<details><summary>よくある失敗（押すと開きます）</summary><p>ここに書きます。</p></details>' },
+    steps: { label: "初心者向け（手順を順番に）", html:
+      '<p class="kt-lead">はじめて使う人が、順番に覚えるための記事です。</p>' +
+      '<h2>STEP 1　まず覚える技</h2><p>最初に覚える技を 2〜3 個だけ選びます。</p>' +
+      '<h2>STEP 2　基本のコンボ</h2><p><span class="kk">強k</span>＞<span class="hd">HD</span></p>' +
+      '<div class="kt-callout kt-info"><strong>ここまでできれば十分</strong><p>まずはこの 2 つで対戦してみます。</p></div>' +
+      '<h2>STEP 3　立ち回り</h2><p>間合いと、使う技を書きます。</p>' +
+      '<h2>STEP 4　やってはいけないこと</h2><ul><li>ここに書きます</li><li>ここに書きます</li></ul>' +
+      '<h2>STEP 5　次に覚えること</h2><p>ここに書きます。</p>' },
+    movecards: { label: "技解説（3つのカード）", html:
+      '<p class="kt-lead">主力技を、カードで 3 つずつ紹介します。</p>' +
+      '<div class="kt-cols kt-c3"><div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div></div>' +
+      '<div class="kt-cols kt-c3"><div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h3>技名</h3><p><span class="kt-pill kt-p-gold">コマンド</span></p><p>どんな技か、いつ使うかを書きます。</p></div></div></div>' },
+    framedata: { label: "技データ表（発生・ガードなど）", html:
+      '<p class="kt-lead">技ごとの数字を、一覧にしてまとめます。</p>' +
+      '<table><thead><tr><th>技名</th><th>コマンド</th><th>発生</th><th>ガード</th><th>メモ</th></tr></thead><tbody>' +
+      '<tr><td><br></td><td><br></td><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td><td><br></td><td><br></td></tr></tbody></table>' +
+      '<p class="kt-note">数字は調べた時点のものです。更新があれば書き直します。</p>' +
+      '<div class="kt-callout kt-info"><strong>見方</strong><p>発生は「押してから当たるまで」、ガードは「ガードされたあとの有利・不利」です。</p></div>' },
+    lesson: { label: "動画レッスン（動画＋解説＋時間表）", html:
+      '<div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div>' +
+      '<div class="kt-cols kt-c21"><div class="kt-col"><h2>この動画でわかること</h2><p>動画の内容を、短く書きます。</p></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h4>ポイント</h4><ul><li>1つめ</li><li>2つめ</li><li>3つめ</li></ul></div></div></div>' +
+      '<h2>時間ごとの内容</h2><table><thead><tr><th>時間</th><th>内容</th></tr></thead><tbody><tr><td>0:00</td><td>はじめに</td></tr><tr><td>1:00</td><td><br></td></tr><tr><td>2:00</td><td><br></td></tr></tbody></table>' },
+    faq: { label: "Q&A（折りたたみ）", html:
+      '<p class="kt-lead">よくある質問に、ひとつずつ答えます。</p>' +
+      '<details open><summary>Q1　質問をここに書きます</summary><p>答えをここに書きます。</p></details>' +
+      '<details><summary>Q2　質問をここに書きます</summary><p>答えをここに書きます。</p></details>' +
+      '<details><summary>Q3　質問をここに書きます</summary><p>答えをここに書きます。</p></details>' +
+      '<details><summary>Q4　質問をここに書きます</summary><p>答えをここに書きます。</p></details>' +
+      '<details><summary>Q5　質問をここに書きます</summary><p>答えをここに書きます。</p></details>' },
+    poster: { label: "一枚絵のまとめ（自由配置）", html:
+      '<p class="kt-center kt-note">好きな場所に、画像や文字を置けます（レイアウトモード）。</p>' +
+      '<div class="kt-canvas" style="aspect-ratio:16 / 9"><div class="kt-item kt-label" style="left:5%;top:8%;width:40%"><h2>タイトル</h2></div>' +
+      '<div class="kt-item kt-label" style="left:5%;top:38%;width:38%"><p>ここに説明を書きます。</p></div>' +
+      '<div class="kt-item kt-label" style="left:55%;top:12%;width:38%"><div class="kt-bg-panel"><p>ここに画像か、ひと言を置きます。</p></div></div></div>' +
+      '<p class="kt-note">下に補足を書きます。</p>' },
+    compare: { label: "比べて選ぶ（A と B）", html:
+      '<p class="kt-lead">2 つの選択肢を比べて、どちらを使うかを書きます。</p>' +
+      '<div class="kt-cols"><div class="kt-col"><div class="kt-bg-panel"><h3>A　名前</h3><ul><li>良いところ</li><li>良いところ</li></ul><p class="kt-note">弱いところを書きます。</p></div></div>' +
+      '<div class="kt-col"><div class="kt-bg-panel"><h3>B　名前</h3><ul><li>良いところ</li><li>良いところ</li></ul><p class="kt-note">弱いところを書きます。</p></div></div></div>' +
+      '<table><thead><tr><th>項目</th><th>A</th><th>B</th></tr></thead><tbody><tr><td>手軽さ</td><td><br></td><td><br></td></tr><tr><td>ダメージ</td><td><br></td><td><br></td></tr><tr><td>安定度</td><td><br></td><td><br></td></tr></tbody></table>' +
+      '<div class="kt-callout kt-gold"><strong>おすすめ</strong><p>こういう人は A、こういう人は B。</p></div>' },
+    patch: { label: "調整・変更点のまとめ", html:
+      '<p class="kt-lead">今回の調整で何が変わったかを、まとめます。</p>' +
+      '<h2>強くなった点</h2><div class="kt-callout kt-tip"><ul><li>変更の内容</li><li>変更の内容</li></ul></div>' +
+      '<h2>弱くなった点</h2><div class="kt-callout kt-warn"><ul><li>変更の内容</li><li>変更の内容</li></ul></div>' +
+      '<h2>変わらなかった点</h2><ul><li>ここに書きます</li></ul>' +
+      '<h2>これからの使い方</h2><p>調整後の考え方を書きます。</p><p class="kt-note">更新日：</p>' }
   };
   var PILLS = [["blue", "青"], ["pink", "桃"], ["green", "緑"], ["purple", "紫"], ["gold", "金"], ["red", "赤"], ["gray", "灰"]];
   var COMBO_TOK = [[/^(強k|強K|強ｋ)$/, "kk", "強k"], [/^(HB|ＨＢ|hb)$/, "hb", "HB"], [/^(HD|ＨＤ|hd)$/, "hd", "HD"], [/^(RA|ＲＡ|ra)$/, "ra", "RA"]];
@@ -67,7 +134,7 @@
     { id: "hr", g: "文章", label: "区切り線", html: "<hr>" },
     { id: "sp", g: "文章", label: "空き", html: '<div class="kt-sp"></div>' },
     { id: "combo", g: "攻略", label: "コンボ表記", ask: "combo" },
-    { id: "table", g: "攻略", label: "表", html: '<table><thead><tr><th>項目</th><th>内容</th><th>メモ</th></tr></thead><tbody><tr><td>　</td><td>　</td><td>　</td></tr><tr><td>　</td><td>　</td><td>　</td></tr></tbody></table>' },
+    { id: "table", g: "攻略", label: "表", ask: "table", snip: '<table><thead><tr><th>項目</th><th>内容</th><th>メモ</th></tr></thead><tbody><tr><td>　</td><td>　</td><td>　</td></tr><tr><td>　</td><td>　</td><td>　</td></tr></tbody></table>' },
     { id: "video", g: "攻略", label: "YouTube 動画", ask: "video" },
     { id: "acc", g: "攻略", label: "折りたたみ", html: "<details><summary>見出し（押すと開きます）</summary><p>中身を書きます。</p></details>" },
     { id: "btn", g: "攻略", label: "ボタン風リンク", ask: "btn" }
@@ -86,7 +153,7 @@
 
   function create(host, opts) {
     opts = opts || {};
-    var S = { mode: "write", sel: null, undo: [], redo: [], width: "pc", lastHtml: "", changeTimer: 0, drag: null, library: [], recent: "" };
+    var S = { mode: "write", sel: null, undo: [], redo: [], width: "wide", lastHtml: "", changeTimer: 0, drag: null, library: [], recent: "" };
     var doc = h("div", { class: "kt-body kte-doc", contenteditable: "true", spellcheck: "false", "aria-label": "本文" });
     var overlay = h("div", { class: "kte-ovl", "aria-hidden": "true" });
     var paper = h("div", { class: "kte-paper" }, doc, overlay);
@@ -104,7 +171,7 @@
     var side = h("aside", { class: "kte-side" });
     var layoutbar = h("div", { class: "kte-lbar", hidden: true });
     var main = h("div", { class: "kte-main" }, h("div", { class: "kte-center" }, layoutbar, stage, codeWrap), side);
-    var root = h("div", { class: "kte", "data-mode": "write", "data-width": "pc" }, bar, main, bubble, slash, drop);
+    var root = h("div", { class: "kte", "data-mode": "write", "data-width": "wide" }, bar, main, bubble, slash, drop);
     host.replaceChildren(root);
 
     /* ---------- 基本の出し入れ ---------- */
@@ -144,9 +211,10 @@
     }
     function cleanForSave(html, fromText) {
       var wrap = h("div"); wrap.appendChild(Core.sanitize(html));
-      wrap.querySelectorAll(".kt-sel,.kt-hov,.kt-drag").forEach(function (e) { e.classList.remove("kt-sel", "kt-hov", "kt-drag"); if (!e.getAttribute("class")) e.removeAttribute("class"); });
+      wrap.querySelectorAll(".kt-sel,.kt-hov,.kt-drag,.kt-csel").forEach(function (e) { e.classList.remove("kt-sel", "kt-hov", "kt-drag", "kt-csel"); if (!e.getAttribute("class")) e.removeAttribute("class"); });
       wrap.querySelectorAll("img").forEach(function (i) { var s = i.getAttribute("src") || ""; if (s.indexOf(API + "/") === 0) i.setAttribute("src", s.slice(API.length)); i.removeAttribute("loading"); i.removeAttribute("decoding"); i.removeAttribute("referrerpolicy"); });
       wrap.querySelectorAll(".kt-video-cap").forEach(function (e) { e.remove(); });
+      wrap.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk").forEach(function (e) { if (!e.textContent.trim() && !e.querySelector("img")) { while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); } });
       wrap.querySelectorAll("[contenteditable],[draggable]").forEach(function (e) { e.removeAttribute("contenteditable"); e.removeAttribute("draggable"); });
       wrap.querySelectorAll("h2[id],h3[id]").forEach(function (e) { if (/^kt-h\d+$/.test(e.id)) e.removeAttribute("id"); });
       return wrap.innerHTML;
@@ -223,6 +291,7 @@
     function addBlock(def) {
       if (def.html) { return insertBlock(fromHTML(def.html)); }
       if (def.ask === "combo") return askCombo();
+      if (def.ask === "table") return askTable();
       if (def.ask === "video") return askVideo();
       if (def.ask === "btn") return askButton();
       if (def.ask === "image") return opts.pickImage && opts.pickImage(function (it) { insertImage(it); });
@@ -262,6 +331,8 @@
       var cd = e.clipboardData; if (!cd) return;
       var files = Array.prototype.filter.call(cd.files || [], function (f) { return /^image\//.test(f.type); });
       if (files.length) { e.preventDefault(); uploadFiles(files); return; }
+      var pcell = caretCell(), ptxt = cd.getData("text/plain");
+      if (pcell && /[\t\n]/.test(ptxt.replace(/\n+$/, ""))) { e.preventDefault(); pasteGrid(pcell, ptxt); return; }
       var html = cd.getData("text/html");
       if (html) {
         e.preventDefault();
@@ -416,10 +487,11 @@
 
     /* ---------- 「/」で部品を入れる ---------- */
     var slashState = { on: false, idx: 0, q: "", node: null };
-    function slashOpen() {
+    function slashOpen(bare) {
       var r = selRange(); if (!r) return;
       var rect = r.getBoundingClientRect();
-      slash.hidden = false; slashState.on = true; slashState.idx = 0; slashState.q = "";
+      if (!rect.width && !rect.height && !rect.left) { var cb = caretBlock(); if (cb) rect = cb.getBoundingClientRect(); }
+      slash.hidden = false; slashState.on = true; slashState.idx = 0; slashState.q = ""; slashState.bare = bare === true;
       slash.style.left = clamp(rect.left, 8, window.innerWidth - 260) + "px"; slash.style.top = Math.min(rect.bottom + 6, window.innerHeight - 280) + "px";
       slashDraw();
     }
@@ -433,8 +505,8 @@
       });
     }
     function slashPick(def) {
-      var p = caretBlock(); slashClose();
-      if (p && isEmptyP(p) || (p && p.tagName === "P" && /^\/\S*$/.test(p.textContent.trim()))) { p.innerHTML = "<br>"; }
+      var p = caretBlock(), bare = slashState.bare; slashClose();
+      if (p && isEmptyP(p) || (p && p.tagName === "P" && (bare || /^\/\S*$/.test(p.textContent.trim())))) { p.innerHTML = "<br>"; }
       addBlock(def);
     }
     doc.addEventListener("keydown", function (e) {
@@ -456,6 +528,7 @@
     function slashFilter() {
       if (!slashState.on) return;
       var p = caretBlock(); var t = p ? p.textContent : "";
+      if (slashState.bare) { var qb = t.trim(); if (qb === slashState.q) return; slashState.q = qb; slashState.idx = 0; slashDraw(); return; }
       if (!/^\/\S*$/.test(t.trim())) { slashClose(); return; }
       var q = t.trim().slice(1); if (q === slashState.q) return;
       slashState.q = q; slashState.idx = 0; slashDraw();
@@ -479,7 +552,7 @@
     });
     // Enter で、ブロックの中の「見出し」の次は段落に戻す（ブラウザの標準動作に任せる）。Tab は表のセル移動・字下げ無効化
     doc.addEventListener("keydown", function (e) {
-      if (e.key === "Tab") { var td = window.getSelection().anchorNode && window.getSelection().anchorNode.parentElement && window.getSelection().anchorNode.parentElement.closest("td,th"); if (td) { e.preventDefault(); var cells = Array.prototype.slice.call(td.closest("table").querySelectorAll("td,th")); var n = cells[cells.indexOf(td) + (e.shiftKey ? -1 : 1)]; if (n) placeCaret(n); } }
+      if (S.mode === "write") tableKey(e);
     });
 
     /* ---------- レイアウトモード：選択・移動・大きさ ---------- */
@@ -494,11 +567,15 @@
     function rectIn(el) { var pr = paper.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }; }
     function drawOverlay() {
       overlay.replaceChildren();
+      if (S.mode === "html") return;
+      drawGrips(); drawTableUI(); drawSelectionOverlay();
+    }
+    function drawSelectionOverlay() {
       var el = S.sel; if (!el || S.mode !== "layout" || !doc.contains(el)) return;
       var r = rectIn(el);
       var tag = h("div", { class: "kte-ovl-tag", text: describe(el) }); tag.style.left = r.x + "px"; tag.style.top = Math.max(0, r.y - 22) + "px"; overlay.appendChild(tag);
-      var grip = h("div", { class: "kte-ovl-grip", title: "ドラッグで移動", text: "⠿" }); grip.style.left = Math.max(0, r.x - 26) + "px"; grip.style.top = r.y + "px";
-      grip.addEventListener("pointerdown", function (e) { startMove(e, el); }); overlay.appendChild(grip);
+      if (el.parentNode !== doc) { var grip = h("div", { class: "kte-ovl-grip kte-on", title: "ドラッグで移動", text: "⠿" }); grip.style.left = Math.max(0, r.x - 26) + "px"; grip.style.top = r.y + "px";
+      grip.addEventListener("pointerdown", function (e) { startMove(e, el); }); overlay.appendChild(grip); }
       var isItem = el.classList.contains("kt-item"), isImg = el.tagName === "FIGURE" || el.tagName === "IMG" || (isItem && el.querySelector("img"));
       if (isItem || el.tagName === "FIGURE" || el.tagName === "IMG" || el.classList.contains("kt-video") || el.classList.contains("kt-canvas") || el.classList.contains("kt-cols") || el.tagName === "TABLE" || el.tagName === "DIV") {
         var corners = isItem ? ["nw", "ne", "sw", "se"] : ["e", "se"];
@@ -510,7 +587,6 @@
           overlay.appendChild(hd);
         });
       }
-      if (isItem) { el.style.cursor = "move"; }
     }
     function describe(el) {
       if (el.classList.contains("kt-item")) return el.querySelector("img") ? "画像（自由配置）" : "文字（自由配置）";
@@ -521,8 +597,8 @@
       if (el.classList.contains("kt-video")) return "動画";
       return { P: "段落", H2: "大見出し", H3: "中見出し", H4: "小見出し", UL: "箇条書き", OL: "番号つき", BLOCKQUOTE: "引用", HR: "区切り線", TABLE: "表", FIGURE: "画像", IMG: "画像", DETAILS: "折りたたみ", PRE: "コード", DIV: "枠" }[el.tagName] || el.tagName.toLowerCase();
     }
-    stage.addEventListener("scroll", function () { if (S.mode === "layout") drawOverlay(); });
-    window.addEventListener("resize", function () { if (S.mode === "layout") drawOverlay(); });
+    stage.addEventListener("scroll", function () { closeBmenu(); closeGridPop(); });
+    window.addEventListener("resize", scheduleOverlay);
     // キャンバスの中の部品は、本体のドラッグで自由に動かす
     doc.addEventListener("pointerdown", function (e) {
       if (S.mode !== "layout" || e.button !== 0) return;
@@ -573,8 +649,12 @@
     function startMove(e, el) {
       e.preventDefault(); e.stopPropagation();
       if (el.classList.contains("kt-item")) { startFree(e, el); return; }
-      el.classList.add("kt-drag"); var target = null, before = true, into = false;
+      el.classList.add("kt-drag"); var target = null, before = true, into = false, sx = e.clientX, sy = e.clientY, moved = false, lastEv = null, auto = setInterval(function () {
+        if (!moved || !lastEv) return; var sr = stage.getBoundingClientRect();
+        if (lastEv.clientY < sr.top + 50) stage.scrollTop -= 16; else if (lastEv.clientY > sr.bottom - 50) stage.scrollTop += 16;
+      }, 30);
       function move(ev) {
+        lastEv = ev; if (!moved && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 5) return; moved = true;
         var t = document.elementFromPoint(ev.clientX, ev.clientY); var b = t ? blockOf(t) : null;
         while (b && (b === el || el.contains(b))) b = b.parentNode === doc ? null : blockOf(b.parentNode);
         if (!b) {   // ブロックの間のすき間に落としたときは、いちばん近いブロックの前後に入れる
@@ -592,8 +672,9 @@
         drop.hidden = false; drop.className = "kte-dropline" + (into ? " into" : "");
         drop.style.left = r.left + "px"; drop.style.width = r.width + "px"; drop.style.top = (into ? r.top : (before ? r.top : r.bottom)) + "px"; drop.style.height = into ? r.height + "px" : "";
       }
-      function up() {
-        document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); drop.hidden = true; el.classList.remove("kt-drag");
+      function up(ev2) {
+        document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); drop.hidden = true; el.classList.remove("kt-drag"); clearInterval(auto);
+        if (!moved) { select(el); blockMenu(el, ev2.clientX, ev2.clientY); return; }
         if (target && target !== el) {
           if (into) target.appendChild(el); else if (before) target.before(el); else target.after(el);
           snap(true);
@@ -821,6 +902,407 @@
       if (/^H[2-4]$/.test(el.tagName)) add(selectRow("見出しの大きさ", [["H2", "大見出し"], ["H3", "中見出し"], ["H4", "小見出し"]], el.tagName, function (v) { var n = document.createElement(v.toLowerCase()); while (el.firstChild) n.appendChild(el.firstChild); Array.prototype.forEach.call(el.attributes, function (a) { n.setAttribute(a.name, a.value); }); el.replaceWith(n); S.sel = n; n.classList.add("kt-sel"); }));
     }
 
+    var docListeners = [];
+    function onDoc(type, fn) { document.addEventListener(type, fn); docListeners.push([type, fn]); }
+    /* ---------- ブロックの掴み手（いつも左に出る）・メニュー・＋ボタン ---------- */
+    var ovlTimer = 0;
+    function scheduleOverlay() { if (ovlTimer) return; ovlTimer = requestAnimationFrame(function () { ovlTimer = 0; drawOverlay(); }); }
+    function drawGrips() {
+      Array.prototype.forEach.call(doc.children, function (el) {
+        if (el.nodeType !== 1) return;
+        var r = rectIn(el); if (r.h < 4) return;
+        addGrip(el, r, false);
+      });
+      var hb = S.hovB; if (hb && doc.contains(hb) && hb.parentNode !== doc) addGrip(hb, rectIn(hb), true);
+    }
+    function addGrip(el, r, nested) {
+      var cls = "kte-ovl-grip" + (nested ? " kte-nested" : "") + (S.sel === el ? " kte-on" : "");
+      var grip = h("div", { class: cls, title: "つかんで動かす　（クリックでメニュー）", text: "⠿" });
+      grip.style.left = (nested ? Math.max(2, r.x - 24) : 22) + "px"; grip.style.top = (r.y + 2) + "px";
+      grip.addEventListener("pointerdown", function (e) { startMove(e, el); });
+      overlay.appendChild(grip);
+      if (!nested) {
+        var plus = h("div", { class: "kte-ovl-plus", title: "この下に部品を足す", text: "＋" });
+        plus.style.left = "1px"; plus.style.top = (r.y + 2) + "px";
+        plus.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); });
+        plus.addEventListener("click", function (e) { e.preventDefault(); addBelow(el); });
+        overlay.appendChild(plus);
+      }
+    }
+    function addBelow(el) {
+      if (S.mode !== "write") setMode("write");
+      var p = h("p", { html: "<br>" });
+      if (isEmptyP(el)) p = el; else el.after(p);
+      prepEditable(); snap(true); placeCaret(p); setTimeout(function () { slashOpen(true); }, 0);
+    }
+    doc.addEventListener("mouseover", function (e) {
+      var b = blockOf(e.target); if (b && b.parentNode === doc) b = null;
+      if (b === S.hovB) return; S.hovB = b; scheduleOverlay();
+    });
+    var bmenu = null;
+    function closeBmenu() { if (bmenu) { bmenu.remove(); bmenu = null; } document.removeEventListener("pointerdown", bmenuOutside, true); }
+    function bmenuOutside(e) { if (bmenu && !bmenu.contains(e.target)) closeBmenu(); }
+    function blockMenu(el, x, y) {
+      closeBmenu();
+      var items = [
+        ["上へ動かす", function () { nudge(el, -1); }], ["下へ動かす", function () { nudge(el, 1); }],
+        ["複製する", function () { dup(el); }], ["上に空きの行を足す", function () { var p = h("p", { html: "<br>" }); el.before(p); snap(true); }],
+        ["下に空きの行を足す", function () { addBelow(el); }],
+        ["2 段組みに入れる", function () { wrapCols(el, 2); }], ["3 段組みに入れる", function () { wrapCols(el, 3); }],
+        ["段組みをばらす", function () { var c = el.classList.contains("kt-cols") ? el : el.closest(".kt-cols"); if (c && doc.contains(c)) unwrapCols(c); }],
+        ["設定を開く（右のパネル）", function () { select(el); showTab("設定"); }],
+        ["削除する", function () { del(el); }, "kte-danger"]
+      ];
+      bmenu = h("div", { class: "kte-bmenu", role: "menu" });
+      items.forEach(function (it) { bmenu.appendChild(h("button", { type: "button", role: "menuitem", class: "kte-bmi " + (it[2] || ""), text: it[0], on: { click: function () { closeBmenu(); it[1](); scheduleOverlay(); } } })); });
+      root.appendChild(bmenu);
+      var rr = root.getBoundingClientRect();
+      bmenu.style.left = Math.min(Math.max(8, x - rr.left), rr.width - 220) + "px"; bmenu.style.top = Math.max(8, y - rr.top) + "px";
+      setTimeout(function () { document.addEventListener("pointerdown", bmenuOutside, true); }, 0);
+    }
+    /* ---------- 表：スプレッドシートのように ---------- */
+    function tGrid(t) {
+      var m = [], pos = new Map(), trs = Array.prototype.slice.call(t.rows);
+      trs.forEach(function (tr, r) {
+        m[r] = m[r] || []; var c = 0;
+        Array.prototype.forEach.call(tr.cells, function (cell) {
+          while (m[r][c]) c++;
+          var rs = Math.max(1, parseInt(cell.getAttribute("rowspan"), 10) || 1), cs = Math.max(1, parseInt(cell.getAttribute("colspan"), 10) || 1);
+          pos.set(cell, { r: r, c: c, rs: rs, cs: cs });
+          for (var i = 0; i < rs; i++) for (var j = 0; j < cs; j++) (m[r + i] = m[r + i] || [])[c + j] = cell;
+          c += cs;
+        });
+      });
+      var cols = 0; m.forEach(function (row) { cols = Math.max(cols, row.length); });
+      return { m: m, pos: pos, rows: trs.length, cols: cols, trs: trs };
+    }
+    function newCell(tag, text) { var c = document.createElement(tag); if (text) c.textContent = text; else c.innerHTML = "<br>"; return c; }
+    function putCell(tr, cell, col, g) {
+      var ref = null;
+      Array.prototype.forEach.call(tr.cells, function (x) { var p = g.pos.get(x); if (!ref && p && p.c > col) ref = x; });
+      tr.insertBefore(cell, ref);
+    }
+    function setSpan(cell, name, n) { if (n > 1) cell.setAttribute(name, String(n)); else cell.removeAttribute(name); }
+    function addRow(t, r, after) {
+      var g = tGrid(t), base = g.trs[r]; if (!base) return;
+      var inHead = base.parentNode.tagName === "THEAD"; if (inHead) after = true;
+      var at = after ? r + 1 : r, tr = document.createElement("tr"), seen = new Set();
+      for (var c = 0; c < g.cols; c++) {
+        var above = (g.m[at - 1] || [])[c], below = (g.m[at] || [])[c];
+        if (above && below && above === below) { if (!seen.has(above)) { seen.add(above); setSpan(above, "rowspan", g.pos.get(above).rs + 1); } }
+        else tr.appendChild(newCell("td"));
+      }
+      if (after) { if (inHead) { var tb = t.tBodies[0] || t.appendChild(document.createElement("tbody")); tb.insertBefore(tr, tb.firstChild); } else base.after(tr); }
+      else base.before(tr);
+      return tr;
+    }
+    function addCol(t, c, after) {
+      var g = tGrid(t), at = after ? c + 1 : c, seen = new Set();
+      g.trs.forEach(function (tr, r) {
+        var left = (g.m[r] || [])[at - 1], right = (g.m[r] || [])[at];
+        if (left && right && left === right) { if (!seen.has(left)) { seen.add(left); setSpan(left, "colspan", g.pos.get(left).cs + 1); } return; }
+        var head = tr.parentNode.tagName === "THEAD";
+        putCell(tr, newCell(head ? "th" : "td", head ? "見出し" : ""), at - 1, g);
+      });
+    }
+    function delRow(t, r) {
+      var g = tGrid(t), tr = g.trs[r]; if (!tr) return;
+      var seen = new Set();
+      (g.m[r] || []).forEach(function (cell) {
+        if (!cell || seen.has(cell)) return; seen.add(cell);
+        var p = g.pos.get(cell);
+        if (p.r < r) setSpan(cell, "rowspan", p.rs - 1);
+        else if (p.rs > 1 && g.trs[r + 1]) { var cl = cell.cloneNode(true); setSpan(cl, "rowspan", p.rs - 1); putCell(g.trs[r + 1], cl, p.c - 1, g); }
+      });
+      tr.remove();
+      if (t.tHead && !t.tHead.rows.length) t.tHead.remove();
+      if (!t.rows.length) t.remove();
+    }
+    function delCol(t, c) {
+      var g = tGrid(t), seen = new Set();
+      g.trs.forEach(function (tr, r) {
+        var cell = (g.m[r] || [])[c]; if (!cell || seen.has(cell)) return; seen.add(cell);
+        var p = g.pos.get(cell);
+        if (p.cs > 1) setSpan(cell, "colspan", p.cs - 1); else cell.remove();
+      });
+      if (!t.querySelector("td,th")) t.remove();
+    }
+    function cellEmpty(cell) { return cell && !cell.textContent.trim() && !cell.querySelector("img,.kt-video") && !cell.getAttribute("colspan") && !cell.getAttribute("rowspan"); }
+    function lineEmpty(t, isRow, i) {
+      var g = tGrid(t);
+      if (isRow) return (g.m[i] || []).every(function (c) { return cellEmpty(c); });
+      return g.trs.every(function (tr, r) { return cellEmpty((g.m[r] || [])[i]); });
+    }
+    function retag(cell, tag) {
+      if (cell.tagName.toLowerCase() === tag) return cell;
+      var n = document.createElement(tag);
+      Array.prototype.forEach.call(cell.attributes, function (a) { n.setAttribute(a.name, a.value); });
+      while (cell.firstChild) n.appendChild(cell.firstChild);
+      cell.replaceWith(n); return n;
+    }
+    function toggleHeader(t) {
+      if (t.tHead && t.tHead.rows.length) {
+        var tb = t.tBodies[0] || t.appendChild(document.createElement("tbody")), rows = Array.prototype.slice.call(t.tHead.rows);
+        rows.reverse().forEach(function (tr) { Array.prototype.slice.call(tr.cells).forEach(function (c) { retag(c, "td"); }); tb.insertBefore(tr, tb.firstChild); });
+        t.tHead.remove();
+      } else {
+        var first = t.rows[0]; if (!first) return;
+        var th = t.createTHead(); t.insertBefore(th, t.firstChild);
+        Array.prototype.slice.call(first.cells).forEach(function (c) { retag(c, "th"); });
+        th.appendChild(first);
+      }
+    }
+    function expandRange(g, r1, c1, r2, c2) {
+      var ch = true;
+      while (ch) {
+        ch = false;
+        for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) {
+          var cell = (g.m[r] || [])[c]; if (!cell) continue; var p = g.pos.get(cell);
+          if (p.r < r1) { r1 = p.r; ch = true; } if (p.c < c1) { c1 = p.c; ch = true; }
+          if (p.r + p.rs - 1 > r2) { r2 = p.r + p.rs - 1; ch = true; } if (p.c + p.cs - 1 > c2) { c2 = p.c + p.cs - 1; ch = true; }
+        }
+      }
+      return { r1: r1, c1: c1, r2: r2, c2: c2 };
+    }
+    function setRange(t, a, b) {
+      clearRange(true);
+      var g = tGrid(t), pa = g.pos.get(a), pb = g.pos.get(b); if (!pa || !pb) return;
+      var rg = expandRange(g, Math.min(pa.r, pb.r), Math.min(pa.c, pb.c), Math.max(pa.r + pa.rs - 1, pb.r + pb.rs - 1), Math.max(pa.c + pa.cs - 1, pb.c + pb.cs - 1));
+      S.range = { t: t, r1: rg.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2 };
+      rangeCells().forEach(function (c) { c.classList.add("kt-csel"); });
+      scheduleOverlay();
+    }
+    function rangeCells() {
+      var R = S.range; if (!R || !doc.contains(R.t)) return [];
+      var g = tGrid(R.t), out = [], seen = new Set();
+      for (var r = R.r1; r <= R.r2; r++) for (var c = R.c1; c <= R.c2; c++) { var x = (g.m[r] || [])[c]; if (x && !seen.has(x)) { seen.add(x); out.push(x); } }
+      return out;
+    }
+    function clearRange(quiet) {
+      doc.querySelectorAll(".kt-csel").forEach(function (c) { c.classList.remove("kt-csel"); if (!c.getAttribute("class")) c.removeAttribute("class"); });
+      S.range = null; if (!quiet) scheduleOverlay();
+    }
+    function caretCell() {
+      var s = window.getSelection(); if (!s.rangeCount) return null; var n = s.anchorNode; if (!n || !doc.contains(n)) return null;
+      var el = n.nodeType === 1 ? n : n.parentElement, c = el && el.closest && el.closest("td,th"); return c && doc.contains(c) ? c : null;
+    }
+    function curTable() {
+      if (S.mode === "html") return null;
+      if (S.range && doc.contains(S.range.t)) return S.range.t;
+      if (S.mode === "write" && S.tcell && doc.contains(S.tcell)) return S.tcell.closest("table");
+      if (S.mode === "layout" && S.sel && S.sel.tagName === "TABLE") return S.sel;
+      return null;
+    }
+    function actCell(t) {
+      if (S.range) { var rc = rangeCells(); if (rc[0]) return rc[0]; }
+      if (S.tcell && doc.contains(S.tcell) && t.contains(S.tcell)) return S.tcell;
+      var last = t.rows[t.rows.length - 1]; return last && last.cells[0];
+    }
+    function targetCells(t) { if (S.range) return rangeCells(); var c = actCell(t); return c ? [c] : []; }
+    function afterTable(cell) { prepEditable(); snap(true); if (cell && doc.contains(cell)) { S.tcell = cell; if (S.mode === "write") placeCaret(cell); } scheduleOverlay(); }
+    function tableOp(name, t) {
+      var cell = actCell(t); if (!cell) return; var g = tGrid(t), p = g.pos.get(cell), keep = cell;
+      if (name === "rowAbove") addRow(t, p.r, false);
+      else if (name === "rowBelow") addRow(t, p.r + p.rs - 1, true);
+      else if (name === "colLeft") addCol(t, p.c, false);
+      else if (name === "colRight") addCol(t, p.c + p.cs - 1, true);
+      else if (name === "rowDel") { var rs = S.range ? [S.range.r1, S.range.r2] : [p.r, p.r + p.rs - 1]; for (var r = rs[1]; r >= rs[0]; r--) delRow(t, r); keep = null; clearRange(true); }
+      else if (name === "colDel") { var cs = S.range ? [S.range.c1, S.range.c2] : [p.c, p.c + p.cs - 1]; for (var c = cs[1]; c >= cs[0]; c--) delCol(t, c); keep = null; clearRange(true); }
+      else if (name === "head") toggleHeader(t);
+      else if (name === "merge") {
+        if (!S.range) { opts.say && opts.say("結合したいマスを、ドラッグして選んでください", "bad"); return; }
+        var cells = rangeCells(), top = cells[0], R = S.range;
+        cells.slice(1).forEach(function (x) { if (x.textContent.trim()) { if (top.textContent.trim()) top.appendChild(document.createElement("br")); while (x.firstChild) { if (x.firstChild.nodeName === "BR" && !x.textContent.trim()) { x.removeChild(x.firstChild); } else top.appendChild(x.firstChild); } } x.remove(); });
+        setSpan(top, "colspan", R.c2 - R.c1 + 1); setSpan(top, "rowspan", R.r2 - R.r1 + 1); clearRange(true); keep = top;
+      }
+      else if (name === "split") { var gg = tGrid(t), pp = gg.pos.get(cell); for (var i = 0; i < pp.rs; i++) for (var j = 0; j < pp.cs; j++) { if (!i && !j) continue; putCell(gg.trs[pp.r + i], newCell(cell.tagName.toLowerCase()), pp.c + j, gg); } setSpan(cell, "colspan", 1); setSpan(cell, "rowspan", 1); clearRange(true); }
+      else if (name === "plain") t.classList.toggle("kt-plain");
+      else if (name === "kill") { var nx = t.nextElementSibling || t.previousElementSibling; t.remove(); clearRange(true); S.tcell = null; snap(true); select(nx && doc.contains(nx) ? nx : null); if (!doc.children.length) doc.appendChild(h("p", { html: "<br>" })); scheduleOverlay(); return; }
+      afterTable(keep);
+    }
+    function cellStyle(t, prop, val) { targetCells(t).forEach(function (c) { if (val) c.style[prop] = val; else { c.style[prop] = ""; if (!c.getAttribute("style")) c.removeAttribute("style"); } }); snap(true); scheduleOverlay(); }
+    function tbtn(label, title, fn, cls) {
+      var b = h("button", { type: "button", class: "kte-tb " + (cls || ""), title: title, text: label });
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function (e) { e.preventDefault(); fn(); });
+      return b;
+    }
+    function drawTableUI() {
+      var t = curTable(); if (!t || !doc.contains(t)) return;
+      var r = rectIn(t), bar = h("div", { class: "kte-tbar" });
+      bar.style.left = Math.max(0, r.x) + "px"; bar.style.top = Math.max(0, r.y - 44) + "px";
+      var hasHead = !!(t.tHead && t.tHead.rows.length);
+      bar.append(
+        h("span", { class: "kte-tlabel", text: "表" }),
+        tbtn("行 ↑", "いまのマスの上に行を足す", function () { tableOp("rowAbove", t); }), tbtn("行 ↓", "いまのマスの下に行を足す", function () { tableOp("rowBelow", t); }),
+        tbtn("列 ←", "いまのマスの左に列を足す", function () { tableOp("colLeft", t); }), tbtn("列 →", "いまのマスの右に列を足す", function () { tableOp("colRight", t); }),
+        h("span", { class: "kte-tsep" }),
+        tbtn("行を消す", "いまの行を消す（ドラッグで選んだ範囲の行）", function () { tableOp("rowDel", t); }, "kte-danger"), tbtn("列を消す", "いまの列を消す", function () { tableOp("colDel", t); }, "kte-danger"),
+        h("span", { class: "kte-tsep" }),
+        tbtn("結合", "ドラッグで選んだマスをひとつにする", function () { tableOp("merge", t); }), tbtn("分割", "結合したマスを元に戻す", function () { tableOp("split", t); }),
+        tbtn(hasHead ? "見出し行 ✓" : "見出し行", "いちばん上の行を見出しにする／戻す", function () { tableOp("head", t); }, hasHead ? "kte-on" : ""),
+        tbtn(t.classList.contains("kt-plain") ? "縞 なし" : "縞 あり", "1 行おきの色を付ける／消す", function () { tableOp("plain", t); }),
+        h("span", { class: "kte-tsep" })
+      );
+      [["left", "左"], ["center", "中"], ["right", "右"]].forEach(function (a) { bar.appendChild(tbtn(a[1], "マスの文字を" + a[1] + "に寄せる", function () { cellStyle(t, "textAlign", a[0]); })); });
+      var col = h("input", { type: "color", class: "kte-tcolor", title: "マスの背景色", value: "#3a3e63" });
+      col.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      col.addEventListener("change", function () { cellStyle(t, "backgroundColor", col.value); });
+      bar.append(col, tbtn("色を消す", "マスの背景色をなしにする", function () { cellStyle(t, "backgroundColor", ""); }), h("span", { class: "kte-tsep" }), tbtn("表を消す", "表ごと消す", function () { tableOp("kill", t); }, "kte-danger"));
+      overlay.appendChild(bar);
+      // 広げる＋ボタン・つかんで広げる角・列幅のつまみ
+      var g = tGrid(t);
+      var pc = h("div", { class: "kte-tplus", title: "右に列を足す", text: "＋" }); pc.style.left = (r.x + r.w + 6) + "px"; pc.style.top = (r.y + r.h / 2 - 12) + "px";
+      pc.addEventListener("pointerdown", function (e) { e.preventDefault(); }); pc.addEventListener("click", function () { addCol(t, g.cols - 1, true); afterTable(null); });
+      var pr = h("div", { class: "kte-tplus", title: "下に行を足す", text: "＋" }); pr.style.left = (r.x + r.w / 2 - 12) + "px"; pr.style.top = (r.y + r.h + 6) + "px";
+      pr.addEventListener("pointerdown", function (e) { e.preventDefault(); }); pr.addEventListener("click", function () { addRow(t, g.rows - 1, true); afterTable(null); });
+      var fill = h("div", { class: "kte-tfill", title: "ドラッグで表を広げる・狭める（空の行・列だけ減ります）" }); fill.style.left = (r.x + r.w) + "px"; fill.style.top = (r.y + r.h) + "px";
+      fill.addEventListener("pointerdown", function (e) { startFill(e, t); });
+      overlay.append(pc, pr, fill);
+      var first = t.rows[0];
+      if (first) Array.prototype.forEach.call(first.cells, function (cell, i) {
+        if (i === first.cells.length - 1) return;
+        var cr = rectIn(cell), rs = h("div", { class: "kte-tcol", title: "ドラッグで列の幅を変える" }); rs.style.left = (cr.x + cr.w - 4) + "px"; rs.style.top = r.y + "px"; rs.style.height = r.h + "px";
+        rs.addEventListener("pointerdown", function (e) { startColResize(e, t, cell); });
+        overlay.appendChild(rs);
+      });
+    }
+    function startColResize(e, t, cell) {
+      e.preventDefault(); e.stopPropagation();
+      var cells = Array.prototype.slice.call(t.rows[0].cells), tw = t.getBoundingClientRect().width, i = cells.indexOf(cell), sx = e.clientX;
+      var w = cells.map(function (c) { return c.getBoundingClientRect().width / tw * 100; });
+      cells.forEach(function (c, k) { c.style.width = round(w[k]) + "%"; });
+      function mv(ev) {
+        var dx = (ev.clientX - sx) / tw * 100, tot = w[i] + w[i + 1], nl = Math.min(Math.max(w[i] + dx, 4), tot - 4);
+        cells[i].style.width = round(nl) + "%"; cells[i + 1].style.width = round(tot - nl) + "%"; scheduleOverlay();
+      }
+      function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); snap(true); }
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    }
+    function startFill(e, t) {
+      e.preventDefault(); e.stopPropagation();
+      var g0 = tGrid(t), rect = t.getBoundingClientRect(), cw = rect.width / Math.max(1, g0.cols), rh = rect.height / Math.max(1, g0.rows), sx = e.clientX, sy = e.clientY, bc = g0.cols, br = g0.rows;
+      function mv(ev) {
+        var wc = Math.max(1, bc + Math.round((ev.clientX - sx) / cw)), wr = Math.max(1, br + Math.round((ev.clientY - sy) / rh)), g = tGrid(t), guard = 0;
+        while (g.cols < wc && g.cols < 30 && guard++ < 60) { addCol(t, g.cols - 1, true); g = tGrid(t); }
+        while (g.cols > wc && g.cols > 1 && lineEmpty(t, false, g.cols - 1) && guard++ < 60) { delCol(t, g.cols - 1); g = tGrid(t); }
+        while (g.rows < wr && g.rows < 100 && guard++ < 200) { addRow(t, g.rows - 1, true); g = tGrid(t); }
+        while (g.rows > wr && g.rows > 1 && lineEmpty(t, true, g.rows - 1) && guard++ < 200) { delRow(t, g.rows - 1); g = tGrid(t); }
+        opts.say && opts.say("表：" + g.cols + " 列 × " + g.rows + " 行");
+        scheduleOverlay();
+      }
+      function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); prepEditable(); snap(true); }
+      document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    }
+    function tableHtml(cols, rows) {
+      var th = "", tr = "", i, j;
+      for (i = 0; i < cols; i++) th += "<th>項目</th>";
+      for (i = 0; i < cols; i++) tr += "<td><br></td>";
+      var body = ""; for (j = 0; j < Math.max(1, rows - 1); j++) body += "<tr>" + tr + "</tr>";
+      return "<table><thead><tr>" + th + "</tr></thead><tbody>" + body + "</tbody></table>";
+    }
+    var gridPop = null;
+    function closeGridPop() { if (gridPop) { gridPop.remove(); gridPop = null; } document.removeEventListener("pointerdown", gridOutside, true); }
+    function gridOutside(e) { if (gridPop && !gridPop.contains(e.target)) closeGridPop(); }
+    function askTable() {
+      closeGridPop();
+      var COLS = 12, ROWS = 9, cur = { c: 4, r: 3 };
+      gridPop = h("div", { class: "kte-gridpick", role: "dialog", "aria-label": "表の大きさ" });
+      var label = h("div", { class: "kte-gp-l" }), grid = h("div", { class: "kte-gp-g" });
+      var cells = [];
+      function paint() { label.textContent = cur.c + " 列 × " + cur.r + " 行"; cells.forEach(function (x) { x.el.classList.toggle("on", x.c <= cur.c && x.r <= cur.r); }); ci.value = cur.c; ri.value = cur.r; }
+      for (var r = 1; r <= ROWS; r++) for (var c = 1; c <= COLS; c++) (function (r, c) {
+        var el = h("div", { class: "kte-gp-c" }); cells.push({ el: el, r: r, c: c });
+        el.addEventListener("pointerenter", function () { cur = { c: c, r: r }; paint(); });
+        el.addEventListener("click", function () { make(c, r); });
+        grid.appendChild(el);
+      })(r, c);
+      var ci = h("input", { type: "number", min: 1, max: 30, value: 4, class: "kte-gp-n", "aria-label": "列" }), ri = h("input", { type: "number", min: 1, max: 100, value: 3, class: "kte-gp-n", "aria-label": "行" });
+      function make(c, r) { c = Math.min(30, Math.max(1, +c || 1)); r = Math.min(100, Math.max(1, +r || 1)); closeGridPop(); var tn = fromHTML(tableHtml(c, r)); insertBlock(tn); var f0 = tn.rows[0] && tn.rows[0].cells[0]; if (f0) { selectAll(f0); S.tcell = f0; } scheduleOverlay(); }
+      var go = h("button", { type: "button", class: "kte-blk kte-primary", text: "表を作る", on: { click: function () { make(ci.value, ri.value); } } });
+      gridPop.append(h("div", { class: "kte-gp-t", text: "表の大きさを選びます" }), grid, label, h("div", { class: "kte-gp-in" }, "列", ci, "行", ri, go), h("p", { class: "kte-hint", text: "あとから、表の右下の角をドラッグして広げられます。" }));
+      root.appendChild(gridPop);
+      var sr = stage.getBoundingClientRect(), rr = root.getBoundingClientRect();
+      gridPop.style.left = Math.max(8, sr.left - rr.left + sr.width / 2 - 170) + "px"; gridPop.style.top = Math.max(8, sr.top - rr.top + 40) + "px";
+      paint(); setTimeout(function () { document.addEventListener("pointerdown", gridOutside, true); }, 0);
+    }
+    // マスのドラッグ選択、キー操作（Tab・Enter・矢印）、貼り付け・コピー
+    doc.addEventListener("pointerdown", function (e) {
+      if (S.mode !== "write") return;
+      var cell = e.target.closest && e.target.closest("td,th");
+      if (!cell || !doc.contains(cell)) { if (S.range) clearRange(); return; }
+      var t = cell.closest("table");
+      if (e.shiftKey && S.anchorCell && doc.contains(S.anchorCell) && S.anchorCell.closest("table") === t) { e.preventDefault(); setRange(t, S.anchorCell, cell); return; }
+      clearRange(); S.anchorCell = cell; S.rdrag = { t: t, a: cell, started: false };
+    });
+    onDoc("pointermove", function (e) {
+      var d = S.rdrag; if (!d) return;
+      var el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest("td,th");
+      if (!c || !d.t.contains(c)) return;
+      if (c !== d.a || d.started) { d.started = true; setRange(d.t, d.a, c); var sel = window.getSelection(); if (sel.rangeCount) sel.removeAllRanges(); doc.classList.add("kte-ranging"); }
+    });
+    onDoc("pointerup", function () { if (S.rdrag) { S.rdrag = null; doc.classList.remove("kte-ranging"); } });
+    onDoc("selectionchange", function () {
+      if (S.mode !== "write") return;
+      var c = caretCell(); if (c === S.tcell) return;
+      S.tcell = c; if (!c && !S.range) { scheduleOverlay(); return; } scheduleOverlay();
+    });
+    function atEdge(cell, dir) {
+      var s = window.getSelection(); if (!s.rangeCount || !s.isCollapsed) return false;
+      var rg = s.getRangeAt(0).cloneRange(), rects = rg.getClientRects(), cr = cell.getBoundingClientRect(), rr = rects.length ? rects[0] : null;
+      if (!rr || (!rr.height && !rr.top)) return true;
+      var lh = parseFloat(getComputedStyle(cell).lineHeight) || 24;
+      return dir < 0 ? rr.top - cr.top < lh * 0.9 + 8 : cr.bottom - rr.bottom < lh * 0.9 + 8;
+    }
+    function moveCell(cell, dr, dc) {
+      var t = cell.closest("table"), g = tGrid(t), p = g.pos.get(cell); if (!p) return false;
+      var r = dr > 0 ? p.r + p.rs - 1 + dr : p.r + dr, c = dc > 0 ? p.c + p.cs - 1 + dc : p.c + dc;
+      var n = (g.m[r] || [])[c]; if (!n && dr > 0) { addRow(t, g.rows - 1, true); g = tGrid(t); n = (g.m[g.rows - 1] || [])[p.c]; snap(true); }
+      if (!n) return false; clearRange(); if (n.textContent.trim()) selectAll(n); else placeCaret(n); return true;
+    }
+    function tableKey(e) {
+      var cell = caretCell(); if (!cell && !S.range) return;
+      if (e.isComposing || e.keyCode === 229) return;
+      var t = cell ? cell.closest("table") : S.range.t;
+      if (S.range && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); rangeCells().forEach(function (c) { c.innerHTML = "<br>"; }); snap(true); return; }
+      if (S.range && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { var f = rangeCells()[0]; clearRange(); if (f) placeCaret(f); return; }
+      if (!cell) return;
+      if (e.key === "Tab") {
+        e.preventDefault();
+        var all = Array.prototype.slice.call(t.querySelectorAll("td,th")), i = all.indexOf(cell), n = all[i + (e.shiftKey ? -1 : 1)];
+        if (!n && !e.shiftKey) { addRow(t, tGrid(t).rows - 1, true); snap(true); var rows = t.rows; n = rows[rows.length - 1].cells[0]; }
+        if (n) { clearRange(); if (n.textContent.trim()) selectAll(n); else placeCaret(n); }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (e.shiftKey || e.altKey) exec("insertLineBreak"); else moveCell(cell, 1, 0);
+      } else if (e.key === "ArrowDown" && !e.shiftKey && atEdge(cell, 1)) { if (moveCell(cell, 1, 0)) e.preventDefault(); }
+      else if (e.key === "ArrowUp" && !e.shiftKey && atEdge(cell, -1)) { if (moveCell(cell, -1, 0)) e.preventDefault(); }
+    }
+    function pasteGrid(cell, text) {
+      var t = cell.closest("table"), rows = text.replace(/\r/g, "").replace(/\n+$/, "").split("\n").map(function (r) { return r.split("\t"); });
+      var g = tGrid(t), p = g.pos.get(cell), needR = p.r + rows.length, needC = p.c + rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+      needR = Math.min(needR, 200); needC = Math.min(needC, 30);
+      while (g.rows < needR) { addRow(t, g.rows - 1, true); g = tGrid(t); }
+      while (g.cols < needC) { addCol(t, g.cols - 1, true); g = tGrid(t); }
+      rows.forEach(function (row, i) { row.forEach(function (val, j) { var c = (g.m[p.r + i] || [])[p.c + j]; if (c) { if (val.trim()) c.textContent = val.trim(); else c.innerHTML = "<br>"; } }); });
+      snap(true); scheduleOverlay();
+    }
+    doc.addEventListener("copy", function (e) {
+      if (!S.range) return;
+      var R = S.range, g = tGrid(R.t), lines = [];
+      for (var r = R.r1; r <= R.r2; r++) { var line = []; for (var c = R.c1; c <= R.c2; c++) { var x = (g.m[r] || [])[c]; line.push(x ? x.textContent.replace(/\s+/g, " ").trim() : ""); } lines.push(line.join("\t")); }
+      e.clipboardData.setData("text/plain", lines.join("\n")); e.preventDefault();
+    });
+    doc.addEventListener("input", function (e) {   // 行を変えたとき、新しい行に空のカプセルが引き継がれるのを防ぐ
+      if (e.inputType !== "insertParagraph" && e.inputType !== "insertLineBreak") return;
+      var b = caretBlock(), fixed = false;
+      if (b) b.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk").forEach(function (x) { if (!x.textContent.trim()) { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); fixed = true; } });
+      if (fixed && b) placeCaret(b);
+    });
+    new MutationObserver(function () { scheduleOverlay(); }).observe(doc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style", "colspan", "rowspan", "width", "height"] });
+    if (window.ResizeObserver) new ResizeObserver(function () { scheduleOverlay(); }).observe(paper);
+    doc.addEventListener("load", scheduleOverlay, true);
+
     /* ---------- バー（モード切替・戻す・幅・プレビューなど） ---------- */
     function modeBtn(id, label, title) {
       return h("button", { type: "button", role: "tab", class: "kte-mode", "data-mode": id, title: title, text: label, on: { click: function () { setMode(id); } } });
@@ -828,7 +1310,7 @@
     modebar.append(modeBtn("write", "書く", "文字を打って書くモード"), modeBtn("layout", "レイアウト", "部品を選んで動かすモード（エディターモード）"), modeBtn("html", "HTML", "HTMLを直接書くモード"));
     Array.prototype.forEach.call(modebar.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.mode === S.mode)); });
     var widthSel = h("select", { class: "kte-sel", title: "画面の幅（見え方の確認）", "aria-label": "画面の幅" });
-    [["pc", "パソコン幅"], ["tab", "タブレット幅"], ["sp", "スマホ幅"]].forEach(function (o) { widthSel.appendChild(new Option(o[1], o[0])); });
+    [["wide", "広い（編集しやすい）"], ["pc", "公開ページと同じ幅"], ["tab", "タブレット幅"], ["sp", "スマホ幅"]].forEach(function (o) { widthSel.appendChild(new Option(o[1], o[0])); });
     widthSel.addEventListener("change", function () { setWidth(widthSel.value); });
     function setWidth(w) { S.width = w; root.setAttribute("data-width", w); widthSel.value = w; setTimeout(drawOverlay, 50); }
     var findBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "検索・置換", on: { click: function () { findDialog(); } } });
@@ -839,8 +1321,8 @@
     var tidyBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "HTMLを整える", title: "許可されていない記述を取り除き、読みやすく並べ直す", hidden: true, on: { click: function () { code.value = pretty(cleanForSave(code.value, true)); codeChanged(); opts.say && opts.say("HTMLを整えました（許可されていない記述は取り除かれます）", "ok"); } } });
     var snipSel = h("select", { class: "kte-sel", title: "HTMLの部品を入れる", "aria-label": "HTMLの部品", hidden: true });
     snipSel.appendChild(new Option("部品を入れる…", ""));
-    BLOCKS.filter(function (b) { return b.html; }).forEach(function (b) { snipSel.appendChild(new Option(b.label, b.id)); });
-    snipSel.addEventListener("change", function () { var b = BLOCKS.filter(function (x) { return x.id === snipSel.value; })[0]; snipSel.value = ""; if (!b) return; insertAtCursor(code, pretty(b.html) + "\n"); codeChanged(); });
+    BLOCKS.filter(function (b) { return b.html || b.snip; }).forEach(function (b) { snipSel.appendChild(new Option(b.label, b.id)); });
+    snipSel.addEventListener("change", function () { var b = BLOCKS.filter(function (x) { return x.id === snipSel.value; })[0]; snipSel.value = ""; if (!b) return; insertAtCursor(code, pretty(b.html || b.snip) + "\n"); codeChanged(); });
     function insertAtCursor(ta, text) { var s = ta.selectionStart, e = ta.selectionEnd; ta.value = ta.value.slice(0, s) + text + ta.value.slice(e); ta.selectionStart = ta.selectionEnd = s + text.length; ta.focus(); }
     bar.append(modebar, h("span", { class: "kte-sep" }), undoBtn, redoBtn, h("span", { class: "kte-sep" }), imgBtn, findBtn, previewBtn, tidyBtn, snipSel, widthSel, info);
     var fmtRow = h("div", { class: "kte-fmtrow" }, fmtbar); root.insertBefore(fmtRow, main);
@@ -856,8 +1338,9 @@
       doc.contentEditable = m === "write" ? "true" : "false";
       codeWrap.hidden = m !== "html"; stage.hidden = m === "html"; fmtRow.hidden = m !== "write"; tidyBtn.hidden = snipSel.hidden = m !== "html";
       Array.prototype.forEach.call(modebar.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.mode === m)); });
-      if (m !== "layout") { layoutbar.hidden = true; overlay.replaceChildren(); }
-      if (m === "layout") { refreshLayoutBar(); drawOverlay(); }
+      if (m !== "layout") layoutbar.hidden = true;
+      if (m === "layout") refreshLayoutBar();
+      clearRange(true); closeBmenu(); closeGridPop(); drawOverlay();
       if (m === "write") { setTimeout(function () { doc.focus({ preventScroll: true }); }, 0); }
       updateInfo(); bubble.hidden = true; slashClose();
       if (opts.onMode) opts.onMode(m);
@@ -900,12 +1383,12 @@
     root.setAttribute("tabindex", "-1");
     stage.addEventListener("pointerdown", function (e) { if (S.mode === "layout" && (e.target === stage || e.target === paper)) select(null); });
 
-    showTab("部品"); setMode("write"); setWidth("pc");
+    showTab("部品"); setMode("write"); setWidth("wide");
     return {
       setHTML: setHTML, getHTML: getHTML, setMode: setMode, getMode: function () { return S.mode; }, undo: undo, redo: redo, snap: snap, focus: function () { doc.focus(); },
       setLibrary: setLibrary, insertImage: insertImage, uploadFiles: uploadFiles, showTab: showTab, pickFiles: pickFiles,
       isDirty: function () { return getHTML() !== S.undo[0] && getHTML() !== S.base; }, markClean: function () { S.base = getHTML(); },
-      getSelected: function () { return S.sel; }, selectEl: select, doc: doc, root: root, destroy: function () { clearTimeout(S.changeTimer); },
+      getSelected: function () { return S.sel; }, selectEl: select, doc: doc, root: root, destroy: function () { clearTimeout(S.changeTimer); cancelAnimationFrame(ovlTimer); closeBmenu(); closeGridPop(); docListeners.forEach(function (x) { document.removeEventListener(x[0], x[1]); }); },
       templates: TEMPLATES, text: function () { return doc.textContent; }
     };
   }

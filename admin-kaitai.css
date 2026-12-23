@@ -93,7 +93,7 @@
 .kte-info{margin-left:auto;font-size:.78rem;color:var(--s)}
 .kte-fmtrow{padding:6px 10px;border-bottom:1px solid var(--l);background:#191b29}
 .kte-fmt{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.kte-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:60vh;flex:1}
+.kte-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:60vh;flex:1}
 .kte-center{display:flex;flex-direction:column;min-width:0}
 .kte-side{border-left:1px solid var(--l);background:#191b29;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 150px);overflow:auto;border-radius:0 0 12px 0}
 .kte-tabs{display:flex;position:sticky;top:0;background:#191b29;z-index:2;border-bottom:1px solid var(--l)}
@@ -131,10 +131,11 @@
 .kte-lb:hover{border-color:var(--a)}
 
 /* 本文エリア */
-.kte-stage{position:relative;overflow:auto;background:#0b0c12;padding:18px 14px 60px;flex:1;min-height:55vh;max-height:calc(100vh - 190px)}
-.kte-paper{position:relative;margin:0 auto;background:var(--kt-bg,#0d0d10);border:1px solid var(--l);border-radius:10px;padding:26px 32px 60px;max-width:860px;min-height:50vh;transition:max-width .2s}
-.kte[data-width=tab] .kte-paper{max-width:620px}
-.kte[data-width=sp] .kte-paper{max-width:390px;padding:18px 14px 50px}
+.kte-stage{position:relative;overflow:auto;background:#0b0c12;padding:18px 14px 80px;flex:1;min-height:60vh;max-height:calc(100vh - 170px)}
+.kte-paper{position:relative;margin:0 auto;background:var(--kt-bg,#0d0d10);border:1px solid var(--l);border-radius:10px;padding:26px 36px 60px 56px;max-width:1360px;min-height:50vh;transition:max-width .2s}
+.kte[data-width=pc] .kte-paper{max-width:900px}
+.kte[data-width=tab] .kte-paper{max-width:660px}
+.kte[data-width=sp] .kte-paper{max-width:440px;padding:18px 14px 50px 52px}
 .kte-doc{outline:none;min-height:40vh}
 .kte-doc[data-empty]>p:first-child:only-child::before{content:"ここに書きます。「/」で部品を入れられます";color:var(--s);pointer-events:none}
 .kte[data-mode=layout] .kte-doc{cursor:default;user-select:none}
@@ -149,7 +150,10 @@
 .kte[data-mode=write] .kte-doc .kt-canvas>.kt-item{cursor:text}
 .kte-ovl{position:absolute;inset:0;pointer-events:none;z-index:5}
 .kte-ovl-tag{position:absolute;background:var(--a);color:#1a1330;font-size:.7rem;font-weight:800;padding:1px 8px;border-radius:5px 5px 0 0;white-space:nowrap}
-.kte-ovl-grip{position:absolute;width:24px;height:30px;display:flex;align-items:center;justify-content:center;background:var(--a);color:#1a1330;border-radius:6px;cursor:grab;pointer-events:auto;font-weight:900;user-select:none}
+.kte-ovl-grip{position:absolute;width:22px;height:26px;display:flex;align-items:center;justify-content:center;background:rgba(58,62,99,.85);color:#c9cbe6;border:1px solid #4a4f7c;border-radius:6px;cursor:grab;pointer-events:auto;font-weight:900;user-select:none;opacity:.55;transition:opacity .12s,background .12s;touch-action:none}
+.kte-ovl-grip:hover,.kte-ovl-grip.kte-on{opacity:1;background:var(--a,#f2c14e);color:#1a1330;border-color:var(--a,#f2c14e)}
+.kte-ovl-grip:active{cursor:grabbing}
+.kte-ovl-grip.kte-nested{opacity:.9;background:#262942}
 .kte-ovl-h{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid var(--a);border-radius:3px;pointer-events:auto;cursor:nwse-resize}
 .kte-h-ne,.kte-h-sw{cursor:nesw-resize}.kte-h-e{cursor:ew-resize}
 .kte-dropline{position:fixed;height:4px;margin-top:-2px;background:#5b8dee;border-radius:2px;z-index:200;pointer-events:none;box-shadow:0 0 0 2px rgba(91,141,238,.35)}
@@ -171,3 +175,41 @@
 .kte-prevcol{overflow:auto;background:var(--kt-bg,#0d0d10);padding:18px 22px}
 .kte-codewrap[hidden]{display:none}
 @media (max-width:980px){.kte-main{grid-template-columns:1fr}.kte-side{border-left:0;border-top:1px solid var(--l);max-height:none;border-radius:0 0 12px 12px}.kte-codewrap{grid-template-columns:1fr}}
+
+/* 左の「＋」・掴み手のメニュー */
+.kte-ovl-plus{position:absolute;width:20px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#9a9dc0;font-weight:800;cursor:pointer;pointer-events:auto;user-select:none;opacity:.5;transition:opacity .12s}
+.kte-ovl-plus:hover{opacity:1;background:#262942;color:var(--a,#f2c14e)}
+.kte-bmenu{position:absolute;z-index:260;width:210px;background:#262942;border:1px solid var(--l);border-radius:10px;padding:4px;box-shadow:0 8px 26px rgba(0,0,0,.55)}
+.kte-bmi{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--t);padding:7px 10px;border-radius:7px;font:inherit;font-size:.84rem;cursor:pointer}
+.kte-bmi:hover{background:#3a3e63}
+.kte-bmi.kte-danger,.kte-tb.kte-danger{color:#ff9aa9}
+.kte-doc h2.kt-sel,.kte-doc h3.kt-sel,.kte-doc h2.kt-hov,.kte-doc h3.kt-hov{clip-path:none}
+
+/* 表の操作盤（スプレッドシート風） */
+.kte-tbar{position:absolute;z-index:8;display:flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:calc(100% - 8px);padding:5px 7px;background:#262942;border:1px solid var(--a,#f2c14e);border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.5);pointer-events:auto}
+.kte-tlabel{font-size:.74rem;font-weight:800;color:var(--a,#f2c14e);padding:0 4px}
+.kte-tsep{width:1px;height:20px;background:var(--l);margin:0 2px}
+.kte-tb{background:#161826;color:var(--t);border:1px solid var(--l);border-radius:6px;padding:3px 9px;font:inherit;font-size:.78rem;cursor:pointer}
+.kte-tb:hover{border-color:var(--a,#f2c14e)}
+.kte-tb.kte-on{background:var(--a,#f2c14e);color:#1a1330;border-color:var(--a,#f2c14e);font-weight:800}
+.kte-tcolor{width:30px;height:24px;padding:0;border:1px solid var(--l);background:none;border-radius:6px;cursor:pointer}
+.kte-tplus{position:absolute;width:24px;height:24px;border-radius:50%;background:#3a6fd8;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.kte-tplus:hover{background:#5b8dee}
+.kte-tfill{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid #5b8dee;border-radius:3px;cursor:nwse-resize;pointer-events:auto;touch-action:none}
+.kte-tcol{position:absolute;width:8px;cursor:col-resize;pointer-events:auto;touch-action:none;background:transparent}
+.kte-tcol:hover{background:rgba(91,141,238,.55)}
+.kte-doc .kt-csel{background:rgba(91,141,238,.34)!important;outline:1px solid #5b8dee;outline-offset:-1px}
+.kte-doc.kte-ranging,.kte-doc.kte-ranging *{user-select:none!important}
+.kte-doc td,.kte-doc th{min-width:2em;height:2.4em}
+.kte-gridpick{position:absolute;z-index:270;width:340px;background:#262942;border:1px solid var(--l);border-radius:12px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.kte-gp-t{font-weight:800;margin-bottom:8px}
+.kte-gp-g{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.kte-gp-c{aspect-ratio:1;border:1px solid #4a4f7c;border-radius:3px;background:#161826;cursor:pointer}
+.kte-gp-c.on{background:#3a6fd8;border-color:#5b8dee}
+.kte-gp-l{margin:8px 0;font-size:.9rem;color:var(--a,#f2c14e);font-weight:800}
+.kte-gp-in{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.84rem}
+.kte-gp-n{width:60px;background:#12131c;color:var(--t);border:1px solid var(--l);border-radius:6px;padding:4px 6px;font:inherit}
+
+/* 管理者ページの外枠を広げる（解体新書のタブを開いているときだけ） */
+main:has(#secKaitai:not([hidden])){max-width:none!important;padding-left:12px;padding-right:12px}
+.ktad-edit.full .kte-paper{max-width:none}
