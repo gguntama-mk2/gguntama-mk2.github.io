@@ -205,6 +205,16 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
 #secLive .ptla-id-content :is(select,input[type=search],textarea){color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px;min-height:40px;display:block;min-width:0;width:100%;font:inherit}
 #secLive .ptla-id-content label.ptla-confirm{display:flex;align-items:flex-start;gap:8px;font-size:14px}
 #secLive .ptla-id-content input[type=checkbox]{width:18px;height:18px;flex:none}
+#secLive .ptla-h06{margin:0;padding:0;list-style:none}
+#secLive .ptla-h06 li{display:grid;gap:4px;border-top:1px solid var(--line);padding:12px 0}
+#secLive .ptla-h06 strong{font-size:14px;color:var(--text)}
+#secLive .ptla-h06 time,#secLive .ptla-h06 small,#secLive .ptla-h06-note{font-size:12px;line-height:1.65;font-variant-numeric:tabular-nums;color:var(--sub)}
+#secLive .ptla-h06 li[data-kind=published] strong{color:var(--ok,#7de5aa)}
+#secLive .ptla-h06 li[data-kind=pending] strong{color:var(--accent,#f6d069)}
+#secLive .ptla-h06-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+#secLive .ptla-h06-summary button{flex:1 1 auto;margin:0}
+#secLive .ptla-h06-summary button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+
 #secLive .ptla-id-content details{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 #secLive .ptla-id-content summary{cursor:pointer;font-weight:bold;padding:6px 0}
 #secLive .ptla-id-content [role=status]:not(:empty){padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);border-radius:4px;margin:14px 0 0;white-space:pre-line}
@@ -318,7 +328,99 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   if(held.has(r.url))return ['ID照合を保留','取得許可・登録URLを確認してください。','解決手順'];
   return ['公式ID未取得','プロフィール連携済み','IDを確認'];
  }
+ // Snapshot attached to the normal administrator read. No fetch, retry, export or persistent cache.
+ let historyView=null, historyDeadline=0, historyTimer=0, historyOpen=false;
+ const isHistoryRow=r=>standaloneActive(r)&&r.auto_state==='ACTIVE'&&r.enabled===true&&!r.paused;
+ const posInt=n=>Number.isSafeInteger(n)&&n>0&&n<4102444800;
+ const clockJst=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ function forgetHistory(){
+  clearTimeout(historyTimer);historyTimer=0;historyView=null;historyDeadline=0;
+  if(historyOpen){
+   historyOpen=false;
+   panel.replaceChildren();
+   if(review.open)review.close();
+  }
+ }
+ function useHistory(d,began){
+  if(!authorized()||document.hidden||d?.schema!==6||!posInt(d.at)||!posInt(d.until)||d.until<=d.at||d.until-d.at>120||
+     !d.rows||typeof d.rows!=='object'||Array.isArray(d.rows)||Object.keys(d.rows).length>16)return;
+  const ttl=(d.until-d.at)*1000-(performance.now()-began);
+  if(ttl<=0)return;
+  const parsed=new Map();
+  for(const [cid,pair] of Object.entries(d.rows)){
+   const r=namedRows.find(v=>v.channel_id===cid&&isHistoryRow(v));
+   if(!r||!/^[1-9][0-9]{0,29}$/.test(cid)||!Array.isArray(pair)||pair.length!==2||pair[0]!==r.revision||
+      !Number.isSafeInteger(pair[0])||pair[0]<1||!Array.isArray(pair[1])||pair[1].length>20)return;
+   let prev=d.at+1;
+   for(const row of pair[1]){
+    if(!Array.isArray(row)||row.length!==4)return;
+    const [t,sent,stream,start]=row;
+    if(!posInt(t)||t>=prev||d.at-t>=604800||
+       (sent!==null&&(!posInt(sent)||sent<t||sent> d.at||sent-t>=600))||
+       (stream===null?start!==null:(typeof stream!=='string'||!/^[1-9][0-9]{0,29}$/.test(stream)||!posInt(start)||start>t)))return;
+    prev=t;
+   }
+   parsed.set(r,pair[1]);
+  }
+  historyView={at:d.at,rows:parsed};historyDeadline=performance.now()+ttl;
+  historyTimer=setTimeout(forgetHistory,ttl);
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)forgetHistory();});
+ window.addEventListener('pagehide',forgetHistory);
+ window.addEventListener('hashchange',()=>{if(!authorized())forgetHistory();});
+ new MutationObserver(()=>{if(root.hidden||!authorized())forgetHistory();}).observe(root,{attributes:true,attributeFilter:['hidden','class','style']});
+ review.addEventListener('close',()=>{historyOpen=false;});
+ function showHistory(r,b){
+  if(!current(r)||!isHistoryRow(r)||reviewBusy||review.open)return;
+  if(performance.now()>=historyDeadline||document.hidden)forgetHistory();
+  lastButton=b;reviewing=r;historyOpen=true;message('');reviewTitle.textContent='掲載履歴';
+  const name=text('div','');name.className='ptla-person';
+  name.append(text('strong',rowLabel(r)),text('span','Twitch　／　LIVEのみ'));
+  panel.replaceChildren(name);
+  const list=historyView?.rows.get(r);
+  if(!list){
+   panel.append(text('p','履歴を確認できません。管理画面の登録一覧を読み直してください。保存が保留中の場合は、次の正常な監視をお待ちください。'));
+  }else if(!list.length){
+   panel.append(text('p','まだ保存された観測はありません。監視に追加された後の記録から表示します。'));
+  }else{
+   const stamp=t=>clockJst.format(new Date(t*1000));
+   const info=text('p','日本時間　'+stamp(historyView.at)+' 時点・直近'+list.length+'回');
+   info.className='ptla-h06-note';
+   const explanation=text('p','掲載は公開一覧の送信を確認した記録です。非掲載だけでは配信終了と判定しません。');
+   const rows=text('ol','');rows.className='ptla-h06';
+   const help=text('p','');help.setAttribute('role','status');help.hidden=true;
+   const tabs=text('div','');tabs.className='ptla-h06-summary';
+   const all=btn('すべて '+list.length+'件',()=>draw(false));
+   const posted=btn('掲載のみ '+list.filter(x=>x[1]&&x[2]).length+'件',()=>draw(true));
+   tabs.append(all,posted);
+   function draw(filter){
+    if(!current(r)||document.hidden||!historyView||performance.now()>=historyDeadline){forgetHistory();return;}
+    all.setAttribute('aria-pressed',String(!filter));posted.setAttribute('aria-pressed',String(filter));
+    const items=[];
+    for(const [t,sent,stream,start] of list){
+     if(filter&&!(sent&&stream))continue;
+     const li=text('li',''),time=text('time',stamp(t)+'　通常監視');
+     time.dateTime=new Date(t*1000).toISOString();
+     li.dataset.kind=sent&&stream?'published':sent?'missing':'pending';
+     const state=sent?(stream?'公開一覧に掲載':'一覧に非掲載・終了未確認'):(stream?'鉄拳8を検出・掲載未確認':'掲載状況は未確認');
+     li.append(time,text('strong',state));
+     if(start)li.append(text('small','配信開始 '+stamp(start)+' ／ 配信ID '+stream));
+     li.append(text('small',sent?'一覧送信 '+stamp(sent):'この観測の一覧送信は確認できません。'));
+     items.push(li);
+    }
+    rows.replaceChildren(...items);help.hidden=!!items.length;
+    help.textContent=items.length?'':'この期間に掲載を確認した記録はありません。';
+   }
+   panel.append(info,explanation,tabs,help,rows);draw(false);
+  }
+  review.showModal();review.scrollTop=0;reviewTitle.focus();
+ }
+
  function addRowControls(td,r,action){
+  if(isHistoryRow(r)){
+   const openHistory=btn('掲載履歴',()=>showHistory(r,openHistory));
+   openHistory.dataset.review='1';openHistory.disabled=namedBusy||!namedVersion;td.append(openHistory);
+  }
   if(action){
    const open=btn(action,()=>openReview(r,open),r.provider==='twitch');
    open.dataset.review='1';open.disabled=namedBusy||!namedVersion;td.append(open);
@@ -636,12 +738,12 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
  $('named-cancel').addEventListener('click',()=>{if(!namedBusy)editMode(null);});
  $('pending-replace-save').addEventListener('click',()=>{if(namedEditing&&namedEditing.channel_id===null&&!namedEditing.paused){const u=$('pending-new-url').value.trim();if(u)return changePending(namedEditing,u);}});
  async function loadNamed(){
-  namedVersion=null;namedControls();const d=await request(namedPath);
+  forgetHistory();const began=performance.now();namedVersion=null;namedControls();const d=await request(namedPath);
   if(!Number.isSafeInteger(d.revision)||!Number.isSafeInteger(d.named_revision)||!Array.isArray(d.rows)||!Array.isArray(d.pending))throw Error('台帳応答');
   enrollment=d.enrollment||null;
   enrollmentSummary.textContent=enrollmentInfo();enrollmentSummary.hidden=!enrollment;
   tools.after(enrollmentSummary);
-  namedRows=[...d.rows,...d.pending];namedLoaded=true;
+  namedRows=[...d.rows,...d.pending];namedLoaded=true;useHistory(d.live_history06,began);
   $('count-all').textContent=String(namedRows.length);
   for(const p of ['twitch','youtube','chzzk'])$('count-'+p).textContent=String(namedRows.filter(r=>r.provider===p).length);
   $('count-pending').textContent='ID未取得 '+namedRows.filter(r=>rowState(r)==='pending').length+'件 ／ 掲載設定有効 '+namedRows.filter(r=>rowState(r)==='enabled').length+'件 ／ 停止 '+namedRows.filter(r=>rowState(r)==='disabled').length+'件（実際の配信中件数ではありません）';
