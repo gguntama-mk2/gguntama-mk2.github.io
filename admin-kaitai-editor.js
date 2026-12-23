@@ -26,6 +26,7 @@
 
   /* ---------- 部品（ブロック）の見本 ---------- */
   var IMG_PATH = /^\/api\/v1\/kaitai\/file\//;
+  var CALLOUT_STYLES = [["", "従来（左に色の帯）"], ["kt-cs1", "案1　上と下の細い線"], ["kt-cs2", "案2　金属板（切り欠きとネジ点）"], ["kt-cs3", "案3　対角の角かっこ"], ["kt-cs4", "案4　枠の上に乗る名札"], ["kt-cs5", "案5　二重の枠"], ["kt-cs6", "案6　上に帯の見出し"], ["kt-cs7", "案7　切り欠きの小さな印"], ["kt-cs8", "案8　斜めの地模様"], ["kt-cs9", "案9　面取りした板"], ["kt-cs10", "案10　線だけ（背景なし）"]];
   var CALLOUTS = [["info", "情報（青）"], ["tip", "ポイント（緑）"], ["warn", "注意（橙）"], ["danger", "危険（赤）"], ["gold", "強調（金）"]];
   var TEMPLATES = {
     guide: { label: "キャラクター攻略の型", html:
@@ -289,7 +290,11 @@
     function scrollInto(el) { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) {} }
     function fromHTML(html) { var t = h("div"); t.appendChild(Core.sanitize(html)); Core.fixImages(t); return t.firstElementChild; }
     function addBlock(def) {
-      if (def.html) { return insertBlock(fromHTML(def.html)); }
+      if (def.html) {
+        var nb = fromHTML(def.html);
+        if (nb && /^callout-/.test(def.id || "") && S.csStyle) nb.classList.add(S.csStyle);
+        return insertBlock(nb);
+      }
       if (def.ask === "combo") return askCombo();
       if (def.ask === "table") return askTable();
       if (def.ask === "video") return askVideo();
@@ -752,6 +757,12 @@
       pane.appendChild(h("p", { class: "kte-hint", text: "押すと、いまの位置（選んでいるブロックの次）に入ります。書くモードでは、空の行で「/」を打っても入れられます。" }));
       Object.keys(groups).forEach(function (g) {
         var box = h("div", { class: "kte-grp" }, h("h4", { text: g }));
+        if (g === "囲み") {
+          var csSel = h("select", { class: "kte-sel", "aria-label": "これから足す囲みのデザイン", title: "これから足す囲みのデザイン" });
+          CALLOUT_STYLES.forEach(function (o) { csSel.appendChild(new Option(o[1], o[0])); });
+          csSel.addEventListener("change", function () { S.csStyle = csSel.value; });
+          box.append(h("p", { class: "kte-hint", text: "足す囲みのデザイン（あとから「設定」でも変えられます）" }), csSel);
+        }
         groups[g].forEach(function (b) { box.appendChild(h("button", { type: "button", class: "kte-blk", text: b.label, on: { click: function () { addBlock(b); } } })); });
         pane.appendChild(box);
       });
@@ -878,6 +889,7 @@
       if (el.classList.contains("kt-callout")) {
         var cur = ""; CALLOUTS.forEach(function (c) { if (el.classList.contains("kt-" + c[0])) cur = c[0]; });
         add(selectRow("種類", CALLOUTS.map(function (c) { return [c[0], c[1]]; }), cur || "info", function (v) { CALLOUTS.forEach(function (c) { el.classList.remove("kt-" + c[0]); }); el.classList.add("kt-" + v); }));
+        add(classSwitch(el, "枠のデザイン", CALLOUT_STYLES));
       }
       if (el.tagName === "TABLE") {
         add(h("div", { class: "kte-btnrow" },

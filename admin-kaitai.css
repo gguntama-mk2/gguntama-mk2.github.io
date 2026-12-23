@@ -213,3 +213,4 @@
 /* 管理者ページの外枠を広げる（解体新書のタブを開いているときだけ） */
 main:has(#secKaitai:not([hidden])){max-width:none!important;padding-left:12px;padding-right:12px}
 .ktad-edit.full .kte-paper{max-width:none}
+.kte-doc .kt-callout.kt-sel,.kte-doc .kt-callout.kt-hov{clip-path:none}
