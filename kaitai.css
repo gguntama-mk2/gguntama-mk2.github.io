@@ -183,3 +183,43 @@ html.kt-page,html.kt-page body{margin:0;background:var(--kt-bg);color:var(--kt-t
 .kt-back:hover{color:var(--kt-accent)}
 .kt-err{padding:14px 16px;border:1px solid var(--kt-danger);border-radius:10px;color:var(--kt-danger)}
 @media (max-width:900px){.kt-art{grid-template-columns:1fr}.kt-toc{position:static;max-height:none}.kt-art-main{padding:18px 16px 26px}.kt-wrap{padding:14px 10px 60px}}
+
+/* ---------- 技表記（アイコン）：文字だけで作る印。画像は使いません ---------- */
+.kt-body .kt-nt{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:1.7em;height:1.7em;margin:0 .1em;padding:0 .35em;box-sizing:border-box;border-radius:50%;font-weight:800;font-size:.92em;line-height:1;font-family:inherit;border:2px solid transparent;white-space:nowrap}
+.kt-body .kt-nt-b1{background:#5aa8ff;color:#08131f}
+.kt-body .kt-nt-b2{background:#ff7a8a;color:#240a0e}
+.kt-body .kt-nt-b3{background:#6fd39a;color:#08170f}
+.kt-body .kt-nt-b4{background:#ffc857;color:#241a05}
+.kt-body .kt-nt-bm{border-radius:999px;background:var(--kt-head);border-color:var(--kt-sub);color:var(--kt-text)}
+.kt-body .kt-nt-d{border-radius:8px;background:var(--kt-head);border-color:var(--kt-line);color:var(--kt-text);font-size:1em}
+.kt-body .kt-nt-d.kt-nt-h{background:var(--kt-accent);border-color:var(--kt-accent);color:#1a1330}
+.kt-body .kt-nt-k{border-radius:6px;height:1.55em;background:none;border-color:var(--kt-accent);color:var(--kt-accent);font-size:.82em;letter-spacing:.03em}
+.kt-body .kt-nt-s{display:inline-block;margin:0 .12em;color:var(--kt-sub);font-weight:700;vertical-align:middle}
+.kt-body .kt-notation{line-height:2.4;margin:1em 0}
+
+/* ---------- 用語の説明（CH・WS など）：触る・合わせると説明が出る ---------- */
+.kt-gl{border-bottom:1px dotted var(--kt-accent);cursor:help;position:relative}
+.kt-gl:hover::after,.kt-gl:focus::after,.kt-tipc:hover::after,.kt-tipc:focus::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;width:max-content;max-width:min(260px,70vw);padding:.5em .75em;border-radius:8px;background:var(--kt-panel);color:var(--kt-text);border:1px solid var(--kt-accent);box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:.82rem;font-weight:500;line-height:1.5;text-align:left;white-space:normal;pointer-events:none}
+.kt-gl:focus,.kt-tipc:focus{outline:none}
+.kt-tipc{position:relative;cursor:help}
+
+/* ---------- 折りたたみ式の囲み ---------- */
+.kt-body details.kt-callout.kt-fold{padding:0;overflow:hidden}
+.kt-body details.kt-callout.kt-fold>summary{background:none;padding:.8em 1.1em;font-weight:800;color:var(--cc,var(--kt-text))}
+.kt-body details.kt-callout.kt-fold>*:not(summary){margin-left:1.1em;margin-right:1.1em}
+.kt-body details.kt-callout.kt-fold>*:last-child{margin-bottom:1em}
+.kt-body details.kt-callout.kt-fold:not([class*=" kt-cs"]){border:1px solid var(--cc,var(--kt-line));border-left-width:4px}
+
+/* ---------- 目次：いま読んでいる所を示す。スマホでは上に固定し、たたんで使う ---------- */
+.kt-toc a.kt-on{font-weight:700;border-left:3px solid var(--kt-accent);padding-left:.5em;margin-left:-.5em}
+.kt-toc a.kt-h3.kt-on{padding-left:1em;margin-left:-.5em}
+.kt-toc .kt-toc-btn{display:none}
+@media (max-width:900px){
+  .kt-toc{order:-1;position:sticky;top:45px;z-index:15;background:var(--kt-panel);max-height:none;border-radius:0 0 12px 12px;padding:8px 12px}
+  .kt-toc .kt-toc-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;color:var(--kt-text);font:inherit;font-weight:700;text-align:left;padding:4px 0;cursor:pointer}
+  .kt-toc .kt-toc-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--kt-accent)}
+  .kt-toc>b{display:none}
+  .kt-toc .kt-toc-list{display:none;max-height:55vh;overflow:auto;margin-top:6px}
+  .kt-toc.kt-open .kt-toc-list{display:block}
+}
+.kt-body details.kt-callout.kt-fold[class*=" kt-cs"]>summary{padding-left:1.9em}

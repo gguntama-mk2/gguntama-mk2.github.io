@@ -70,7 +70,7 @@
 .ktad-img:hover{border-color:var(--a)}
 .ktad-img img,.ktad-imgc img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#0b0c12;border-radius:6px}
 .ktad-imgm{color:var(--s);word-break:break-all}
-.ktad-hrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--l);border-radius:10px;background:var(--p2)}
+.ktad-hrow{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--l);border-radius:10px;background:var(--p2)}
 .ktad-dev{display:flex;gap:6px}
 .ktad-prevwrap{background:#0b0c12;padding:14px;border-radius:10px;overflow:auto;max-height:68vh}
 .ktad-prev{margin:0 auto;max-width:none;transition:max-width .2s}
@@ -214,3 +214,31 @@
 main:has(#secKaitai:not([hidden])){max-width:none!important;padding-left:12px;padding-right:12px}
 .ktad-edit.full .kte-paper{max-width:none}
 .kte-doc .kt-callout.kt-sel,.kte-doc .kt-callout.kt-hov{clip-path:none}
+
+/* ---------- 検索・置換バー／色の見本／保存した部品／点検／比較 ---------- */
+.kte-find{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--l);background:#1c1f31}
+.kte-find[hidden]{display:none}
+.kte-fi{background:#161826;color:var(--t);border:1px solid var(--l);border-radius:6px;height:30px;padding:0 8px;font:inherit;font-size:.85rem;width:150px;max-width:40vw}
+.kte-fcs{display:flex;align-items:center;gap:4px;font-size:.78rem;color:var(--s)}
+.kte-fcnt{font-size:.8rem;color:var(--a);min-width:6em}
+.kte-swatch{margin:8px 0;font-size:.8rem;color:var(--s)}
+.kte-swrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.kte-sw{width:30px;height:30px;border-radius:8px;border:1px solid var(--l);cursor:pointer;color:var(--s);font:inherit;font-size:.8rem;padding:0;background:#161826}
+.kte-sw:hover{border-color:var(--a)}
+.kte-partrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.kte-partrow .kte-blk{flex:1;margin:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ktad-checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ktad-checklist li{padding:8px 10px;border:1px solid var(--l);border-radius:8px;background:#161826;font-size:.88rem;line-height:1.5}
+.ktad-checklist li.error{border-color:#a8485a}
+.ktad-checklist li b{display:inline-block;min-width:5.5em;margin-right:.5em}
+.ktad-checklist li.error b{color:#ff9aa9}
+.ktad-checklist li.warn b{color:var(--a)}
+.ktad-checklist li.ok b{color:#6fd39a}
+.ktad-diff{display:flex;flex-direction:column;gap:4px;font-size:.86rem}
+.ktad-diff div{padding:5px 9px;border-radius:6px;line-height:1.5;overflow-wrap:anywhere}
+.ktad-diff .del{background:rgba(255,122,138,.14);border-left:3px solid #ff7a8a}
+.ktad-diff .add{background:rgba(111,211,154,.14);border-left:3px solid #6fd39a}
+.ktad-diff .same{color:var(--s);font-size:.8rem;text-align:center}
+.ktad-notein{background:#161826;color:var(--t);border:1px solid var(--l);border-radius:8px;height:34px;padding:0 10px;font:inherit;font-size:.85rem;width:170px;max-width:30vw}
+::highlight(kte-fa){background-color:rgba(242,193,78,.35);color:inherit}
+::highlight(kte-fc){background-color:#ff9f43;color:#1a1330}

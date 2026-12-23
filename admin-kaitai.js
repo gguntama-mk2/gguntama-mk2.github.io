@@ -236,7 +236,7 @@
   function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (_) {} }
   function collect() {
     return { id: cur.id || undefined, rev: cur.rev, title: view.title.value.trim(), summary: F.summary.value.trim(), character_id: F.char.value,
-      tags: F.tags.value.split(/[,、，]/).map(function (s) { return s.trim(); }).filter(Boolean), cover: cur.cover || "", status: F.status.value, body: editor.getHTML() };
+      tags: F.tags.value.split(/[,、，]/).map(function (s) { return s.trim(); }).filter(Boolean), cover: cur.cover || "", status: F.status.value, body: editor.getHTML(), note: view.note ? view.note.value.trim().slice(0, 60) : "" };
   }
   function autosave() {
     if (!dirtyFlag || !cur) return;
@@ -251,7 +251,7 @@
     view.saveBtn.disabled = view.pubBtn.disabled = true; say("保存中…");
     try {
       var r = await post("/api/v1/admin/kaitai/save", d);
-      cur = r.article; markClean("保存しました（版 " + cur.rev + "）"); say(d.status === "published" ? "公開しました" : "保存しました", "ok");
+      cur = r.article; if (view.note) view.note.value = ""; markClean("保存しました（版 " + cur.rev + "）"); say(d.status === "published" ? "公開しました" : "保存しました", "ok");
       view.pubBtn.textContent = cur.status === "published" ? "非公開に戻す" : "公開して保存"; view.openBtn.hidden = cur.status !== "published" || !cur.id;
       view.openBtn.href = "kaitai.html?a=" + cur.id; view.idNote.textContent = "ID " + cur.id + "　版 " + cur.rev;
       return true;
@@ -274,12 +274,17 @@
     view.state = h("span", { class: "ktad-state", text: id ? "保存済み" : "新しい記事" }); view.auto = h("span", { class: "ktad-auto" });
     view.idNote = h("span", { class: "ktad-auto", text: a.id ? "ID " + a.id + "　版 " + a.rev : "" });
     view.saveBtn = h("button", { type: "button", class: "ktad-btn primary", text: "保存 (Ctrl+S)", on: { click: function () { save(); } } });
-    view.pubBtn = h("button", { type: "button", class: "ktad-btn gold", text: a.status === "published" ? "非公開に戻す" : "公開して保存", on: { click: function () { save({ status: cur.status === "published" && F.status.value === "published" ? "draft" : "published" }); } } });
+    view.pubBtn = h("button", { type: "button", class: "ktad-btn gold", text: a.status === "published" ? "非公開に戻す" : "公開して保存", on: { click: async function () {
+      var toDraft = cur.status === "published" && F.status.value === "published";
+      if (!toDraft) { var list = articleChecks(); if (list.length && !(await showCheck(list, true))) return; }
+      save({ status: toDraft ? "draft" : "published" }); } } });
+    view.note = h("input", { type: "text", class: "ktad-notein", maxlength: 60, placeholder: "この版の名前（任意）", "aria-label": "この版の名前（履歴に残るメモ）", title: "保存するときに、履歴に残す名前です（例：対策を追加）" });
+    var checkBtn = h("button", { type: "button", class: "ktad-btn", text: "公開前の点検", title: "空の見出し・画像の説明・リンクなどを調べます", on: { click: function () { showCheck(articleChecks(), false); } } });
     view.openBtn = h("a", { class: "ktad-btn", href: a.id ? "kaitai.html?a=" + a.id : "#", target: "_blank", rel: "noopener", text: "公開ページで見る", hidden: !(a.id && a.status === "published") });
     var histBtn = h("button", { type: "button", class: "ktad-btn", text: "履歴", on: { click: showHistory } });
     var fsBtn = h("button", { type: "button", class: "ktad-btn", text: "全画面", on: { click: function () { view.edit.classList.toggle("full"); fsBtn.textContent = view.edit.classList.contains("full") ? "全画面を終える" : "全画面"; if (editor) window.dispatchEvent(new Event("resize")); } } });
     var back = h("button", { type: "button", class: "ktad-btn", text: "← 一覧へ", on: { click: leaveEditor } });
-    var bar = h("div", { class: "ktad-ebar" }, back, view.title, view.state, view.auto, view.idNote, h("span", { class: "ktad-fill" }), histBtn, fsBtn, view.saveBtn, view.pubBtn, view.openBtn);
+    var bar = h("div", { class: "ktad-ebar" }, back, view.title, view.state, view.auto, view.idNote, h("span", { class: "ktad-fill" }), histBtn, checkBtn, fsBtn, view.note, view.saveBtn, view.pubBtn, view.openBtn);
     var host = h("div", { class: "ktad-ehost" });
     view.edit.replaceChildren(bar, metaPanel(), host);
     F.char.value = a.character_id || ""; F.summary.value = a.summary || ""; F.tags.value = (a.tags || []).join(", "); F.status.value = a.status || "draft"; drawCover();
@@ -317,6 +322,59 @@
         var bodyEl = h("div"); page.append(h("h1", { text: titleText || "（タイトル未入力）" }), bodyEl); Core.render(bodyEl, html); wrap.appendChild(page); body.append(dev, wrap);
       } });
   }
+  /* ---------- 公開前の点検 ---------- */
+  function articleChecks() {
+    var d = collect(), list = editor ? editor.check() : [];
+    if (!d.title) list.unshift({ lv: "error", msg: "タイトルがありません" });
+    if (!d.summary) list.push({ lv: "warn", msg: "要約（一覧に出す説明）が空です" });
+    if (!d.character_id) list.push({ lv: "warn", msg: "キャラクターが選ばれていません" });
+    if (!d.cover) list.push({ lv: "warn", msg: "カバー画像がありません（一覧の見た目が寂しくなります）" });
+    return list;
+  }
+  function showCheck(list, forPublish) {
+    var acts = forPublish ? [{ label: "戻って直す", value: false }, { label: "このまま公開して保存", value: true, cls: "gold" }] : [{ label: "閉じる", value: false }];
+    return modal({ title: forPublish ? "公開の前に、確認してください" : "公開前の点検", wide: false, cancelValue: false, actions: acts,
+      note: list.length ? "次の点が見つかりました。直さなくても公開はできます。" : "", 
+      render: function (body) {
+        var ul = h("ul", { class: "ktad-checklist" });
+        if (!list.length) ul.appendChild(h("li", { class: "ok" }, h("b", { text: "問題なし" }), "気になる点は見つかりませんでした。"));
+        list.forEach(function (x) { ul.appendChild(h("li", { class: x.lv }, h("b", { text: x.lv === "error" ? "直したほうがよい" : "確認" }), x.msg)); });
+        body.appendChild(ul);
+      } });
+  }
+  /* ---------- 版の比較（いまの編集内容との違い） ---------- */
+  function blockList(html) {
+    var box = h("div"); box.appendChild(Core.sanitize(html || ""));
+    return Array.prototype.map.call(box.children, function (e) {
+      var t = e.textContent.replace(/\s+/g, " ").trim().slice(0, 90), tag = e.tagName.toLowerCase();
+      var label = e.querySelector && e.querySelector("img") && !t ? "［画像］" : (/^h[2-4]$/.test(tag) ? "［見出し］" : tag === "table" ? "［表］" : /^(ul|ol)$/.test(tag) ? "［リスト］" : "") + (t || (tag === "hr" ? "（区切り線）" : "（文字なし）"));
+      return { k: e.outerHTML, l: label };
+    });
+  }
+  function diffBlocks(a, b) {
+    var n = a.length, m = b.length, L = [], i, j;
+    for (i = 0; i <= n; i++) { L[i] = new Array(m + 1).fill(0); }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = a[i].k === b[j].k ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = []; i = 0; j = 0;
+    while (i < n && j < m) { if (a[i].k === b[j].k) { out.push({ t: "same" }); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push({ t: "del", l: a[i++].l }); else out.push({ t: "add", l: b[j++].l }); }
+    while (i < n) out.push({ t: "del", l: a[i++].l }); while (j < m) out.push({ t: "add", l: b[j++].l });
+    return out;
+  }
+  function showCompare(rev, past) {
+    var now = collect(), A = blockList(past.body), B = blockList(now.body);
+    if (A.length > 600 || B.length > 600) { say("ブロックが多すぎて比べられません", "bad"); return; }
+    var rows = diffBlocks(A, B);
+    modal({ title: "版 " + rev + " と、いまの編集内容の違い", wide: true, cancelValue: null, actions: [{ label: "閉じる", value: null }],
+      render: function (body) {
+        body.appendChild(h("p", { class: "ktad-note", text: "赤＝その版にあって、いまは無いブロック　緑＝いま増えたブロック（文字が変わったブロックは、赤と緑の両方に出ます）" }));
+        var box = h("div", { class: "ktad-diff" }), same = 0, changed = 0;
+        if ((past.title || "") !== now.title) { box.appendChild(h("div", { class: "del", text: "題名（その版）：" + (past.title || "（なし）") })); box.appendChild(h("div", { class: "add", text: "題名（いま）：" + (now.title || "（なし）") })); changed++; }
+        function flush() { if (same) { box.appendChild(h("div", { class: "same", text: "…… 変わらないブロック " + same + " 個 ……" })); same = 0; } }
+        rows.forEach(function (r) { if (r.t === "same") { same++; return; } flush(); changed++; box.appendChild(h("div", { class: r.t, text: (r.t === "del" ? "－ " : "＋ ") + r.l })); });
+        flush(); if (!changed) box.appendChild(h("div", { class: "same", text: "違いはありません。" }));
+        body.appendChild(box);
+      } });
+  }
   async function showHistory() {
     if (!cur || !cur.id) { say("保存すると、履歴が使えるようになります"); return; }
     try {
@@ -326,6 +384,7 @@
           if (!r.items.length) body.appendChild(h("p", { class: "ktad-note", text: "履歴はまだありません。" }));
           r.items.forEach(function (x) {
             body.appendChild(h("div", { class: "ktad-hrow" }, h("div", { class: "ktad-main" }, h("b", { text: "版 " + x.rev + "　" + fmt(x.at) }), h("div", { class: "ktad-m", text: (x.title || "（タイトルなし）") + "　" + (x.status === "published" ? "公開" : "下書き") + "　" + Math.round((x.size || 0) / 1000) + "k文字" + (x.note ? "　" + x.note : "") })),
+              h("button", { type: "button", class: "ktad-btn", text: "いまと比べる", on: { click: async function () { var d = (await request("/api/v1/admin/kaitai/revision/" + cur.id + "/" + x.rev)).revision; showCompare(x.rev, d); } } }),
               h("button", { type: "button", class: "ktad-btn", text: "プレビュー", on: { click: async function () { var d = (await request("/api/v1/admin/kaitai/revision/" + cur.id + "/" + x.rev)).revision; showPreview(d.body); } } }),
               h("button", { type: "button", class: "ktad-btn primary", text: "この版を編集画面に読み込む", on: { click: async function () { var d = (await request("/api/v1/admin/kaitai/revision/" + cur.id + "/" + x.rev)).revision; close(null); view.title.value = d.title || ""; F.summary.value = d.summary || ""; F.tags.value = (d.tags || []).join(", "); F.char.value = d.character_id || ""; cur.cover = d.cover || ""; drawCover(); editor.setHTML(d.body || ""); markDirty(); say("版 " + x.rev + " を読み込みました。保存すると、これが最新になります", "ok"); } } })));
           });

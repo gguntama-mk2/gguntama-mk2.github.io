@@ -121,10 +121,169 @@
     root.classList.add("kt-body");
     root.appendChild(sanitize(html));
     fixImages(root);
-    if (!opts.editing) wireVideos(root);
+    if (!opts.editing) { wireVideos(root); glossary(root); }
     return headings(root);
   }
-  window.PTKaitaiCore = { API: API, sanitize: sanitize, render: render, headings: headings, cleanStyle: cleanStyle, fixImages: fixImages, wireVideos: wireVideos, fileSrc: fileSrc, fullSrc: fullSrc, YT_ID: YT_ID,
+
+  /* ---------- 技表記（アイコン）：「df+2, 1, 2」のような文字を、ボタンや方向の印に変える ----------
+     印の中身は文字のまま（data-kt-t に元の表記を持つ）なので、あとで文字に戻せる。画像は使わない */
+  var DIR_ARROW = { db: "↙", d: "↓", df: "↘", b: "←", n: "●", f: "→", ub: "↖", u: "↑", uf: "↗" };
+  var NT_DIR = /^(?:(db|df|ub|uf|d|u|f|b|n|DB|DF|UB|UF|D|U|F|B|N)\+?)?([1-4](?:\+[1-4]){0,3})?$/;
+  var NT_KW = /^(ws|fc|wr|ch|bt|ss|cd|rd|t!|ra|hd|hb|hs|jf)(?:\+?([1-4](?:\+[1-4]){0,3}))?$/i;
+  function escHtml(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function ntEnc(t) { return String(t).replace(/\+/g, "_").replace(/!/g, "x"); }
+  function ntDec(t) { return String(t).replace(/_/g, "+"); }
+  function ntBtn(t) {
+    var n = t.indexOf("+") < 0 ? "kt-nt-b kt-nt-b" + t : "kt-nt-bm";
+    return '<span class="kt-nt ' + n + '" data-kt-t="' + ntEnc(t) + '">' + t + '</span>';
+  }
+  function ntDir(t) {
+    var hold = t === t.toUpperCase() && t !== t.toLowerCase();
+    return '<span class="kt-nt kt-nt-d' + (hold ? " kt-nt-h" : "") + '" data-kt-t="' + t + '">' + DIR_ARROW[t.toLowerCase()] + '</span>';
+  }
+  function ntKw(t) { var u = t.toUpperCase(); return '<span class="kt-nt kt-nt-k" data-kt-t="' + ntEnc(u) + '">' + escHtml(u) + '</span>'; }
+  /* 1つの語 → HTML（技表記として読めないときは null） */
+  function ntToken(w) {
+    w = w.replace(/^([dDuU])\/([fFbB])/, "$1$2");
+    var m = NT_KW.exec(w);
+    if (m) return ntKw(m[1]) + (m[2] ? '<span class="kt-nt-s">+</span>' + ntBtn(m[2]) : "");
+    m = NT_DIR.exec(w);
+    if (m && (m[1] || m[2])) {
+      var out = "";
+      if (m[1]) out += ntDir(m[1]);
+      if (m[1] && m[2]) out += '<span class="kt-nt-s">+</span>';
+      if (m[2]) out += ntBtn(m[2]);
+      return out;
+    }
+    return null;
+  }
+  /* 文字 → { html, tokens, known }。known = 技表記として読めた語の数 */
+  function notation(text) {
+    var s = String(text == null ? "" : text).normalize("NFKC"), parts = s.match(/\[|\]|\(|\)|[,>~*]|\s+|[^\s,>~*\[\]()]+/g) || [], out = "", known = 0, total = 0, strong = 0, rich = 0;
+    parts.forEach(function (p) {
+      if (/^\s+$/.test(p)) { out += " "; return; }
+      if (/^[\[\]()*,>~]$/.test(p)) { out += '<span class="kt-nt-s">' + escHtml(p) + '</span>'; if (/[,>~]/.test(p)) strong++; return; }
+      total++;
+      var t = ntToken(p);
+      if (t) { known++; if (!/^[1-4]$/.test(p)) { strong++; if (/[1-4]/.test(p) || /^(db|df|ub|uf)/i.test(p) || NT_KW.test(p)) rich++; } out += t; } else out += escHtml(p);
+    });
+    return { html: out, known: known, total: total, strong: strong, rich: rich };
+  }
+  /* 貼られた1行が、まるごと技表記かどうか */
+  function looksLikeNotation(text) {
+    var s = String(text || "").trim();
+    if (!s || s.length > 240 || /[\n\r]/.test(s)) return false;
+    var n = notation(s);
+    return n.known === n.total && n.rich >= 1 && (n.total >= 2 || /[1-4]/.test(s));
+  }
+  /* 印 → 元の文字 */
+  function notationText(el) {
+    var out = "";
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) out += c.nodeValue;
+        else if (c.nodeType === 1) {
+          var t = c.getAttribute && c.getAttribute("data-kt-t");
+          if (t && /(^|\s)kt-nt(\s|$)/.test(c.getAttribute("class") || "")) out += ntDec(/(^|\s)kt-nt-k(\s|$)/.test(c.getAttribute("class")) ? t.replace(/x$/, "!") : t);
+          else walk(c);
+        }
+      }
+    })(el);
+    return out.replace(/\s+/g, " ").trim();
+  }
+  /* 印を画像（PNG）にする。画面の見た目と同じ色で描く */
+  var NT_COL = { "1": "#5aa8ff", "2": "#ff7a8a", "3": "#6fd39a", "4": "#ffc857" };
+  function notationPNG(el, o) {
+    o = o || {};
+    var H = 46, GAP = 8, PAD = 20, MAXW = 1100, ctx = document.createElement("canvas").getContext("2d"), items = [];
+    ctx.font = "700 24px sans-serif";
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { var tx = c.nodeValue.replace(/\s+/g, " "); if (tx.trim()) items.push({ k: "t", s: tx.trim() }); else if (items.length) items.push({ k: "sp" }); }
+        else if (c.nodeType === 1) {
+          var t = c.getAttribute("data-kt-t"), cl = c.getAttribute("class") || "";
+          if (/(^|\s)(kt-pill|hb|hd|ra|kk)(\s|$)/.test(cl)) items.push({ k: "k", s: c.textContent.trim() });
+          else if (t && /(^|\s)kt-nt(\s|$)/.test(cl)) {
+            var dec = ntDec(t);
+            if (/kt-nt-d/.test(cl)) items.push({ k: "d", s: c.textContent, hold: /kt-nt-h/.test(cl) });
+            else if (/kt-nt-k/.test(cl)) items.push({ k: "k", s: c.textContent });
+            else items.push({ k: "b", s: dec, multi: dec.indexOf("+") >= 0 });
+          } else if (/kt-nt-s/.test(cl)) items.push({ k: "s", s: c.textContent });
+          else walk(c);
+        }
+      }
+    })(el);
+    items.forEach(function (it) {
+      if (it.k === "d") it.w = H; else if (it.k === "b") it.w = it.multi ? Math.max(H, ctx.measureText(it.s).width + 26) : H;
+      else if (it.k === "k") it.w = ctx.measureText(it.s).width + 28; else if (it.k === "sp") it.w = 8; else it.w = ctx.measureText(it.s).width + 4;
+    });
+    var rows = [[]], x = 0;
+    items.forEach(function (it) { if (x + it.w > MAXW - PAD * 2 && rows[rows.length - 1].length) { rows.push([]); x = 0; } rows[rows.length - 1].push(it); x += it.w + GAP; });
+    var width = Math.min(MAXW, Math.max.apply(null, rows.map(function (r) { return r.reduce(function (a, it) { return a + it.w + GAP; }, 0); })) + PAD * 2), height = rows.length * (H + 14) + PAD * 2 - 14;
+    var cv = document.createElement("canvas"); cv.width = Math.ceil(width) * 2; cv.height = Math.ceil(height) * 2; var g = cv.getContext("2d"); g.scale(2, 2);
+    if (!o.transparent) { g.fillStyle = "#14151f"; g.fillRect(0, 0, width, height); }
+    g.textBaseline = "middle"; g.textAlign = "center"; g.font = "700 24px sans-serif";
+    function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    rows.forEach(function (row, ri) {
+      var cx = PAD, cy = PAD + ri * (H + 14) + H / 2;
+      row.forEach(function (it) {
+        if (it.k === "d") { rr(cx, cy - H / 2, H, H, 10); g.fillStyle = it.hold ? "#f2c14e" : "#2a2d3d"; g.fill(); g.strokeStyle = "#4a4f7c"; g.lineWidth = 2; g.stroke(); g.fillStyle = it.hold ? "#1a1330" : "#e9eaf4"; g.fillText(it.s, cx + H / 2, cy + 1); }
+        else if (it.k === "b") {
+          if (it.multi) { rr(cx, cy - H / 2, it.w, H, H / 2); g.fillStyle = "#2a2d3d"; g.fill(); g.strokeStyle = "#8a8fc0"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#e9eaf4"; g.fillText(it.s, cx + it.w / 2, cy + 1); }
+          else { g.beginPath(); g.arc(cx + H / 2, cy, H / 2, 0, Math.PI * 2); g.fillStyle = NT_COL[it.s] || "#8a8fc0"; g.fill(); g.fillStyle = "#14110a"; g.fillText(it.s, cx + H / 2, cy + 1); }
+        }
+        else if (it.k === "k") { rr(cx, cy - H / 2 + 4, it.w, H - 8, 8); g.strokeStyle = "#f2c14e"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#f2c14e"; g.font = "700 20px sans-serif"; g.fillText(it.s, cx + it.w / 2, cy + 1); g.font = "700 24px sans-serif"; }
+        else if (it.k !== "sp") { g.fillStyle = "#c9cbe6"; g.fillText(it.s, cx + it.w / 2, cy + 1); }
+        cx += it.w + GAP;
+      });
+    });
+    return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error("画像にできませんでした")); }, "image/png"); });
+  }
+
+  /* ---------- 用語の説明（CH・WS など）：文字のところに、マウスを乗せる／触ると説明が出る ---------- */
+  var GLOSS = {
+    "CH": "カウンターヒット。相手の技の出がかりなどに当てた状態です。",
+    "WS": "しゃがみから立ち上がる途中に出す技です。",
+    "FC": "フルクラウチ。しゃがんだ姿勢のまま出す技です。",
+    "WR": "走っている途中に出す技です。",
+    "BT": "背中を向けた状態です。",
+    "T!": "トルネード。相手を回転させて、コンボをつなげられる状態です。",
+    "HD": "ヒートダッシュ。",
+    "HB": "ヒートバースト。",
+    "HS": "ヒートスマッシュ。",
+    "RA": "レイジアーツ。"
+  };
+  var GL_RE = /(^|[^A-Za-z0-9_!])(CH|WS|FC|WR|BT|T!|HD|HB|HS|RA)(?![A-Za-z0-9])/g;
+  function glossary(root) {
+    var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      if (!n.nodeValue || n.nodeValue.length < 2) return NodeFilter.FILTER_REJECT;
+      for (var p = n.parentNode; p && p !== root; p = p.parentNode) { if (p.nodeType === 1 && (/^(A|PRE|CODE|SCRIPT|STYLE|SUMMARY)$/.test(p.tagName) || /(^|\s)(kt-gl|kt-nt|kt-nt-s)(\s|$)/.test(p.getAttribute("class") || ""))) return NodeFilter.FILTER_REJECT; }
+      GL_RE.lastIndex = 0; return GL_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } }), list = [], n;
+    while ((n = tw.nextNode())) list.push(n);
+    var seen = {};
+    list.forEach(function (node) {
+      var s = node.nodeValue, frag = document.createDocumentFragment(), last = 0, m, hit = false; GL_RE.lastIndex = 0;
+      while ((m = GL_RE.exec(s))) {
+        if (seen[m[2]]) continue;                       // 説明は、各用語の最初の 1 回だけ（点線だらけにしない）
+        seen[m[2]] = 1; hit = true;
+        var start = m.index + m[1].length;
+        if (start > last) frag.appendChild(document.createTextNode(s.slice(last, start)));
+        var sp = document.createElement("span"); sp.className = "kt-gl"; sp.setAttribute("data-tip", GLOSS[m[2]]); sp.setAttribute("tabindex", "0"); sp.textContent = m[2]; frag.appendChild(sp);
+        last = start + m[2].length;
+      }
+      if (!hit) return;
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    /* 印（CH など）と、既存のカプセル（HD・HB・RA）には、下線なしで説明だけつける */
+    root.querySelectorAll(".kt-nt-k,.hb,.hd,.ra").forEach(function (e) {
+      if (e.getAttribute("data-tip")) return;
+      var t = e.textContent.trim().toUpperCase(); if (GLOSS[t]) { e.setAttribute("data-tip", GLOSS[t]); e.classList.add("kt-tipc"); e.setAttribute("tabindex", "0"); }
+    });
+  }
+
+  window.PTKaitaiCore = { notation: notation, looksLikeNotation: looksLikeNotation, notationText: notationText, notationPNG: notationPNG, glossary: glossary, GLOSS: GLOSS, API: API, sanitize: sanitize, render: render, headings: headings, cleanStyle: cleanStyle, fixImages: fixImages, wireVideos: wireVideos, fileSrc: fileSrc, fullSrc: fullSrc, YT_ID: YT_ID,
     ytParse: function (s) {
       s = String(s == null ? "" : s).trim(); if (!s || s.length > 300 || /\s/.test(s)) return null;
       if (YT_ID.test(s)) return { id: s, start: 0 };

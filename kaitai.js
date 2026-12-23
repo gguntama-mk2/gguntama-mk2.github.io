@@ -64,9 +64,25 @@
     card.append(body); layout.append(card);
     var hs = Core.render(body, a.body);
     if (hs.length >= 2) {
-      toc.append(make("b", "", "目次"));
-      hs.forEach(function (h) { var l = make("a", h.level === 3 ? "kt-h3" : "", h.text); l.href = "#" + h.id; toc.append(l); });
+      var tbtn = make("button", "kt-toc-btn"), tnow = make("span", "", "目次を開く"), tlist = make("div", "kt-toc-list"), links = [];
+      tbtn.type = "button"; tbtn.setAttribute("aria-expanded", "false"); tbtn.append(make("b", "", "目次"), tnow);
+      tbtn.addEventListener("click", function () { var o = toc.classList.toggle("kt-open"); tbtn.setAttribute("aria-expanded", String(o)); });
+      toc.append(make("b", "", "目次"), tbtn);
+      hs.forEach(function (h) { var l = make("a", h.level === 3 ? "kt-h3" : "", h.text); l.href = "#" + h.id; l.addEventListener("click", function () { toc.classList.remove("kt-open"); tbtn.setAttribute("aria-expanded", "false"); }); tlist.append(l); links.push({ a: l, id: h.id }); });
+      toc.append(tlist);
       layout.append(toc);
+      /* いま読んでいる見出しを目次で光らせる */
+      var spyTick = 0;
+      function spy() {
+        spyTick = 0; var cur = null, line = Math.min(160, window.innerHeight * 0.3);
+        links.forEach(function (x) { var e = document.getElementById(x.id); if (e && e.getBoundingClientRect().top <= line) cur = x; });
+        links.forEach(function (x) { x.a.classList.toggle("kt-on", x === cur); });
+        tnow.textContent = cur ? cur.a.textContent : "目次を開く";
+        if (cur && !toc.classList.contains("kt-open") && tlist.offsetParent && tlist.scrollHeight > tlist.clientHeight) { var top = cur.a.offsetTop - tlist.clientHeight / 2; tlist.scrollTop = Math.max(0, top); }
+        if (cur && getComputedStyle(toc).position === "sticky" && toc.scrollHeight > toc.clientHeight && window.innerWidth > 900) toc.scrollTop = Math.max(0, cur.a.offsetTop - toc.clientHeight / 2);
+      }
+      window.addEventListener("scroll", function () { if (!spyTick) spyTick = requestAnimationFrame(spy); }, { passive: true });
+      window.addEventListener("resize", spy); setTimeout(spy, 50);
     } else layout.style.gridTemplateColumns = "minmax(0,1fr)";
     main.replaceChildren(back, layout);
     if (location.hash.length > 1) { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
