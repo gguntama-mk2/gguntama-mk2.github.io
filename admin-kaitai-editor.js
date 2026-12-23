@@ -121,21 +121,7 @@
   };
   TEMPLATES.charcard = { label: "キャラ概要カード（1枚にまとめる）", html: CHARCARD };
   var PILLS = [["blue", "青"], ["pink", "桃"], ["green", "緑"], ["purple", "紫"], ["gold", "金"], ["red", "赤"], ["gray", "灰"]];
-  var COMBO_TOK = [[/^(強k|強K|強ｋ)$/, "kk", "強k"], [/^(HB|ＨＢ|hb)$/, "hb", "HB"], [/^(HD|ＨＤ|hd)$/, "hd", "HD"], [/^(RA|ＲＡ|ra)$/, "ra", "RA"]];
-  var COMBO_PILL = { "立ち途中": "kt-pill kt-p-pink", "ジャスト": "kt-pill kt-p-gold", "ホールド": "kt-pill kt-p-green", "ヒートバースト": "kt-pill kt-p-purple", "ヒートダッシュ": "kt-pill kt-p-purple", "レイジアート": "kt-pill kt-p-red" };
-  function comboHtml(text) {
-    var parts = String(text || "").split(/(\s*[＞>→]\s*|\s+)/), out = [];
-    parts.forEach(function (p) {
-      if (!p) return;
-      var t = p.trim(), done = false;
-      if (/^[＞>→]$/.test(t)) { out.push("＞"); return; }
-      if (!t) { out.push(" "); return; }
-      COMBO_TOK.forEach(function (c) { if (!done && c[0].test(t)) { out.push('<span class="' + c[1] + '">' + c[2] + '</span>'); done = true; } });
-      if (!done && COMBO_PILL[t]) { out.push('<span class="' + COMBO_PILL[t] + '">' + t + '</span>'); done = true; }
-      if (!done) out.push(t.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
-    });
-    return out.join("");
-  }
+  function comboHtml(text) { return Core.recipe(text); }
   var BLOCKS = [
     { id: "p", g: "文章", label: "段落", html: "<p><br></p>" },
     { id: "h2", g: "文章", label: "大見出し", html: "<h2>見出し</h2>" },
@@ -232,10 +218,10 @@
       wrap.querySelectorAll(".kt-sel,.kt-hov,.kt-drag,.kt-csel").forEach(function (e) { e.classList.remove("kt-sel", "kt-hov", "kt-drag", "kt-csel"); if (!e.getAttribute("class")) e.removeAttribute("class"); });
       wrap.querySelectorAll("img").forEach(function (i) { var s = i.getAttribute("src") || ""; if (s.indexOf(API + "/") === 0) i.setAttribute("src", s.slice(API.length)); i.removeAttribute("loading"); i.removeAttribute("decoding"); i.removeAttribute("referrerpolicy"); });
       wrap.querySelectorAll(".kt-video-cap").forEach(function (e) { e.remove(); });
-      wrap.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk").forEach(function (e) { if (!e.textContent.trim() && !e.querySelector("img")) { while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); } });
+      wrap.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk,.ci,.kt-cap").forEach(function (e) { if (!e.textContent.trim() && !e.querySelector("img")) { while (e.firstChild) e.parentNode.insertBefore(e.firstChild, e); e.remove(); } });
       wrap.querySelectorAll("[contenteditable],[draggable]").forEach(function (e) { e.removeAttribute("contenteditable"); e.removeAttribute("draggable"); });
       wrap.querySelectorAll("h2[id],h3[id]").forEach(function (e) { if (/^kt-h\d+$/.test(e.id)) e.removeAttribute("id"); });
-      return wrap.innerHTML;
+      return wrap.innerHTML.replace(/\u200b/g, "");
     }
     function pretty(html) { return String(html || "").replace(/(<\/(?:p|h2|h3|h4|ul|ol|li|blockquote|table|thead|tbody|tr|figure|details|div|pre)>|<hr>|<br>)(?=<)/g, "$1\n").replace(/\n{2,}/g, "\n"); }
 
@@ -399,11 +385,31 @@
 
     /* ---------- 質問ダイアログ（コンボ・動画・ボタン） ---------- */
     function askCombo() {
-      opts.ask({ title: "コンボ表記を入れる", note: "例：強k＞HD＞RA＞HB　（強k・HD・RA・HB・立ち途中・ジャスト・ホールドは、カプセルの形になります）",
-        fields: [{ key: "t", label: "コンボ（＞で区切る）", value: "強k＞HD＞RA＞HB" }] }).then(function (v) {
+      opts.ask({ title: "コンボ表記を入れる（コンボ集と同じ書き方）", note: "例：強k＞6LP＞2RP＞HB　／　数字は方向（6＝右・2＝下・6^＝ホールド）、LP RP LK RK はボタン。強k・T・前ダッシュ・HB・立ち途中・ジャスト・ホールド・横移動などは、カプセルの形になります。右の「コマンド」タブのボタンでも入れられます。",
+        fields: [{ key: "t", label: "コンボ（＞で区切る）", value: "強k＞6LP＞2RP＞HB" }] }).then(function (v) {
         if (!v || !v.t) return;
-        insertBlock(fromHTML("<p>" + comboHtml(v.t) + "</p>"));
+        insertBlock(fromHTML('<p class="kt-notation">' + Core.recipe(v.t) + "</p>"));
       });
+    }
+    /* いまの文字の位置にアイコンを入れる（コマンドのタブから） */
+    function insertInline(html) {
+      var r = S.mode === "write" ? (selRange() || (S.lastRange && doc.contains(S.lastRange.startContainer) ? S.lastRange : null)) : null;
+      if (!r && S.mode !== "write") {
+        var tb = S.sel && /^(P|H2|H3|H4|LI|TD|TH|BLOCKQUOTE)$/.test(S.sel.tagName) ? S.sel : null;
+        if (tb) { r = document.createRange(); r.selectNodeContents(tb); r.collapse(false); }
+      }
+      if (!r || r.startContainer === doc || !doc.contains(r.startContainer)) { insertBlock(fromHTML('<p class="kt-notation">' + html + "</p>")); return; }
+      var n0 = r.startContainer, host = (n0.nodeType === 1 ? n0 : n0.parentElement).closest(".ci,.kt-cap,.kt-nt,.kt-csep,.kt-ct");
+      if (host && doc.contains(host)) { r = document.createRange(); r.setStartAfter(host); r.collapse(true); }
+      r.deleteContents();
+      var t = document.createElement("template"); t.innerHTML = html; var frag = t.content, last = frag.lastChild;
+      r.insertNode(frag);
+      /* 見えない 1 文字の置き場を後ろに作り、そこにカーソルを置く（アイコンの中に文字が入らないように。保存のときは取り除く） */
+      var nr = document.createRange(), after = document.createTextNode("\u200b");
+      last.parentNode.insertBefore(after, last.nextSibling);
+      nr.setStart(after, 1); nr.collapse(true);
+      doc.focus({ preventScroll: true }); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(nr); S.lastRange = nr.cloneRange();
+      snap(true);
     }
     function askNotation() {
       opts.ask({ title: "技表記（アイコン）を入れる", note: "例：df+2, 1, 2　／　WS+2　／　f,f+2　　方向は d・df・f・b など、ボタンは 1 2 3 4。大文字の方向（F など）は「押し続ける」の印になります。区切りは , > ~ が使えます。",
@@ -414,13 +420,19 @@
         if (n.known < n.total) opts.say && opts.say("読み取れなかった語は、文字のまま入れました", "bad");
       });
     }
-    function plainBlock(el) { return el && /^(P|H2|H3|H4)$/.test(el.tagName) && Array.prototype.every.call(el.children, function (c) { return /(^|\s)kt-nt(-s)?(\s|$)/.test(c.getAttribute("class") || "") || c.tagName === "BR"; }); }
-    function hasNotation(el) { return !!(el && el.querySelector && el.querySelector(".kt-nt")); }
+    function plainBlock(el) { return el && /^(P|H2|H3|H4)$/.test(el.tagName) && Array.prototype.every.call(el.children, function (c) { return /(^|\s)(kt-nt|kt-nt-s|ci|kt-cap|kt-csep|kt-ct)(\s|$)/.test(c.getAttribute("class") || "") || c.tagName === "BR"; }); }
+    function hasNotation(el) { return !!(el && el.querySelector && el.querySelector(".kt-nt,.ci,.kt-cap")); }
     function toNotation(el) {
       var n = Core.notation(el.textContent);
       if (!n.known || !n.rich) { opts.say && opts.say("技表記として読める文字が見つかりませんでした", "bad"); return; }
       el.innerHTML = n.html; if (el.tagName === "P") el.classList.add("kt-notation"); snap(true);
       opts.say && opts.say("技表記をアイコンにしました", "ok");
+    }
+    function toRecipe(el) {
+      var html = Core.recipe(el.textContent);
+      if (!Core.recipeHasIcon(html)) { opts.say && opts.say("アイコンになる文字が見つかりませんでした", "bad"); return; }
+      el.innerHTML = html; if (el.tagName === "P") el.classList.add("kt-notation"); snap(true);
+      opts.say && opts.say("アイコンにしました", "ok");
     }
     function fromNotation(el) { el.textContent = Core.notationText(el); el.classList.remove("kt-notation"); if (!el.getAttribute("class")) el.removeAttribute("class"); snap(true); }
     function exportPNG(el) {
@@ -545,6 +557,7 @@
     buildFmt(fmtbar);
     var bubbleFmt = h("div", { class: "kte-fmt" }); buildFmt(bubbleFmt); bubble.appendChild(bubbleFmt);
     document.addEventListener("selectionchange", function () {
+      var lr = selRange(); if (lr) S.lastRange = lr.cloneRange();
       if (S.mode !== "write") { bubble.hidden = true; return; }
       var r = selRange();
       if (!r || r.collapsed || !doc.contains(r.commonAncestorContainer) || document.activeElement !== doc) { if (!bubble.contains(document.activeElement)) bubble.hidden = true; return; }
@@ -579,6 +592,29 @@
       if (p && isEmptyP(p) || (p && p.tagName === "P" && (bare || /^\/\S*$/.test(p.textContent.trim())))) { p.innerHTML = "<br>"; }
       addBlock(def);
     }
+    /* アイコンの後ろで Backspace を 1 回押したら、そのアイコンがすぐ消えるようにする（見えない 1 文字を飛ばす） */
+    doc.addEventListener("keydown", function (e) {
+      if (e.key !== "Backspace" || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      var sl = window.getSelection(); if (!sl.rangeCount || !sl.isCollapsed) return;
+      var r = sl.getRangeAt(0), n = r.startContainer; if (n.nodeType !== 3 || n.nodeValue !== "\u200b" || r.startOffset !== 1) return;
+      var pv = n.previousSibling; if (!pv || pv.nodeType !== 1 || !/(^|\s)(ci|kt-cap|kt-csep|kt-ct)(\s|$)/.test(pv.getAttribute("class") || "")) return;
+      e.preventDefault();
+      var prev2 = pv.previousSibling, par = n.parentNode, nr = document.createRange();
+      pv.remove();
+      if (prev2 && prev2.nodeType === 3 && prev2.nodeValue === "\u200b" ) { n.remove(); nr.setStart(prev2, 1); }
+      else nr.setStart(n, 1);
+      nr.collapse(true); sl.removeAllRanges(); sl.addRange(nr); snap(true);
+    });
+    /* アイコン・カプセルのすぐ後ろで文字を打つと、その中に入ってしまうので、外の文字の位置へ移す */
+    doc.addEventListener("beforeinput", function (e) {
+      if (!/^insert(Text|CompositionText|FromPaste|Paragraph)?$/.test(e.inputType) || e.inputType === "insertParagraph") return;
+      var sl = window.getSelection(); if (!sl.rangeCount || !sl.isCollapsed) return;
+      var r = sl.getRangeAt(0), n = r.startContainer, el = n.nodeType === 1 ? n : n.parentElement, host = el && el.closest && el.closest(".ci,.kt-cap,.kt-csep,.kt-ct");
+      if (!host || !doc.contains(host)) return;
+      var nx = host.nextSibling, tn;
+      if (nx && nx.nodeType === 3) tn = nx; else { tn = document.createTextNode(""); host.parentNode.insertBefore(tn, nx); }
+      var nr = document.createRange(); nr.setStart(tn, 0); nr.collapse(true); sl.removeAllRanges(); sl.addRange(nr);
+    });
     doc.addEventListener("keydown", function (e) {
       if (slashState.on) {
         var list = slashList();
@@ -803,7 +839,7 @@
     }
 
     /* ---------- 右の設定（インスペクター）と各タブ ---------- */
-    var tabs = ["部品", "設定", "目次", "画像"];
+    var tabs = ["部品", "コマンド", "設定", "目次", "画像"];
     var tabBtns = {}, tabPanes = {};
     var tabBar = h("div", { class: "kte-tabs", role: "tablist" });
     tabs.forEach(function (t) {
@@ -813,6 +849,52 @@
     });
     side.append(tabBar); tabs.forEach(function (t) { side.appendChild(tabPanes[t]); });
     function showTab(t) { tabs.forEach(function (x) { tabBtns[x].setAttribute("aria-selected", String(x === t)); tabPanes[x].hidden = x !== t; }); S.tab = t; if (t === "目次") refreshOutline(); if (t === "画像") opts.refreshLibrary && opts.refreshLibrary(); if (t === "設定") refreshSide(); }
+    // コマンド（コンボ集と同じアイコン）
+    (function () {
+      var pane = tabPanes["コマンド"]; pane.classList.add("kte-pal");
+      var keep = function (e) { e.preventDefault(); };
+      function box(title, note) { var g = h("div", { class: "kte-grp" }, h("h4", { text: title })); if (note) g.appendChild(h("p", { class: "kte-hint", text: note })); pane.appendChild(g); return g; }
+      function ibtn(html, label, cls) { var b = h("button", { type: "button", class: "kte-ic " + (cls || ""), title: label, "aria-label": label }); b.innerHTML = html; b.addEventListener("mousedown", keep); b.addEventListener("click", function () { insertInline(html); }); return b; }
+      var DN = { 1: "左下", 2: "下", 3: "右下", 4: "左", 5: "ニュートラル", 6: "右", 7: "左上", 8: "上", 9: "右上" }, GRID = [7, 8, 9, 4, 5, 6, 1, 2, 3];
+      var g1 = box("方向キー（白＝タップ）", "押すと、いまの文字の位置に入ります。文字の中を一度クリックしておいてください。");
+      var gr = h("div", { class: "kte-icgrid kte-icg3" });
+      GRID.forEach(function (n) { gr.appendChild(ibtn(Core.ciHtml(n === 5 ? "nn" : "d" + n, n === 5 ? "n" : String(n)), "白い矢印：" + DN[n] + "（" + n + "）")); });
+      g1.appendChild(gr);
+      var g2 = box("方向キー（黒＝ホールド）", "方向を押し続けるときに使います（6^ のように入ります）。");
+      var gb = h("div", { class: "kte-icgrid kte-icg3" });
+      GRID.forEach(function (n) { if (n === 5) gb.appendChild(h("span")); else gb.appendChild(ibtn(Core.ciHtml("h" + n, n + "^"), "黒い矢印：" + DN[n] + "（" + n + "^）")); });
+      g2.appendChild(gb);
+      var g3 = box("ボタン"), gB = h("div", { class: "kte-icgrid kte-icg5" });
+      [["LP", "b1"], ["RP", "b2"], ["LK", "b3"], ["RK", "b4"], ["WP", "b12"], ["WK", "b34"], ["LP+LK", "b13"], ["RP+RK", "b24"], ["LP+RK", "b14"], ["RP+LK", "b23"], ["WP+LK", "b123"], ["WP+RK", "b124"], ["LP+WK", "b134"], ["RP+WK", "b234"], ["WP+WK", "b1234"]].forEach(function (x) {
+        var d = x[1].slice(1), lab = /^(12|34)$/.test(d) ? x[0] : d.split("").map(function (k) { return ["", "LP", "RP", "LK", "RK"][k]; }).join("+");
+        gB.appendChild(ibtn(Core.ciHtml(x[1], lab), x[0] === "WP" ? "WP（LP+RP）" : x[0] === "WK" ? "WK（LK+RK）" : x[0]));
+      });
+      g3.appendChild(gB);
+      var g4 = box("つなぐ記号"), gS = h("div", { class: "kte-capgrid" });
+      [["＞", "次の入力へ", Core.sepHtml()], [",", "続けて入力", '<span class="kt-ct">,</span>'], ["+", "同時押し", '<span class="kt-ct">+</span>'], ["～", "つなぐ", '<span class="kt-ct">～</span>']].forEach(function (x) {
+        var b = h("button", { type: "button", class: "kte-cap", text: x[0], title: x[1], "aria-label": x[1] }); b.addEventListener("mousedown", keep); b.addEventListener("click", function () { insertInline(x[2]); }); gS.appendChild(b);
+      });
+      g4.appendChild(gS);
+      var g5 = box("カプセル（色つきの言葉）"), gC = h("div", { class: "kte-capgrid kte-capgrid2" });
+      ["立ち途中", "(T)", "強k", "前ダッシュ", "HB", "HBC", "(ディレイ)", "左横移動", "右横移動", "左横歩き", "右横歩き", "微歩き", "バックステップ", "ジャスト", "ホールド"].forEach(function (k) {
+        var c = Core.CAPS[k], html = Core.capHtml(k), b = h("button", { type: "button", class: "kte-capb", title: c[2] || c[1], "aria-label": c[2] || c[1] }); b.innerHTML = html; b.addEventListener("mousedown", keep); b.addEventListener("click", function () { insertInline(html); }); gC.appendChild(b);
+      });
+      g5.appendChild(gC);
+      var g6 = box("文字から入れる", "コンボ集と同じ書き方で打つと、アイコンになって入ります。　例：強k＞6LP＞2RP＞HB");
+      var inp = h("input", { type: "text", class: "kte-fi kte-cin", placeholder: "例：強k＞6LP＞2RP＞HB", "aria-label": "コンボの文字" });
+      var prev = h("div", { class: "kt-body kte-cprev", "aria-live": "polite" });
+      inp.addEventListener("input", function () { prev.innerHTML = Core.recipe(inp.value); });
+      var go = h("button", { type: "button", class: "kte-b kte-wide", text: "アイコンにして入れる" });
+      go.addEventListener("click", function () { var v = inp.value.trim(); if (!v) return; var html = Core.recipe(v); if (!Core.recipeHasIcon(html)) { opts.say && opts.say("アイコンになる文字が見つかりませんでした（数字・LP/RP/LK/RK・強k・HB など）", "bad"); return; } insertInline(html); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
+      g6.append(inp, prev, go);
+      var g7 = box("技表記（df+2, 1, 2 の形）", "鉄拳の一般的な書き方でも入れられます。方向（d・df・f・b など）とボタン（1〜4）が、同じアイコンになります。");
+      var inp2 = h("input", { type: "text", class: "kte-fi kte-cin", placeholder: "例：df+2, 1, 2", "aria-label": "技表記の文字" });
+      var go2 = h("button", { type: "button", class: "kte-b kte-wide", text: "アイコンにして入れる" });
+      go2.addEventListener("click", function () { var v = inp2.value.trim(); if (!v) return; var n = Core.notation(v); if (!n.known) { opts.say && opts.say("読み取れる技表記がありませんでした", "bad"); return; } insertInline(n.html); });
+      inp2.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go2.click(); } });
+      g7.append(inp2, go2);
+    })();
     // 部品
     (function () {
       var pane = tabPanes["部品"], groups = {};
@@ -1055,8 +1137,8 @@
         ["部品として保存（あとで再利用）", function () { saveAsPart(el); }],
         ["削除する", function () { del(el); }, "kte-danger"]
       ];
-      if (plainBlock(el) && !hasNotation(el)) items.splice(items.length - 1, 0, ["技表記をアイコンにする", function () { toNotation(el); }]);
-      if (plainBlock(el) && hasNotation(el)) items.splice(items.length - 1, 0, ["技表記を文字に戻す", function () { fromNotation(el); }]);
+      if (plainBlock(el) && !hasNotation(el)) { items.splice(items.length - 1, 0, ["コンボ表記（強k＞6LP など）をアイコンにする", function () { toRecipe(el); }]); items.splice(items.length - 1, 0, ["技表記（df+2, 1, 2）をアイコンにする", function () { toNotation(el); }]); }
+      if (plainBlock(el) && hasNotation(el)) items.splice(items.length - 1, 0, ["アイコンを文字に戻す", function () { fromNotation(el); }]);
       if (/^(P|H2|H3|H4)$/.test(el.tagName) && el.textContent.trim()) items.splice(items.length - 1, 0, ["画像（PNG）で保存", function () { exportPNG(el); }]);
       bmenu = h("div", { class: "kte-bmenu", role: "menu" });
       items.forEach(function (it) { bmenu.appendChild(h("button", { type: "button", role: "menuitem", class: "kte-bmi " + (it[2] || ""), text: it[0], on: { click: function () { closeBmenu(); it[1](); scheduleOverlay(); } } })); });
@@ -1401,7 +1483,7 @@
     doc.addEventListener("input", function (e) {   // 行を変えたとき、新しい行に空のカプセルが引き継がれるのを防ぐ
       if (e.inputType !== "insertParagraph" && e.inputType !== "insertLineBreak") return;
       var b = caretBlock(), fixed = false;
-      if (b) b.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk,.kt-nt").forEach(function (x) { if (!x.textContent.trim()) { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); fixed = true; } });
+      if (b) b.querySelectorAll(".kt-pill,.kt-hl,.hb,.hd,.ra,.kk,.kt-nt,.ci,.kt-cap").forEach(function (x) { if (!x.textContent.trim()) { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); fixed = true; } });
       if (fixed && b) placeCaret(b);
     });
     new MutationObserver(function () { scheduleOverlay(); }).observe(doc, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style", "colspan", "rowspan", "width", "height"] });
@@ -1433,7 +1515,7 @@
     var fmtRow = h("div", { class: "kte-fmtrow" }, fmtbar); root.insertBefore(fmtRow, main);
     function updateInfo() {
       var txt = S.mode === "html" ? codePrev.textContent : doc.textContent; var imgs = (S.mode === "html" ? codePrev : doc).querySelectorAll("img").length;
-      var nch = txt.replace(/\s/g, "").length, mins = Math.max(1, Math.round(nch / 500));
+      var nch = txt.replace(/[\s\u200b]/g, "").length, mins = Math.max(1, Math.round(nch / 500));
       info.textContent = "文字数 " + nch + "　画像 " + imgs + "　読む時間 " + (nch < 30 ? "—" : "約" + mins + "分");
     }
     function setMode(m) {

@@ -223,3 +223,27 @@ html.kt-page,html.kt-page body{margin:0;background:var(--kt-bg);color:var(--kt-t
   .kt-toc.kt-open .kt-toc-list{display:block}
 }
 .kt-body details.kt-callout.kt-fold[class*=" kt-cs"]>summary{padding-left:1.9em}
+
+/* ---------- コマンドのアイコン（コンボ集と同じ画像。a フォルダ） ---------- */
+:is(.kt-body,.kte-pal) .ci{display:inline-block;width:2.1em;height:2.1em;vertical-align:-.72em;background:center/contain no-repeat;margin:0 .5px;overflow:hidden;text-indent:-9999px;white-space:nowrap;font-size:inherit}:is(.kt-body,.kte-pal) .ci-b1{background-image:url(a/23739b9daefa.webp)}:is(.kt-body,.kte-pal) .ci-b2{background-image:url(a/be286c5932af.webp)}:is(.kt-body,.kte-pal) .ci-b3{background-image:url(a/4b233295b05e.webp)}:is(.kt-body,.kte-pal) .ci-b4{background-image:url(a/08589e904cff.webp)}:is(.kt-body,.kte-pal) .ci-b12{background-image:url(a/d916cb114bb4.webp)}:is(.kt-body,.kte-pal) .ci-b34{background-image:url(a/61a1a1f24fcd.webp)}:is(.kt-body,.kte-pal) .ci-b13{background-image:url(a/fa36afac692f.webp)}:is(.kt-body,.kte-pal) .ci-b24{background-image:url(a/a551fd85ddff.webp)}:is(.kt-body,.kte-pal) .ci-b14{background-image:url(a/85acfe63ffb1.webp)}:is(.kt-body,.kte-pal) .ci-b23{background-image:url(a/ff7f5315123e.webp)}:is(.kt-body,.kte-pal) .ci-b123{background-image:url(a/855c411e5c1f.webp)}:is(.kt-body,.kte-pal) .ci-b124{background-image:url(a/3b89ddcd7668.webp)}:is(.kt-body,.kte-pal) .ci-b134{background-image:url(a/9f2fbd5f261c.webp)}:is(.kt-body,.kte-pal) .ci-b234{background-image:url(a/74bce114549f.webp)}:is(.kt-body,.kte-pal) .ci-b1234{background-image:url(a/aa0bef03a3cb.webp)}:is(.kt-body,.kte-pal) .ci-nn{background-image:url(a/18463fdce303.webp)}:is(.kt-body,.kte-pal) .ci-d1{background-image:url(a/398b0dd5d873.webp)}:is(.kt-body,.kte-pal) .ci-h1{background-image:url(a/08df0c89fd52.webp)}:is(.kt-body,.kte-pal) .ci-d2{background-image:url(a/67c7bd1f7b3f.webp)}:is(.kt-body,.kte-pal) .ci-h2{background-image:url(a/9e4402b6ab1f.webp)}:is(.kt-body,.kte-pal) .ci-d3{background-image:url(a/79317b3a1c17.webp)}:is(.kt-body,.kte-pal) .ci-h3{background-image:url(a/761e13b30fd5.webp)}:is(.kt-body,.kte-pal) .ci-d4{background-image:url(a/3d75ee650f0c.webp)}:is(.kt-body,.kte-pal) .ci-h4{background-image:url(a/70583feece58.webp)}:is(.kt-body,.kte-pal) .ci-d6{background-image:url(a/0ba80fc717f8.webp)}:is(.kt-body,.kte-pal) .ci-h6{background-image:url(a/88dbb0487701.webp)}:is(.kt-body,.kte-pal) .ci-d7{background-image:url(a/dac51089a90d.webp)}:is(.kt-body,.kte-pal) .ci-h7{background-image:url(a/a624b0485149.webp)}:is(.kt-body,.kte-pal) .ci-d8{background-image:url(a/2a3c6861da29.webp)}:is(.kt-body,.kte-pal) .ci-h8{background-image:url(a/4855d6ca01fb.webp)}:is(.kt-body,.kte-pal) .ci-d9{background-image:url(a/92f238937c03.webp)}:is(.kt-body,.kte-pal) .ci-h9{background-image:url(a/c69a7f961e76.webp)}
+
+
+/* ---------- コマンドのカプセル（コンボ集と同じ色） ---------- */
+:is(.kt-body,.kte-pal) .kt-cap{display:inline-block;margin:0 .15em;padding:0 .55em;line-height:1.55;border-radius:999px;background:var(--c-soft,rgba(242,193,78,.16));border:1px solid var(--c,#f2c14e);color:var(--c,#f2c14e);font-size:.875rem;font-weight:800;vertical-align:middle;white-space:nowrap}
+:is(.kt-body,.kte-pal) .kt-cap-kk{--c:var(--kt-accent,#f2c14e);--c-soft:rgba(242,193,78,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-tor{--c:#4ade80;--c-soft:rgba(74,222,128,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-dsh{--c:#22d3ee;--c-soft:rgba(34,211,238,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-hb{--c:#facc15;--c-soft:rgba(250,204,21,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-tch{--c:#fb923c;--c-soft:rgba(251,146,60,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-jst{--c:#bfb547;--c-soft:rgba(191,181,71,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-hld{--c:#67f3d4;--c-soft:rgba(103,243,212,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-dly{--c:#a3a8c8;--c-soft:rgba(163,168,200,.14)}
+:is(.kt-body,.kte-pal) .kt-cap-lm{--c:#a78bfa;--c-soft:rgba(167,139,250,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-rm{--c:#60a5fa;--c-soft:rgba(96,165,250,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-lw{--c:#e879f9;--c-soft:rgba(232,121,249,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-rw{--c:#2dd4bf;--c-soft:rgba(45,212,191,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-bs{--c:#a3e635;--c-soft:rgba(163,230,53,.16)}
+:is(.kt-body,.kte-pal) .kt-cap-mw{--c:#f87171;--c-soft:rgba(248,113,113,.16)}
+:is(.kt-body,.kte-pal) .kt-csep{margin:0 .3em;color:var(--kt-accent,#f2c14e);font-weight:800}
+:is(.kt-body,.kte-pal) .kt-ct{font-weight:800}
+.kt-body .kt-notation{line-height:2.8}
