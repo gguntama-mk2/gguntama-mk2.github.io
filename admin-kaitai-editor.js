@@ -1,0 +1,913 @@
+/* PROJECT T 管理者ページ：解体新書のエディター（本文を書く部分）。公開ページには入れない（管理者ページだけで読み込む）
+   3 つのモード
+   - 書くモード：そのまま文字を打つ。選んだ文字に装飾（太字・色・文字の大きさ・リンク）、「/」で部品を入れる。画像は貼り付け・ドラッグ・取り込み
+   - レイアウトモード（エディターモード）：部品（ブロック）をクリックで選び、ドラッグで並べ替え・段組みに入れる・幅や位置を右の設定で変える。
+     自由配置の枠（キャンバス）では、画像や文字を好きな位置へドラッグし、角で大きさを変える
+   - HTML モード：HTML をそのまま書く（右に見た目を同時表示）
+   本文は保存前にサーバーが無害化する（許可した部品と見た目だけが残る）。ここでも同じ許可リストで表示する */
+(function () {
+  "use strict";
+  var Core = window.PTKaitaiCore;
+  var API = Core.API;
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === "text") e.textContent = v; else if (k === "class") e.className = v; else if (k === "html") e.innerHTML = v;
+      else if (k === "on") Object.keys(v).forEach(function (ev) { e.addEventListener(ev, v[ev]); });
+      else e.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null) continue; e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); }
+    return e;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function round(v, n) { var m = Math.pow(10, n || 1); return Math.round(v * m) / m; }
+
+  /* ---------- 部品（ブロック）の見本 ---------- */
+  var IMG_PATH = /^\/api\/v1\/kaitai\/file\//;
+  var CALLOUTS = [["info", "情報（青）"], ["tip", "ポイント（緑）"], ["warn", "注意（橙）"], ["danger", "危険（赤）"], ["gold", "強調（金）"]];
+  var TEMPLATES = {
+    guide: { label: "キャラクター攻略の型", html:
+      '<p class="kt-lead">このキャラクターの特徴を、ひとことで書きます。</p>' +
+      '<div class="kt-callout kt-tip"><strong>このキャラクターの強み</strong><ul><li>強み 1</li><li>強み 2</li></ul></div>' +
+      '<div class="kt-callout kt-warn"><strong>このキャラクターの弱み</strong><ul><li>弱み 1</li><li>弱み 2</li></ul></div>' +
+      '<h2>主力技</h2><table><thead><tr><th>技</th><th>コマンド</th><th>使いどころ</th></tr></thead><tbody><tr><td>技名</td><td>LP</td><td>ここに使いどころ</td></tr><tr><td>技名</td><td>RP</td><td>ここに使いどころ</td></tr></tbody></table>' +
+      '<h2>コンボ</h2><h3>基本のコンボ</h3><p><span class="kk">強k</span>＞<span class="hd">HD</span>＞<span class="ra">RA</span></p><p>解説を書きます。</p>' +
+      '<h2>立ち回り</h2><p>立ち回りの考え方を書きます。</p><div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div>' +
+      '<h2>対策</h2><p>このキャラクターと戦うときの注意点を書きます。</p>' },
+    simple: { label: "かんたんな記事", html: '<p>ここから書き始めます。</p><h2>見出し</h2><p>本文を書きます。</p>' },
+    video: { label: "動画解説の型", html: '<h2>動画で見る</h2><div class="kt-video" data-yt="dQw4w9WgXcQ" data-start="0">動画の説明</div><h2>ポイント</h2><ol><li>1つめ</li><li>2つめ</li><li>3つめ</li></ol>' }
+  };
+  var PILLS = [["blue", "青"], ["pink", "桃"], ["green", "緑"], ["purple", "紫"], ["gold", "金"], ["red", "赤"], ["gray", "灰"]];
+  var COMBO_TOK = [[/^(強k|強K|強ｋ)$/, "kk", "強k"], [/^(HB|ＨＢ|hb)$/, "hb", "HB"], [/^(HD|ＨＤ|hd)$/, "hd", "HD"], [/^(RA|ＲＡ|ra)$/, "ra", "RA"]];
+  var COMBO_PILL = { "立ち途中": "kt-pill kt-p-pink", "ジャスト": "kt-pill kt-p-gold", "ホールド": "kt-pill kt-p-green", "ヒートバースト": "kt-pill kt-p-purple", "ヒートダッシュ": "kt-pill kt-p-purple", "レイジアート": "kt-pill kt-p-red" };
+  function comboHtml(text) {
+    var parts = String(text || "").split(/(\s*[＞>→]\s*|\s+)/), out = [];
+    parts.forEach(function (p) {
+      if (!p) return;
+      var t = p.trim(), done = false;
+      if (/^[＞>→]$/.test(t)) { out.push("＞"); return; }
+      if (!t) { out.push(" "); return; }
+      COMBO_TOK.forEach(function (c) { if (!done && c[0].test(t)) { out.push('<span class="' + c[1] + '">' + c[2] + '</span>'); done = true; } });
+      if (!done && COMBO_PILL[t]) { out.push('<span class="' + COMBO_PILL[t] + '">' + t + '</span>'); done = true; }
+      if (!done) out.push(t.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+    });
+    return out.join("");
+  }
+  var BLOCKS = [
+    { id: "p", g: "文章", label: "段落", html: "<p><br></p>" },
+    { id: "h2", g: "文章", label: "大見出し", html: "<h2>見出し</h2>" },
+    { id: "h3", g: "文章", label: "中見出し", html: "<h3>見出し</h3>" },
+    { id: "h4", g: "文章", label: "小見出し", html: "<h4>見出し</h4>" },
+    { id: "lead", g: "文章", label: "リード文", html: '<p class="kt-lead">ここに導入の文章を書きます。</p>' },
+    { id: "ul", g: "文章", label: "箇条書き", html: "<ul><li>項目</li><li>項目</li></ul>" },
+    { id: "ol", g: "文章", label: "番号つき", html: "<ol><li>項目</li><li>項目</li></ol>" },
+    { id: "quote", g: "文章", label: "引用", html: "<blockquote><p>引用文</p></blockquote>" },
+    { id: "hr", g: "文章", label: "区切り線", html: "<hr>" },
+    { id: "sp", g: "文章", label: "空き", html: '<div class="kt-sp"></div>' },
+    { id: "combo", g: "攻略", label: "コンボ表記", ask: "combo" },
+    { id: "table", g: "攻略", label: "表", html: '<table><thead><tr><th>項目</th><th>内容</th><th>メモ</th></tr></thead><tbody><tr><td>　</td><td>　</td><td>　</td></tr><tr><td>　</td><td>　</td><td>　</td></tr></tbody></table>' },
+    { id: "video", g: "攻略", label: "YouTube 動画", ask: "video" },
+    { id: "acc", g: "攻略", label: "折りたたみ", html: "<details><summary>見出し（押すと開きます）</summary><p>中身を書きます。</p></details>" },
+    { id: "btn", g: "攻略", label: "ボタン風リンク", ask: "btn" }
+  ].concat(CALLOUTS.map(function (c) { return { id: "callout-" + c[0], g: "囲み", label: c[1], html: '<div class="kt-callout kt-' + c[0] + '"><strong>見出し</strong><p>ここに文章を書きます。</p></div>' }; })).concat([
+    { id: "cols2", g: "レイアウト", label: "2 段組み", html: '<div class="kt-cols"><div class="kt-col"><p>左の列</p></div><div class="kt-col"><p>右の列</p></div></div>' },
+    { id: "cols3", g: "レイアウト", label: "3 段組み", html: '<div class="kt-cols kt-c3"><div class="kt-col"><p>列 1</p></div><div class="kt-col"><p>列 2</p></div><div class="kt-col"><p>列 3</p></div></div>' },
+    { id: "cols21", g: "レイアウト", label: "2:1 の段組み", html: '<div class="kt-cols kt-c21"><div class="kt-col"><p>広い列</p></div><div class="kt-col"><p>狭い列</p></div></div>' },
+    { id: "cols12", g: "レイアウト", label: "1:2 の段組み", html: '<div class="kt-cols kt-c12"><div class="kt-col"><p>狭い列</p></div><div class="kt-col"><p>広い列</p></div></div>' },
+    { id: "canvas", g: "レイアウト", label: "自由配置の枠", html: '<div class="kt-canvas" style="aspect-ratio:16 / 9"><div class="kt-item kt-label" style="left:6%;top:8%;width:34%"><p>ここに文字</p></div></div>' },
+    { id: "panel", g: "レイアウト", label: "背景つきの枠", html: '<div class="kt-bg-panel"><p>枠の中に書きます。</p></div>' },
+    { id: "image", g: "画像", label: "画像を取り込む", ask: "image" }
+  ]);
+  var INLINE_PILLS = PILLS;
+
+  var BLK = { P: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, BLOCKQUOTE: 1, HR: 1, TABLE: 1, FIGURE: 1, DETAILS: 1, PRE: 1, DIV: 1, IMG: 1 };
+
+  function create(host, opts) {
+    opts = opts || {};
+    var S = { mode: "write", sel: null, undo: [], redo: [], width: "pc", lastHtml: "", changeTimer: 0, drag: null, library: [], recent: "" };
+    var doc = h("div", { class: "kt-body kte-doc", contenteditable: "true", spellcheck: "false", "aria-label": "本文" });
+    var overlay = h("div", { class: "kte-ovl", "aria-hidden": "true" });
+    var paper = h("div", { class: "kte-paper" }, doc, overlay);
+    var stage = h("div", { class: "kte-stage" }, paper);
+    var code = h("textarea", { class: "kte-code", spellcheck: "false", wrap: "off", "aria-label": "HTML" });
+    var codePrev = h("div", { class: "kt-body kte-codeprev" });
+    var codeWrap = h("div", { class: "kte-codewrap", hidden: true }, h("div", { class: "kte-codecol" }, code), h("div", { class: "kte-prevcol" }, codePrev));
+    var bubble = h("div", { class: "kte-bubble", hidden: true, role: "toolbar", "aria-label": "文字の装飾" });
+    var slash = h("div", { class: "kte-slash", hidden: true, role: "listbox" });
+    var drop = h("div", { class: "kte-dropline", hidden: true });
+    var bar = h("div", { class: "kte-bar", role: "toolbar", "aria-label": "エディター" });
+    var modebar = h("div", { class: "kte-modes", role: "tablist" });
+    var fmtbar = h("div", { class: "kte-fmt" });
+    var info = h("div", { class: "kte-info" });
+    var side = h("aside", { class: "kte-side" });
+    var layoutbar = h("div", { class: "kte-lbar", hidden: true });
+    var main = h("div", { class: "kte-main" }, h("div", { class: "kte-center" }, layoutbar, stage, codeWrap), side);
+    var root = h("div", { class: "kte", "data-mode": "write", "data-width": "pc" }, bar, main, bubble, slash, drop);
+    host.replaceChildren(root);
+
+    /* ---------- 基本の出し入れ ---------- */
+    function setHTML(html) {
+      Core.render(doc, html, { editing: true });
+      if (!doc.firstChild) doc.innerHTML = "<p><br></p>";
+      prepEditable(); doc.toggleAttribute("data-empty", !doc.textContent.trim() && !doc.querySelector("img,hr,table,.kt-video,.kt-canvas"));
+      S.sel = null; S.lastHtml = getHTML(); S.undo = [S.lastHtml]; S.redo = [];
+      code.value = pretty(S.lastHtml); refreshSide();
+    }
+    var INLINE_TAG = /^(B|I|U|S|STRONG|EM|SPAN|A|BR|MARK|SMALL|SUB|SUP|CODE|FONT)$/;
+    function tidyRoot() {
+      // 書きはじめの文字が直接 doc に入ったとき、段落で包む。空のときは空の段落を1つ置く
+      if (!doc.firstChild) { doc.innerHTML = "<p><br></p>"; placeCaret(doc.firstChild); }
+      else {
+        var loose = Array.prototype.filter.call(doc.childNodes, function (n) { return (n.nodeType === 3 && n.nodeValue.trim()) || (n.nodeType === 1 && INLINE_TAG.test(n.tagName)); });
+        if (loose.length) {
+          var sel = window.getSelection(), keep = sel.rangeCount && doc.contains(sel.anchorNode) ? { n: sel.anchorNode, o: sel.anchorOffset } : null;
+          var run = null;
+          Array.prototype.slice.call(doc.childNodes).forEach(function (n) {
+            var inl = (n.nodeType === 3 && (n.nodeValue.trim() || run)) || (n.nodeType === 1 && INLINE_TAG.test(n.tagName));
+            if (inl) { if (!run) { run = document.createElement("p"); doc.insertBefore(run, n); } run.appendChild(n); } else run = null;
+          });
+          if (keep && doc.contains(keep.n)) { var r = document.createRange(); r.setStart(keep.n, Math.min(keep.o, keep.n.nodeType === 3 ? keep.n.nodeValue.length : keep.n.childNodes.length)); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); }
+        }
+      }
+      doc.toggleAttribute("data-empty", !doc.textContent.trim() && !doc.querySelector("img,hr,table,.kt-video,.kt-canvas"));
+    }
+    function prepEditable() {
+      doc.querySelectorAll(".kt-video").forEach(function (v) { v.contentEditable = "false"; });
+      doc.querySelectorAll("img").forEach(function (i) { i.draggable = false; });
+    }
+    function getHTML() {
+      if (S.mode === "html") return cleanForSave(code.value, true);
+      var c = doc.cloneNode(true);
+      return cleanForSave(c.innerHTML, false);
+    }
+    function cleanForSave(html, fromText) {
+      var wrap = h("div"); wrap.appendChild(Core.sanitize(html));
+      wrap.querySelectorAll(".kt-sel,.kt-hov,.kt-drag").forEach(function (e) { e.classList.remove("kt-sel", "kt-hov", "kt-drag"); if (!e.getAttribute("class")) e.removeAttribute("class"); });
+      wrap.querySelectorAll("img").forEach(function (i) { var s = i.getAttribute("src") || ""; if (s.indexOf(API + "/") === 0) i.setAttribute("src", s.slice(API.length)); i.removeAttribute("loading"); i.removeAttribute("decoding"); i.removeAttribute("referrerpolicy"); });
+      wrap.querySelectorAll(".kt-video-cap").forEach(function (e) { e.remove(); });
+      wrap.querySelectorAll("[contenteditable],[draggable]").forEach(function (e) { e.removeAttribute("contenteditable"); e.removeAttribute("draggable"); });
+      wrap.querySelectorAll("h2[id],h3[id]").forEach(function (e) { if (/^kt-h\d+$/.test(e.id)) e.removeAttribute("id"); });
+      return wrap.innerHTML;
+    }
+    function pretty(html) { return String(html || "").replace(/(<\/(?:p|h2|h3|h4|ul|ol|li|blockquote|table|thead|tbody|tr|figure|details|div|pre)>|<hr>|<br>)(?=<)/g, "$1\n").replace(/\n{2,}/g, "\n"); }
+
+    /* ---------- 履歴（元に戻す・やり直す） ---------- */
+    function snap(force) {
+      if (S.mode === "html") return;
+      var now = getHTML();
+      if (!force && now === S.undo[S.undo.length - 1]) return;
+      S.undo.push(now); if (S.undo.length > 120) S.undo.shift(); S.redo = [];
+      S.lastHtml = now; changed();
+    }
+    function restore(html) { Core.render(doc, html, { editing: true }); prepEditable(); S.sel = null; select(null); S.lastHtml = html; changed(); refreshSide(); }
+    function undo() {
+      if (S.mode === "html") { document.execCommand("undo"); return; }
+      snap(); if (S.undo.length < 2) return;
+      S.redo.push(S.undo.pop()); restore(S.undo[S.undo.length - 1]);
+    }
+    function redo() { if (S.mode === "html") { document.execCommand("redo"); return; } if (!S.redo.length) return; var x = S.redo.pop(); S.undo.push(x); restore(x); }
+    function changed() { clearTimeout(S.changeTimer); S.changeTimer = setTimeout(function () { updateInfo(); refreshOutline(); if (opts.onChange) opts.onChange(); }, 150); updateInfo(); }
+    var typingTimer = 0;
+    doc.addEventListener("input", function () { clearTimeout(typingTimer); typingTimer = setTimeout(function () { snap(); }, 500); changed(); });
+
+    /* ---------- 選択・ブロック ---------- */
+    function isBlock(n) { return n && n.nodeType === 1 && BLK[n.tagName]; }
+    function blockOf(n) {
+      while (n && n !== doc) {
+        if (n.nodeType === 1 && isBlock(n)) {
+          var item = n.closest(".kt-item"); if (item && doc.contains(item)) return item;
+          var vid = n.closest(".kt-video"); if (vid && doc.contains(vid)) return vid;
+          if (n.tagName === "IMG" && n.closest("figure")) { n = n.closest("figure"); continue; }
+          return n;
+        }
+        n = n.parentNode;
+      }
+      return null;
+    }
+    function select(el) {
+      if (S.sel && S.sel !== el) S.sel.classList.remove("kt-sel");
+      S.sel = el && doc.contains(el) ? el : null;
+      if (S.sel) S.sel.classList.add("kt-sel");
+      drawOverlay(); refreshSide(); refreshLayoutBar();
+    }
+    function caretBlock() {
+      var s = window.getSelection(); if (!s.rangeCount) return null;
+      var n = s.anchorNode; if (!n || !doc.contains(n)) return null;
+      var b = blockOf(n); if (b && b.tagName === "LI") b = b.parentNode;
+      return b;
+    }
+    function currentRef() {
+      var b = S.mode === "layout" ? S.sel : (caretBlock() || S.sel);
+      if (b && (b.tagName === "LI")) b = b.parentNode;
+      return b;
+    }
+    function isEmptyP(el) { return el && el.tagName === "P" && !el.textContent.trim() && !el.querySelector("img,.kt-video"); }
+    function insertBlock(el, ref) {
+      ref = ref === undefined ? currentRef() : ref;
+      if (ref && doc.contains(ref)) { if (isEmptyP(ref)) ref.replaceWith(el); else ref.after(el); }
+      else doc.appendChild(el);
+      prepEditable(); snap(true); select(el); scrollInto(el);
+      if (S.mode === "write") { if (/^(H[2-4]|P)$/.test(el.tagName) && el.textContent.trim() && !el.querySelector("img") && el.dataset.keep == null && /^(見出し|ここに.*)$/.test(el.textContent.trim())) selectAll(el); else placeCaret(el); }
+      return el;
+    }
+    function selectAll(el) { try { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); doc.focus({ preventScroll: true }); } catch (_) {} }
+    function placeCaret(el) {
+      var target = el.querySelector("p,h2,h3,h4,li,summary,td,th,strong") || el;
+      if (!target.isContentEditable && S.mode !== "write") return;
+      try { var r = document.createRange(); r.selectNodeContents(target); r.collapse(false); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); doc.focus({ preventScroll: true }); } catch (_) {}
+    }
+    function scrollInto(el) { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (_) {} }
+    function fromHTML(html) { var t = h("div"); t.appendChild(Core.sanitize(html)); Core.fixImages(t); return t.firstElementChild; }
+    function addBlock(def) {
+      if (def.html) { return insertBlock(fromHTML(def.html)); }
+      if (def.ask === "combo") return askCombo();
+      if (def.ask === "video") return askVideo();
+      if (def.ask === "btn") return askButton();
+      if (def.ask === "image") return opts.pickImage && opts.pickImage(function (it) { insertImage(it); });
+    }
+
+    /* ---------- 画像 ---------- */
+    function figureFor(it) {
+      var f = fromHTML('<figure class="kt-fig"><img src="/api/v1/kaitai/file/' + it.sha + '" alt="' + String(it.alt || "").replace(/"/g, "") + '"></figure>');
+      var im = f.querySelector("img"); if (it.w && it.h) { im.setAttribute("width", it.w); im.setAttribute("height", it.h); }
+      f.style.maxWidth = "100%";
+      return f;
+    }
+    function insertImage(it, ref) { var f = figureFor(it); return insertBlock(f, ref); }
+    function canvasItemFor(canvas, it, xp, yp) {
+      var cw = canvas.clientWidth || 800, chh = canvas.clientHeight || 450;
+      var wp = it.w ? clamp(Math.min(it.w, cw * 0.4) / cw * 100, 8, 60) : 30;
+      var ratio = it.w && it.h ? it.h / it.w : 0.75;
+      var hp = wp / 100 * cw * ratio / chh * 100;
+      if (hp > 70) { hp = 70; wp = hp / 100 * chh / ratio / cw * 100; }
+      var el = fromHTML('<div class="kt-item" style="left:' + round(clamp(xp - wp / 2, 0, 100 - wp)) + '%;top:' + round(clamp(yp - hp / 2, 0, 100 - hp)) + '%;width:' + round(wp) + '%;height:' + round(hp) + '%"><img src="/api/v1/kaitai/file/' + it.sha + '" alt=""></div>');
+      return el;
+    }
+    function uploadFiles(files, at) {
+      var list = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type); });
+      if (!list.length) return Promise.resolve();
+      opts.say && opts.say("画像を取り込み中…（" + list.length + "枚）");
+      return list.reduce(function (p, f) {
+        return p.then(function () {
+          return opts.uploadImage(f).then(function (it) {
+            if (at && at.canvas) { var item = canvasItemFor(at.canvas, it, at.x, at.y); at.canvas.appendChild(item); prepEditable(); snap(true); select(item); }
+            else insertImage(it, at && at.ref);
+          });
+        });
+      }, Promise.resolve()).then(function () { opts.say && opts.say("画像を取り込みました", "ok"); }, function (e) { opts.say && opts.say("画像を取り込めませんでした：" + e.message, "bad"); });
+    }
+    doc.addEventListener("paste", function (e) {
+      var cd = e.clipboardData; if (!cd) return;
+      var files = Array.prototype.filter.call(cd.files || [], function (f) { return /^image\//.test(f.type); });
+      if (files.length) { e.preventDefault(); uploadFiles(files); return; }
+      var html = cd.getData("text/html");
+      if (html) {
+        e.preventDefault();
+        var frag = Core.sanitize(html.replace(/<(\/?)(font|o:p)[^>]*>/gi, ""));
+        var tmp = h("div"); tmp.appendChild(frag);
+        tmp.querySelectorAll("[style]").forEach(function (n) { if (!/^(span|div|p)$/i.test(n.tagName)) n.removeAttribute("style"); });
+        tmp.querySelectorAll("img").forEach(function (n) { n.remove(); });
+        document.execCommand("insertHTML", false, tmp.innerHTML);
+      }
+    });
+    function dropPoint(e) { return { x: e.clientX, y: e.clientY }; }
+    function caretFromPoint(x, y) {
+      if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+      if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); var r = document.createRange(); r.setStart(p.offsetNode, p.offset); r.collapse(true); return r; }
+      return null;
+    }
+    function dropTarget(e) {
+      var t = document.elementFromPoint(e.clientX, e.clientY);
+      var canvas = t && t.closest && t.closest(".kt-canvas");
+      if (canvas && doc.contains(canvas)) { var r = canvas.getBoundingClientRect(); return { canvas: canvas, x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 }; }
+      var b = t ? blockOf(t) : null;
+      return { ref: b || (doc.lastElementChild) };
+    }
+    stage.addEventListener("dragover", function (e) {
+      var types = e.dataTransfer && e.dataTransfer.types ? Array.prototype.slice.call(e.dataTransfer.types) : [];
+      if (types.indexOf("Files") >= 0 || types.indexOf("application/x-kt-image") >= 0) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
+    });
+    stage.addEventListener("drop", function (e) {
+      var dt = e.dataTransfer; if (!dt) return;
+      var lib = dt.getData("application/x-kt-image");
+      if (!lib && !(dt.files && dt.files.length)) return;
+      e.preventDefault();
+      var at = dropTarget(e);
+      if (lib) {
+        var it; try { it = JSON.parse(lib); } catch (_) { return; }
+        if (at.canvas) { var item = canvasItemFor(at.canvas, it, at.x, at.y); at.canvas.appendChild(item); prepEditable(); snap(true); select(item); }
+        else insertImage(it, at.ref);
+      } else uploadFiles(dt.files, at);
+    });
+
+    /* ---------- 質問ダイアログ（コンボ・動画・ボタン） ---------- */
+    function askCombo() {
+      opts.ask({ title: "コンボ表記を入れる", note: "例：強k＞HD＞RA＞HB　（強k・HD・RA・HB・立ち途中・ジャスト・ホールドは、カプセルの形になります）",
+        fields: [{ key: "t", label: "コンボ（＞で区切る）", value: "強k＞HD＞RA＞HB" }] }).then(function (v) {
+        if (!v || !v.t) return;
+        insertBlock(fromHTML("<p>" + comboHtml(v.t) + "</p>"));
+      });
+    }
+    function askVideo(el) {
+      var cur = el ? { u: el.getAttribute("data-yt") ? "https://youtu.be/" + el.getAttribute("data-yt") + (+el.getAttribute("data-start") ? "?t=" + el.getAttribute("data-start") : "") : "", c: el.textContent.trim() } : { u: "", c: "" };
+      opts.ask({ title: "YouTube 動画", note: "YouTube の動画の URL（開始位置つきでも可）を貼ってください。",
+        fields: [{ key: "u", label: "動画の URL", value: cur.u, placeholder: "https://youtu.be/xxxxxxxxxxx?t=65", validate: function (s) { return Core.ytParse(s) ? "" : "YouTube の URL を読み取れませんでした"; } },
+                 { key: "c", label: "動画の説明（任意）", value: cur.c }] }).then(function (v) {
+        if (!v) return;
+        var y = Core.ytParse(v.u); if (!y) return;
+        if (el) { el.setAttribute("data-yt", y.id); el.setAttribute("data-start", String(y.start)); el.textContent = v.c || ""; snap(true); refreshSide(); return; }
+        var d = fromHTML('<div class="kt-video" data-yt="' + y.id + '" data-start="' + y.start + '"></div>'); d.textContent = v.c || "";
+        insertBlock(d);
+      });
+    }
+    function askButton(el) {
+      var cur = el ? { t: el.textContent, u: el.getAttribute("href") || "" } : { t: "詳しくはこちら", u: "" };
+      opts.ask({ title: "ボタン風リンク", fields: [{ key: "t", label: "ボタンの文字", value: cur.t }, { key: "u", label: "リンク先（https:// から）", value: cur.u, placeholder: "https://" }] }).then(function (v) {
+        if (!v || !v.t) return;
+        if (el) { el.textContent = v.t; if (v.u) el.setAttribute("href", v.u); snap(true); refreshSide(); return; }
+        var p = fromHTML('<p class="kt-center"><a class="kt-btn" href="' + (/^https?:\/\//.test(v.u) ? v.u.replace(/"/g, "") : "#") + '"></a></p>'); p.querySelector("a").textContent = v.t;
+        insertBlock(p);
+      });
+    }
+
+    /* ---------- 文字の装飾（書くモード） ---------- */
+    function exec(cmd, val) { doc.focus({ preventScroll: true }); document.execCommand("styleWithCSS", false, true); document.execCommand(cmd, false, val); snap(true); }
+    function selRange() { var s = window.getSelection(); if (!s.rangeCount) return null; var r = s.getRangeAt(0); return doc.contains(r.commonAncestorContainer) ? r : null; }
+    function wrapSel(apply) {
+      var r = selRange(); if (!r || r.collapsed) return;
+      var span = document.createElement("span"); apply(span);
+      try { span.appendChild(r.extractContents()); r.insertNode(span); var s = window.getSelection(); s.removeAllRanges(); var nr = document.createRange(); nr.selectNodeContents(span); s.addRange(nr); } catch (_) {}
+      snap(true);
+    }
+    function link() {
+      var r = selRange(); if (!r) return; var saved = r.cloneRange();
+      opts.ask({ title: "リンクをつける", fields: [{ key: "u", label: "リンク先（https:// から）", value: "https://", validate: function (s) { return /^(https?:\/\/\S+|\/\S*|#\S+)$/.test(s) ? "" : "https:// から始まるURLを入れてください"; } }] }).then(function (v) {
+        if (!v || !v.u) return;
+        doc.focus(); var s = window.getSelection(); s.removeAllRanges(); s.addRange(saved); exec("createLink", v.u);
+      });
+    }
+    function fmtBtn(label, title, fn, cls) { return h("button", { type: "button", class: "kte-b" + (cls ? " " + cls : ""), title: title, "aria-label": title, on: { mousedown: function (e) { e.preventDefault(); }, click: function (e) { e.preventDefault(); fn(); } } }, label); }
+    function colorBtn(title, cmd, def) {
+      var inp = h("input", { type: "color", value: def, class: "kte-color", title: title, "aria-label": title });
+      inp.addEventListener("input", function () { exec(cmd, inp.value); });
+      var wrap = h("label", { class: "kte-b kte-colorb", title: title }, title.slice(0, 1), inp);
+      wrap.addEventListener("mousedown", function () { savedRange = selRange() && selRange().cloneRange(); });
+      return wrap;
+    }
+    var savedRange = null;
+    function sizeMenu() {
+      var s = h("select", { class: "kte-sel", title: "文字の大きさ", "aria-label": "文字の大きさ" });
+      [["", "大きさ"], ["0.85em", "小"], ["1em", "標準"], ["1.25em", "大"], ["1.6em", "特大"], ["2.2em", "巨大"]].forEach(function (o) { s.appendChild(new Option(o[1], o[0])); });
+      s.addEventListener("mousedown", function () { savedRange = selRange() && selRange().cloneRange(); });
+      s.addEventListener("change", function () {
+        var v = s.value; s.value = ""; if (!v) return;
+        if (savedRange) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); }
+        wrapSel(function (sp) { sp.style.fontSize = v; });
+      });
+      return s;
+    }
+    function pillMenu() {
+      var s = h("select", { class: "kte-sel", title: "文字をカプセルにする", "aria-label": "カプセル" });
+      s.appendChild(new Option("カプセル", ""));
+      INLINE_PILLS.forEach(function (p) { s.appendChild(new Option(p[1] + "色", p[0])); });
+      s.appendChild(new Option("蛍光ペン", "hl")); s.appendChild(new Option("装飾を外す", "none"));
+      s.addEventListener("mousedown", function () { savedRange = selRange() && selRange().cloneRange(); });
+      s.addEventListener("change", function () {
+        var v = s.value; s.value = ""; if (!v) return;
+        if (savedRange) { var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); }
+        if (v === "none") { exec("removeFormat"); return; }
+        wrapSel(function (sp) { sp.className = v === "hl" ? "kt-hl" : "kt-pill kt-p-" + v; });
+      });
+      return s;
+    }
+    function buildFmt(container, compact) {
+      container.replaceChildren(
+        fmtBtn("B", "太字 (Ctrl+B)", function () { exec("bold"); }, "kte-bold"),
+        fmtBtn("I", "斜体 (Ctrl+I)", function () { exec("italic"); }, "kte-ital"),
+        fmtBtn("U", "下線 (Ctrl+U)", function () { exec("underline"); }, "kte-under"),
+        fmtBtn("S", "取り消し線", function () { exec("strikeThrough"); }, "kte-strike"),
+        colorBtn("文字色", "foreColor", "#f2c14e"), colorBtn("背景色", "hiliteColor", "#7a5a00"),
+        sizeMenu(), pillMenu(),
+        fmtBtn("リンク", "リンクをつける", link),
+        fmtBtn("H2", "大見出しにする", function () { exec("formatBlock", "h2"); }),
+        fmtBtn("H3", "中見出しにする", function () { exec("formatBlock", "h3"); }),
+        fmtBtn("文", "段落にする", function () { exec("formatBlock", "p"); }),
+        fmtBtn("・", "箇条書き", function () { exec("insertUnorderedList"); }),
+        fmtBtn("1.", "番号つき", function () { exec("insertOrderedList"); }),
+        fmtBtn("“", "引用", function () { exec("formatBlock", "blockquote"); }),
+        fmtBtn("⇤", "左揃え", function () { exec("justifyLeft"); }), fmtBtn("↔", "中央揃え", function () { exec("justifyCenter"); }), fmtBtn("⇥", "右揃え", function () { exec("justifyRight"); }),
+        fmtBtn("✕", "装飾を消す", function () { exec("removeFormat"); })
+      );
+    }
+    buildFmt(fmtbar);
+    var bubbleFmt = h("div", { class: "kte-fmt" }); buildFmt(bubbleFmt); bubble.appendChild(bubbleFmt);
+    document.addEventListener("selectionchange", function () {
+      if (S.mode !== "write") { bubble.hidden = true; return; }
+      var r = selRange();
+      if (!r || r.collapsed || !doc.contains(r.commonAncestorContainer) || document.activeElement !== doc) { if (!bubble.contains(document.activeElement)) bubble.hidden = true; return; }
+      var rect = r.getBoundingClientRect(); if (!rect.width && !rect.height) { bubble.hidden = true; return; }
+      bubble.hidden = false;
+      var bw = bubble.offsetWidth, x = clamp(rect.left + rect.width / 2 - bw / 2, 8, window.innerWidth - bw - 8), y = rect.top - bubble.offsetHeight - 8;
+      if (y < 8) y = rect.bottom + 8;
+      bubble.style.left = x + "px"; bubble.style.top = y + "px";
+    });
+
+    /* ---------- 「/」で部品を入れる ---------- */
+    var slashState = { on: false, idx: 0, q: "", node: null };
+    function slashOpen() {
+      var r = selRange(); if (!r) return;
+      var rect = r.getBoundingClientRect();
+      slash.hidden = false; slashState.on = true; slashState.idx = 0; slashState.q = "";
+      slash.style.left = clamp(rect.left, 8, window.innerWidth - 260) + "px"; slash.style.top = Math.min(rect.bottom + 6, window.innerHeight - 280) + "px";
+      slashDraw();
+    }
+    function slashClose() { slash.hidden = true; slashState.on = false; }
+    function slashList() { var q = slashState.q.toLowerCase(); return BLOCKS.filter(function (b) { return !q || b.label.toLowerCase().indexOf(q) >= 0 || b.id.indexOf(q) >= 0 || b.g.indexOf(q) >= 0; }).slice(0, 9); }
+    function slashDraw() {
+      var list = slashList(); slash.replaceChildren();
+      if (!list.length) { slash.appendChild(h("div", { class: "kte-slash-empty", text: "見つかりません" })); return; }
+      list.forEach(function (b, i) {
+        slash.appendChild(h("button", { type: "button", role: "option", class: "kte-slash-i" + (i === slashState.idx ? " on" : ""), on: { mousedown: function (e) { e.preventDefault(); slashPick(b); } } }, h("b", { text: b.label }), h("span", { text: b.g })));
+      });
+    }
+    function slashPick(def) {
+      var p = caretBlock(); slashClose();
+      if (p && isEmptyP(p) || (p && p.tagName === "P" && /^\/\S*$/.test(p.textContent.trim()))) { p.innerHTML = "<br>"; }
+      addBlock(def);
+    }
+    doc.addEventListener("keydown", function (e) {
+      if (slashState.on) {
+        var list = slashList();
+        if (e.key === "ArrowDown") { e.preventDefault(); slashState.idx = (slashState.idx + 1) % Math.max(1, list.length); slashDraw(); return; }
+        if (e.key === "ArrowUp") { e.preventDefault(); slashState.idx = (slashState.idx + list.length - 1) % Math.max(1, list.length); slashDraw(); return; }
+        if (e.key === "Enter") { e.preventDefault(); if (list[slashState.idx]) slashPick(list[slashState.idx]); return; }
+        if (e.key === "Escape") { e.preventDefault(); slashClose(); return; }
+      }
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && S.mode === "write") {
+        var p = caretBlock(); if (p && p.tagName === "P" && !p.textContent.trim()) setTimeout(slashOpen, 0);
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); opts.onSave && opts.onSave(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); link(); }
+    });
+    function slashFilter() {
+      if (!slashState.on) return;
+      var p = caretBlock(); var t = p ? p.textContent : "";
+      if (!/^\/\S*$/.test(t.trim())) { slashClose(); return; }
+      var q = t.trim().slice(1); if (q === slashState.q) return;
+      slashState.q = q; slashState.idx = 0; slashDraw();
+    }
+    doc.addEventListener("input", slashFilter);
+    doc.addEventListener("compositionend", function () { setTimeout(slashFilter, 0); });
+    doc.addEventListener("blur", function () { setTimeout(function () { if (!slash.contains(document.activeElement)) slashClose(); }, 120); });
+    // 見出しの先頭の「# 」などで見出しにする（書き始めの便利機能）
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (_) {}
+    doc.addEventListener("focus", function () { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (_) {} });
+    doc.addEventListener("input", function (e) { if (S.mode === "write" && !e.isComposing) tidyRoot(); });
+    doc.addEventListener("input", function (e) {
+      if (S.mode !== "write" || e.inputType !== "insertText" || e.data !== " ") return;
+      var p = caretBlock(); if (!p || p.tagName !== "P") return;
+      var m = /^(#{1,3}|[-*]|1\.|>)\s$/.exec(p.textContent.replace(/\u00a0/g, " "));
+      if (!m) return;
+      var k = m[1]; p.innerHTML = "<br>";
+      placeCaret(p);
+      if (k === "#") exec("formatBlock", "h2"); else if (k === "##") exec("formatBlock", "h3"); else if (k === "###") exec("formatBlock", "h4");
+      else if (k === "-" || k === "*") exec("insertUnorderedList"); else if (k === "1.") exec("insertOrderedList"); else if (k === ">") exec("formatBlock", "blockquote");
+    });
+    // Enter で、ブロックの中の「見出し」の次は段落に戻す（ブラウザの標準動作に任せる）。Tab は表のセル移動・字下げ無効化
+    doc.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") { var td = window.getSelection().anchorNode && window.getSelection().anchorNode.parentElement && window.getSelection().anchorNode.parentElement.closest("td,th"); if (td) { e.preventDefault(); var cells = Array.prototype.slice.call(td.closest("table").querySelectorAll("td,th")); var n = cells[cells.indexOf(td) + (e.shiftKey ? -1 : 1)]; if (n) placeCaret(n); } }
+    });
+
+    /* ---------- レイアウトモード：選択・移動・大きさ ---------- */
+    doc.addEventListener("click", function (e) {
+      if (S.mode === "layout") { var b = blockOf(e.target); select(b); e.preventDefault(); return; }
+      var v = e.target.closest && e.target.closest(".kt-video"); if (v) { select(v); }
+      var b2 = blockOf(e.target); if (b2 && S.mode === "write") { S.sel = b2; refreshSideLight(); }
+    });
+    doc.addEventListener("dblclick", function (e) { if (S.mode === "layout") { var b = blockOf(e.target); setMode("write"); if (b) { select(b); placeCaret(b); } } });
+    doc.addEventListener("mouseover", function (e) { if (S.mode !== "layout") return; var b = blockOf(e.target); if (S.hov && S.hov !== b) S.hov.classList.remove("kt-hov"); S.hov = b; if (b && b !== S.sel) b.classList.add("kt-hov"); });
+    doc.addEventListener("mouseleave", function () { if (S.hov) { S.hov.classList.remove("kt-hov"); S.hov = null; } });
+    function rectIn(el) { var pr = paper.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }; }
+    function drawOverlay() {
+      overlay.replaceChildren();
+      var el = S.sel; if (!el || S.mode !== "layout" || !doc.contains(el)) return;
+      var r = rectIn(el);
+      var tag = h("div", { class: "kte-ovl-tag", text: describe(el) }); tag.style.left = r.x + "px"; tag.style.top = Math.max(0, r.y - 22) + "px"; overlay.appendChild(tag);
+      var grip = h("div", { class: "kte-ovl-grip", title: "ドラッグで移動", text: "⠿" }); grip.style.left = Math.max(0, r.x - 26) + "px"; grip.style.top = r.y + "px";
+      grip.addEventListener("pointerdown", function (e) { startMove(e, el); }); overlay.appendChild(grip);
+      var isItem = el.classList.contains("kt-item"), isImg = el.tagName === "FIGURE" || el.tagName === "IMG" || (isItem && el.querySelector("img"));
+      if (isItem || el.tagName === "FIGURE" || el.tagName === "IMG" || el.classList.contains("kt-video") || el.classList.contains("kt-canvas") || el.classList.contains("kt-cols") || el.tagName === "TABLE" || el.tagName === "DIV") {
+        var corners = isItem ? ["nw", "ne", "sw", "se"] : ["e", "se"];
+        corners.forEach(function (c) {
+          var hd = h("div", { class: "kte-ovl-h kte-h-" + c, title: "ドラッグで大きさを変える" });
+          var cx = c.indexOf("w") >= 0 ? r.x : r.x + r.w, cy = c.indexOf("n") >= 0 ? r.y : (c.indexOf("s") >= 0 ? r.y + r.h : r.y + r.h / 2);
+          hd.style.left = cx + "px"; hd.style.top = cy + "px";
+          hd.addEventListener("pointerdown", function (e) { startResize(e, el, c, isImg); });
+          overlay.appendChild(hd);
+        });
+      }
+      if (isItem) { el.style.cursor = "move"; }
+    }
+    function describe(el) {
+      if (el.classList.contains("kt-item")) return el.querySelector("img") ? "画像（自由配置）" : "文字（自由配置）";
+      if (el.classList.contains("kt-canvas")) return "自由配置の枠";
+      if (el.classList.contains("kt-col")) return "段組みの列";
+      if (el.classList.contains("kt-cols")) return "段組み";
+      if (el.classList.contains("kt-callout")) return "囲み";
+      if (el.classList.contains("kt-video")) return "動画";
+      return { P: "段落", H2: "大見出し", H3: "中見出し", H4: "小見出し", UL: "箇条書き", OL: "番号つき", BLOCKQUOTE: "引用", HR: "区切り線", TABLE: "表", FIGURE: "画像", IMG: "画像", DETAILS: "折りたたみ", PRE: "コード", DIV: "枠" }[el.tagName] || el.tagName.toLowerCase();
+    }
+    stage.addEventListener("scroll", function () { if (S.mode === "layout") drawOverlay(); });
+    window.addEventListener("resize", function () { if (S.mode === "layout") drawOverlay(); });
+    // キャンバスの中の部品は、本体のドラッグで自由に動かす
+    doc.addEventListener("pointerdown", function (e) {
+      if (S.mode !== "layout" || e.button !== 0) return;
+      var item = e.target.closest && e.target.closest(".kt-item"); if (!item || !doc.contains(item)) return;
+      select(item); startFree(e, item);
+    });
+    function startFree(e, item) {
+      var canvas = item.parentNode; if (!canvas || !canvas.classList.contains("kt-canvas")) return;
+      e.preventDefault();
+      var cr = canvas.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(item.style.left) || 0, t0 = parseFloat(item.style.top) || 0;
+      var wp = parseFloat(item.style.width) || 20, hp = parseFloat(item.style.height) || (item.offsetHeight / cr.height * 100);
+      function move(ev) {
+        var l = clamp(l0 + (ev.clientX - x0) / cr.width * 100, -wp * 0.7, 100 - wp * 0.3), t = clamp(t0 + (ev.clientY - y0) / cr.height * 100, -hp * 0.7, 100 - hp * 0.3);
+        if (!ev.altKey) { l = Math.round(l * 2) / 2; t = Math.round(t * 2) / 2; }
+        item.style.left = round(l) + "%"; item.style.top = round(t) + "%"; drawOverlay();
+      }
+      function up() { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); snap(true); refreshSideLight(); }
+      document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+    }
+    function startResize(e, el, corner, keepAspect) {
+      e.preventDefault(); e.stopPropagation();
+      var isItem = el.classList.contains("kt-item"), parent = el.parentNode, pr = parent.getBoundingClientRect();
+      var r0 = el.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+      var l0 = parseFloat(el.style.left) || 0, t0 = parseFloat(el.style.top) || 0, w0 = r0.width, h0 = r0.height;
+      function move(ev) {
+        var dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (isItem) {
+          var nw = corner.indexOf("w") >= 0 ? w0 - dx : w0 + dx, nh = corner.indexOf("n") >= 0 ? h0 - dy : h0 + dy;
+          nw = Math.max(20, nw); nh = Math.max(14, nh);
+          if (keepAspect && !ev.shiftKey) nh = nw * (h0 / w0);
+          var wp = nw / pr.width * 100, hp = nh / pr.height * 100;
+          var l = corner.indexOf("w") >= 0 ? l0 + (w0 - nw) / pr.width * 100 : l0, t = corner.indexOf("n") >= 0 ? t0 + (h0 - nh) / pr.height * 100 : t0;
+          el.style.width = round(wp) + "%"; if (el.querySelector("img") || el.style.height) el.style.height = round(hp) + "%"; el.style.left = round(l) + "%"; el.style.top = round(t) + "%";
+        } else {
+          var cw = parent.clientWidth || pr.width; var nw2 = clamp(w0 + dx, 40, cw);
+          var pct = Math.round(nw2 / cw * 100 / 5) * 5; pct = clamp(pct, 10, 100);
+          if (ev.altKey) pct = Math.round(nw2 / cw * 100);
+          if (el.classList.contains("kt-video") || el.classList.contains("kt-canvas") || el.classList.contains("kt-cols") || el.tagName === "TABLE" || el.tagName === "DIV") el.style.width = pct + "%";
+          else { el.style.width = pct + "%"; }
+          if (el.tagName === "FIGURE" || el.tagName === "DIV") { el.style.maxWidth = "100%"; }
+        }
+        drawOverlay();
+      }
+      function up() { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); snap(true); refreshSideLight(); }
+      document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+    }
+    // ブロックの並べ替え（掴む部分をドラッグ）
+    function startMove(e, el) {
+      e.preventDefault(); e.stopPropagation();
+      if (el.classList.contains("kt-item")) { startFree(e, el); return; }
+      el.classList.add("kt-drag"); var target = null, before = true, into = false;
+      function move(ev) {
+        var t = document.elementFromPoint(ev.clientX, ev.clientY); var b = t ? blockOf(t) : null;
+        while (b && (b === el || el.contains(b))) b = b.parentNode === doc ? null : blockOf(b.parentNode);
+        if (!b) {   // ブロックの間のすき間に落としたときは、いちばん近いブロックの前後に入れる
+          var pr0 = paper.getBoundingClientRect(), best = null, bd = 1e9;
+          if (ev.clientX >= pr0.left && ev.clientX <= pr0.right) Array.prototype.forEach.call(doc.children, function (c) { if (c === el) return; var r0 = c.getBoundingClientRect(), d0 = ev.clientY < r0.top ? r0.top - ev.clientY : ev.clientY > r0.bottom ? ev.clientY - r0.bottom : 0; if (d0 < bd) { bd = d0; best = c; } });
+          if (best && bd < 80) b = best;
+        }
+        target = b; into = false;
+        if (!b) { drop.hidden = true; return; }
+        var r = b.getBoundingClientRect(), pad = Math.min(14, r.height / 4);
+        var container = b.classList.contains("kt-col") || b.classList.contains("kt-callout") || b.tagName === "DETAILS" || b.tagName === "BLOCKQUOTE" || b.classList.contains("kt-bg-panel");
+        if (container && ev.clientY > r.top + pad && ev.clientY < r.bottom - pad && !(t && t.closest && t.closest("p,h2,h3,h4,ul,ol,table,figure") && t.closest("p,h2,h3,h4,ul,ol,table,figure") !== b && b.contains(t.closest("p,h2,h3,h4,ul,ol,table,figure")))) { into = true; }
+        before = ev.clientY < r.top + r.height / 2;
+        var pr = paper.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        drop.hidden = false; drop.className = "kte-dropline" + (into ? " into" : "");
+        drop.style.left = r.left + "px"; drop.style.width = r.width + "px"; drop.style.top = (into ? r.top : (before ? r.top : r.bottom)) + "px"; drop.style.height = into ? r.height + "px" : "";
+      }
+      function up() {
+        document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); drop.hidden = true; el.classList.remove("kt-drag");
+        if (target && target !== el) {
+          if (into) target.appendChild(el); else if (before) target.before(el); else target.after(el);
+          snap(true);
+        }
+        select(el);
+      }
+      document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+    }
+
+    /* ---------- レイアウトの操作（段組み・複製・削除・移動） ---------- */
+    function wrapCols(el, n, cls) {
+      var cols = h("div", { class: "kt-cols" + (cls ? " " + cls : "") });
+      for (var i = 0; i < n; i++) cols.appendChild(h("div", { class: "kt-col" }));
+      el.before(cols); cols.firstChild.appendChild(el);
+      for (var j = 1; j < n; j++) cols.children[j].appendChild(h("p", { html: "<br>" }));
+      snap(true); select(cols);
+    }
+    function unwrapCols(cols) {
+      var nodes = []; Array.prototype.forEach.call(cols.querySelectorAll(":scope>.kt-col"), function (c) { while (c.firstChild) nodes.push(c.firstChild), c.removeChild(c.firstChild); });
+      nodes.forEach(function (n) { if (!(n.nodeType === 1 && isEmptyP(n))) cols.before(n); }); cols.remove(); snap(true); select(null);
+    }
+    function dup(el) { var c = el.cloneNode(true); c.classList.remove("kt-sel", "kt-hov"); el.after(c); snap(true); select(c); }
+    function del(el) { var nx = el.nextElementSibling || el.previousElementSibling || el.parentNode; el.remove(); if (!doc.children.length) doc.appendChild(h("p", { html: "<br>" })); snap(true); select(nx !== doc && doc.contains(nx) ? blockOf(nx) : null); }
+    function nudge(el, dir) {
+      var sib = dir < 0 ? el.previousElementSibling : el.nextElementSibling; if (!sib) return;
+      if (dir < 0) sib.before(el); else sib.after(el); snap(true); select(el); scrollInto(el);
+    }
+    function parentBlock(el) { var p = el.parentNode; return p && p !== doc ? blockOf(p) : null; }
+    function lbtn(label, title, fn) { return h("button", { type: "button", class: "kte-lb", title: title, on: { click: function () { if (S.sel) fn(S.sel); } } }, label); }
+    function refreshLayoutBar() {
+      layoutbar.hidden = S.mode !== "layout";
+      if (S.mode !== "layout") return;
+      var el = S.sel;
+      layoutbar.replaceChildren(
+        h("span", { class: "kte-lb-t", text: el ? "選択中：" + describe(el) : "ブロックをクリックして選びます" }),
+        lbtn("↑", "上へ", function (e) { nudge(e, -1); }), lbtn("↓", "下へ", function (e) { nudge(e, 1); }),
+        lbtn("親", "ひとつ外側を選ぶ", function (e) { var p = parentBlock(e); if (p) select(p); }),
+        lbtn("複製", "コピーを下に作る", dup), lbtn("削除", "このブロックを消す", del),
+        lbtn("2段に", "このブロックを2段組みの左へ入れる", function (e) { wrapCols(e, 2); }), lbtn("3段に", "3段組みに入れる", function (e) { wrapCols(e, 3); }),
+        lbtn("段組み解除", "段組みをばらす", function (e) { var c = e.classList.contains("kt-cols") ? e : e.closest(".kt-cols"); if (c && doc.contains(c)) unwrapCols(c); }),
+        lbtn("左寄せ", "左に寄せる", function (e) { setAlign(e, "left"); }), lbtn("中央", "中央に置く", function (e) { setAlign(e, "center"); }), lbtn("右寄せ", "右に寄せる", function (e) { setAlign(e, "right"); }),
+        lbtn("回り込み左", "文章を右に回り込ませる（画像を左へ）", function (e) { setAlign(e, "wrapl"); }), lbtn("回り込み右", "文章を左に回り込ませる（画像を右へ）", function (e) { setAlign(e, "wrapr"); })
+      );
+    }
+    function setAlign(el, a) {
+      if (el.classList.contains("kt-item")) return;
+      var fig = el.tagName === "FIGURE" || el.tagName === "IMG" || el.classList.contains("kt-video") || el.classList.contains("kt-canvas") || el.tagName === "TABLE" || el.classList.contains("kt-cols") || el.tagName === "DIV";
+      var cls = ["kt-left", "kt-right", "kt-wrapl", "kt-wrapr", "kt-center"];
+      if (el.tagName === "FIGURE") { cls.forEach(function (c) { el.classList.remove(c); }); if (a !== "center") el.classList.add({ left: "kt-left", right: "kt-right", wrapl: "kt-wrapl", wrapr: "kt-wrapr" }[a]); }
+      else if (fig && (el.classList.contains("kt-video") || el.classList.contains("kt-canvas") || el.tagName === "TABLE" || el.classList.contains("kt-cols") || el.tagName === "DIV")) {
+        el.style.marginLeft = a === "left" || a === "wrapl" ? "0" : "auto"; el.style.marginRight = a === "right" || a === "wrapr" ? "0" : "auto";
+        if (a === "wrapl") { el.style.float = "left"; el.style.marginRight = "1.3em"; } else if (a === "wrapr") { el.style.float = "right"; el.style.marginLeft = "1.3em"; } else el.style.float = "none";
+        if (!el.style.width) el.style.width = "50%";
+      } else { el.style.textAlign = a === "wrapl" ? "left" : a === "wrapr" ? "right" : a; }
+      snap(true); select(el);
+    }
+
+    /* ---------- 右の設定（インスペクター）と各タブ ---------- */
+    var tabs = ["部品", "設定", "目次", "画像"];
+    var tabBtns = {}, tabPanes = {};
+    var tabBar = h("div", { class: "kte-tabs", role: "tablist" });
+    tabs.forEach(function (t) {
+      tabBtns[t] = h("button", { type: "button", role: "tab", class: "kte-tab", text: t, on: { click: function () { showTab(t); } } });
+      tabPanes[t] = h("div", { class: "kte-pane", role: "tabpanel", hidden: true });
+      tabBar.appendChild(tabBtns[t]);
+    });
+    side.append(tabBar); tabs.forEach(function (t) { side.appendChild(tabPanes[t]); });
+    function showTab(t) { tabs.forEach(function (x) { tabBtns[x].setAttribute("aria-selected", String(x === t)); tabPanes[x].hidden = x !== t; }); S.tab = t; if (t === "目次") refreshOutline(); if (t === "画像") opts.refreshLibrary && opts.refreshLibrary(); if (t === "設定") refreshSide(); }
+    // 部品
+    (function () {
+      var pane = tabPanes["部品"], groups = {};
+      BLOCKS.forEach(function (b) { (groups[b.g] = groups[b.g] || []).push(b); });
+      var tpl = h("div", { class: "kte-grp" }, h("h4", { text: "記事のひな形（いまの本文を置き換えます）" }));
+      Object.keys(TEMPLATES).forEach(function (k) { tpl.appendChild(h("button", { type: "button", class: "kte-blk", text: TEMPLATES[k].label, on: { click: function () { opts.confirm("ひな形に置き換えますか？", "いまの本文は消えます（元に戻す で戻せます）。", "置き換える").then(function (ok) { if (ok) { snap(true); setHTML(TEMPLATES[k].html); S.undo = [S.undo[0]]; snap(true); changed(); } }); } } })); });
+      pane.appendChild(h("p", { class: "kte-hint", text: "押すと、いまの位置（選んでいるブロックの次）に入ります。書くモードでは、空の行で「/」を打っても入れられます。" }));
+      Object.keys(groups).forEach(function (g) {
+        var box = h("div", { class: "kte-grp" }, h("h4", { text: g }));
+        groups[g].forEach(function (b) { box.appendChild(h("button", { type: "button", class: "kte-blk", text: b.label, on: { click: function () { addBlock(b); } } })); });
+        pane.appendChild(box);
+      });
+      pane.appendChild(tpl);
+    })();
+    var outlineBox = h("div", { class: "kte-outline" });
+    tabPanes["目次"].append(h("p", { class: "kte-hint", text: "大見出し・中見出しの一覧です。押すと、その場所へ移ります。" }), outlineBox);
+    function refreshOutline() {
+      var rows = []; doc.querySelectorAll("h2,h3").forEach(function (e) { if (e.textContent.trim()) rows.push(e); });
+      outlineBox.replaceChildren();
+      if (!rows.length) outlineBox.appendChild(h("p", { class: "kte-hint", text: "見出しがまだありません。" }));
+      rows.forEach(function (e) { outlineBox.appendChild(h("button", { type: "button", class: "kte-ol kte-ol-" + e.tagName.toLowerCase(), text: e.textContent.trim(), on: { click: function () { select(e); scrollInto(e); e.scrollIntoView({ block: "center" }); } } })); });
+    }
+    var libBox = h("div", { class: "kte-lib" });
+    tabPanes["画像"].append(h("div", { class: "kte-libbar" },
+      h("button", { type: "button", class: "kte-blk kte-primary", text: "画像を取り込む", on: { click: function () { pickFiles(); } } }),
+      h("button", { type: "button", class: "kte-blk", text: "更新", on: { click: function () { opts.refreshLibrary && opts.refreshLibrary(true); } } })),
+      h("p", { class: "kte-hint", text: "押すと本文に入ります。ドラッグして、本文の好きな場所（自由配置の枠の中でも）に置くこともできます。パソコンの画像を、本文へ直接ドラッグ・貼り付けもできます。" }), libBox);
+    function pickFiles() {
+      var inp = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif,image/avif", multiple: true });
+      inp.addEventListener("change", function () { uploadFiles(inp.files); }); inp.click();
+    }
+    function setLibrary(items) {
+      S.library = items || []; libBox.replaceChildren();
+      if (!S.library.length) { libBox.appendChild(h("p", { class: "kte-hint", text: "画像はまだありません。" })); return; }
+      S.library.forEach(function (it) {
+        var im = h("img", { src: API + "/api/v1/kaitai/file/" + it.sha, alt: it.name || "", draggable: "true", loading: "lazy", title: (it.name || "画像") + "（" + (it.w || "?") + "×" + (it.h || "?") + "）" });
+        im.addEventListener("dragstart", function (e) { e.dataTransfer.setData("application/x-kt-image", JSON.stringify({ sha: it.sha, w: it.w, h: it.h })); e.dataTransfer.effectAllowed = "copy"; });
+        var cell = h("button", { type: "button", class: "kte-libcell", on: { click: function () {
+          var s = S.sel; if (S.mode === "layout" && s && s.classList.contains("kt-canvas")) { var item = canvasItemFor(s, it, 50, 50); s.appendChild(item); prepEditable(); snap(true); select(item); }
+          else insertImage(it);
+        } } }, im, h("span", { text: it.used_by && it.used_by.length ? "使用中" : "未使用" }));
+        libBox.appendChild(cell);
+      });
+    }
+    // 設定（選んでいるブロックの見た目）
+    var inspector = h("div", { class: "kte-insp" });
+    tabPanes["設定"].append(inspector);
+    function row(label, input) { return h("label", { class: "kte-row" }, h("span", { text: label }), input); }
+    function styleNum(el, prop, unit, min, max, step, label, def) {
+      var cur = parseFloat(el.style[prop]); var inp = h("input", { type: "range", min: min, max: max, step: step, value: isNaN(cur) ? def : cur });
+      var out = h("output", { text: isNaN(cur) ? "既定" : cur + unit });
+      inp.addEventListener("input", function () { el.style[prop] = inp.value + unit; out.textContent = inp.value + unit; drawOverlay(); });
+      inp.addEventListener("change", function () { snap(true); });
+      var rs = h("button", { type: "button", class: "kte-mini", text: "戻す", on: { click: function () { el.style[prop] = ""; if (!el.getAttribute("style")) el.removeAttribute("style"); snap(true); refreshSide(); drawOverlay(); } } });
+      return h("div", { class: "kte-row kte-rowr" }, h("span", { text: label }), inp, out, rs);
+    }
+    function styleColor(el, prop, label) {
+      var cur = el.style[prop], hex = /^#[0-9a-f]{6}$/i.test(cur) ? cur : "#ffffff";
+      var inp = h("input", { type: "color", value: hex });
+      inp.addEventListener("input", function () { el.style[prop] = inp.value; });
+      inp.addEventListener("change", function () { snap(true); refreshSideLight(); });
+      var rs = h("button", { type: "button", class: "kte-mini", text: "なし", on: { click: function () { el.style[prop] = ""; if (!el.getAttribute("style")) el.removeAttribute("style"); snap(true); refreshSide(); } } });
+      return h("div", { class: "kte-row kte-rowr" }, h("span", { text: label }), inp, h("output", { text: cur ? "指定あり" : "既定" }), rs);
+    }
+    function selectRow(label, options, cur, fn) {
+      var s = h("select"); options.forEach(function (o) { s.appendChild(new Option(o[1], o[0])); }); s.value = cur;
+      s.addEventListener("change", function () { fn(s.value); snap(true); refreshSide(); drawOverlay(); });
+      return row(label, s);
+    }
+    function textRow(label, value, fn, ph) {
+      var i = h("input", { type: "text", value: value || "", placeholder: ph || "" }); i.addEventListener("change", function () { fn(i.value); snap(true); refreshSide(); }); return row(label, i);
+    }
+    function classSwitch(el, label, list) {
+      var cur = ""; list.forEach(function (o) { if (o[0] && el.classList.contains(o[0])) cur = o[0]; });
+      return selectRow(label, list, cur, function (v) { list.forEach(function (o) { if (o[0]) el.classList.remove(o[0]); }); if (v) el.classList.add(v); });
+    }
+    function refreshSideLight() { if (S.tab === "設定") refreshSide(); drawOverlay(); }
+    function refreshSide() {
+      if (!inspector) return;
+      var el = S.sel; inspector.replaceChildren();
+      if (!el || !doc.contains(el)) { inspector.appendChild(h("p", { class: "kte-hint", text: "本文のブロック（段落・画像・枠など）をクリックすると、ここで幅・位置・色などを変えられます。レイアウトモードでは、クリックで選びドラッグで動かせます。" })); return; }
+      inspector.appendChild(h("h4", { text: describe(el) + "の設定" }));
+      var add = function (n) { inspector.appendChild(n); };
+      if (el.classList.contains("kt-item")) {
+        ["left", "top", "width", "height"].forEach(function (p, i) { add(styleNum(el, p, "%", p === "width" || p === "height" ? 3 : -20, p === "width" || p === "height" ? 100 : 100, 0.5, ["左から", "上から", "幅", "高さ"][i], 20)); });
+        add(styleNum(el, "zIndex", "", 0, 20, 1, "重なり（大きいほど手前）", 1)); el.style.zIndex && (el.style.zIndex = el.style.zIndex.replace(/px|%/g, ""));
+        add(styleNum(el, "opacity", "", 0.1, 1, 0.05, "透明度", 1));
+        if (!el.querySelector("img")) { add(styleNum(el, "fontSize", "em", 0.6, 4, 0.1, "文字の大きさ", 1)); add(styleColor(el, "color", "文字色")); add(styleColor(el, "backgroundColor", "背景色")); add(classSwitch(el, "ふち", [["", "なし"], ["kt-label", "ラベル風（背景＋ふち）"]])); }
+        add(styleNum(el, "borderRadius", "px", 0, 60, 1, "角の丸み", 0));
+        add(h("button", { type: "button", class: "kte-blk", text: "手前に出す", on: { click: function () { var m = 1; el.parentNode.querySelectorAll(".kt-item").forEach(function (x) { m = Math.max(m, parseInt(x.style.zIndex) || 1); }); el.style.zIndex = String(Math.min(m + 1, 40)); snap(true); refreshSide(); } } }));
+        return;
+      }
+      if (el.classList.contains("kt-canvas")) {
+        add(selectRow("縦横の比率", [["16 / 9", "16:9（横長）"], ["4 / 3", "4:3"], ["1 / 1", "正方形"], ["3 / 4", "3:4（縦長）"], ["21 / 9", "21:9（ワイド）"], ["2 / 1", "2:1"]], (el.style.aspectRatio || "16 / 9").replace(/\s*\/\s*/, " / "), function (v) { el.style.aspectRatio = v; }));
+        add(styleColor(el, "backgroundColor", "背景色")); add(styleNum(el, "width", "%", 20, 100, 5, "幅", 100));
+        add(h("div", { class: "kte-btnrow" },
+          h("button", { type: "button", class: "kte-blk", text: "文字を足す", on: { click: function () { var it = fromHTML('<div class="kt-item kt-label" style="left:30%;top:40%;width:34%"><p>文字</p></div>'); el.appendChild(it); snap(true); select(it); } } }),
+          h("button", { type: "button", class: "kte-blk", text: "画像を足す", on: { click: function () { opts.pickImage && opts.pickImage(function (it) { var n = canvasItemFor(el, it, 50, 50); el.appendChild(n); prepEditable(); snap(true); select(n); }); } } })));
+        add(h("p", { class: "kte-hint", text: "レイアウトモードで、部品を本体ドラッグで動かし、角で大きさを変えます（Alt で細かく、Shift で縦横比を自由に）。" }));
+        return;
+      }
+      if (el.classList.contains("kt-video")) {
+        var y = el.getAttribute("data-yt");
+        add(h("p", { class: "kte-hint", text: "動画 ID：" + y + "　開始：" + (el.getAttribute("data-start") || 0) + " 秒" }));
+        add(h("button", { type: "button", class: "kte-blk", text: "動画の URL・説明を変える", on: { click: function () { askVideo(el); } } }));
+        add(styleNum(el, "width", "%", 30, 100, 5, "幅", 100));
+        add(selectRow("位置", [["", "中央"], ["left", "左"], ["right", "右"]], el.style.marginLeft === "0px" ? "left" : (el.style.marginRight === "0px" ? "right" : ""), function (v) { el.style.marginLeft = v === "left" ? "0" : "auto"; el.style.marginRight = v === "right" ? "0" : "auto"; }));
+        return;
+      }
+      if (el.tagName === "FIGURE" || el.tagName === "IMG") {
+        var img = el.tagName === "IMG" ? el : el.querySelector("img");
+        add(styleNum(el, "width", "%", 10, 100, 5, "幅", 100));
+        add(selectRow("位置・回り込み", [["", "中央"], ["kt-left", "左"], ["kt-right", "右"], ["kt-wrapl", "左（文章が右に回り込む）"], ["kt-wrapr", "右（文章が左に回り込む）"]], ["kt-left", "kt-right", "kt-wrapl", "kt-wrapr"].filter(function (c) { return el.classList.contains(c); })[0] || "", function (v) { ["kt-left", "kt-right", "kt-wrapl", "kt-wrapr"].forEach(function (c) { el.classList.remove(c); }); if (v) el.classList.add(v); }));
+        add(classSwitch(el, "飾り", [["", "なし"], ["kt-frame", "額縁"], ["kt-shadow", "影"], ["kt-round", "丸く切り抜く"]]));
+        if (img) {
+          add(textRow("画像の説明（代替文）", img.getAttribute("alt"), function (v) { img.setAttribute("alt", v.slice(0, 200)); }, "読み上げ用の説明"));
+          var cap = el.querySelector("figcaption");
+          add(textRow("キャプション", cap ? cap.textContent : "", function (v) { var c = el.querySelector("figcaption"); if (!v) { if (c) c.remove(); return; } if (!c) { c = document.createElement("figcaption"); el.appendChild(c); } c.textContent = v; }, "画像の下に出す文字"));
+        }
+        add(h("button", { type: "button", class: "kte-blk", text: "文章の回り込みを終わらせる", on: { click: function () { var c = fromHTML('<hr class="kt-clear">'); el.after(c); snap(true); } } }));
+        return;
+      }
+      if (el.classList.contains("kt-cols")) {
+        add(classSwitch(el, "列の比率", [["", "2列（1:1）"], ["kt-c3", "3列"], ["kt-c4", "4列"], ["kt-c21", "2:1"], ["kt-c12", "1:2"], ["kt-c31", "3:1"], ["kt-c13", "1:3"]]));
+        add(styleNum(el, "gap", "em", 0, 4, 0.1, "列のすき間", 1.2));
+        add(h("div", { class: "kte-btnrow" },
+          h("button", { type: "button", class: "kte-blk", text: "列を足す", on: { click: function () { el.appendChild(h("div", { class: "kt-col" }, h("p", { html: "<br>" }))); snap(true); drawOverlay(); } } }),
+          h("button", { type: "button", class: "kte-blk", text: "最後の列を消す", on: { click: function () { var cs = el.querySelectorAll(":scope>.kt-col"); if (cs.length > 1) { cs[cs.length - 1].remove(); snap(true); drawOverlay(); } } } })));
+        add(classSwitch(el, "スマホ", [["", "1列に積む"], ["kt-keep2", "2列のまま"]]));
+        add(styleColor(el, "backgroundColor", "背景色"));
+        return;
+      }
+      if (el.classList.contains("kt-callout")) {
+        var cur = ""; CALLOUTS.forEach(function (c) { if (el.classList.contains("kt-" + c[0])) cur = c[0]; });
+        add(selectRow("種類", CALLOUTS.map(function (c) { return [c[0], c[1]]; }), cur || "info", function (v) { CALLOUTS.forEach(function (c) { el.classList.remove("kt-" + c[0]); }); el.classList.add("kt-" + v); }));
+      }
+      if (el.tagName === "TABLE") {
+        add(h("div", { class: "kte-btnrow" },
+          h("button", { type: "button", class: "kte-blk", text: "行を足す", on: { click: function () { var tb = el.tBodies[0] || el; var cols = el.rows[0] ? el.rows[0].cells.length : 1; var tr = h("tr"); for (var i = 0; i < cols; i++) tr.appendChild(h("td", { text: "　" })); tb.appendChild(tr); snap(true); drawOverlay(); } } }),
+          h("button", { type: "button", class: "kte-blk", text: "列を足す", on: { click: function () { Array.prototype.forEach.call(el.rows, function (r, i) { r.appendChild(h(r.parentNode.tagName === "THEAD" ? "th" : "td", { text: r.parentNode.tagName === "THEAD" ? "項目" : "　" })); }); snap(true); drawOverlay(); } } }),
+          h("button", { type: "button", class: "kte-blk", text: "最後の行を消す", on: { click: function () { if (el.rows.length > 1) { el.deleteRow(-1); snap(true); drawOverlay(); } } } }),
+          h("button", { type: "button", class: "kte-blk", text: "最後の列を消す", on: { click: function () { if (el.rows[0] && el.rows[0].cells.length > 1) { Array.prototype.forEach.call(el.rows, function (r) { r.deleteCell(-1); }); snap(true); drawOverlay(); } } } })));
+        add(styleNum(el, "width", "%", 30, 100, 5, "幅", 100));
+      }
+      if (el.tagName === "A" || (el.querySelector && el.querySelector("a.kt-btn") && el.children.length === 1)) {
+        var a = el.tagName === "A" ? el : el.querySelector("a.kt-btn");
+        add(h("button", { type: "button", class: "kte-blk", text: "ボタンの文字・リンク先を変える", on: { click: function () { askButton(a); } } }));
+        add(classSwitch(a, "形", [["", "塗りつぶし"], ["kt-ghost", "ふちだけ"]]));
+      }
+      add(selectRow("文字の位置", [["", "既定（左）"], ["left", "左"], ["center", "中央"], ["right", "右"], ["justify", "両端"]], el.style.textAlign || "", function (v) { el.style.textAlign = v; }));
+      if (!/^(HR|TABLE)$/.test(el.tagName)) add(styleNum(el, "fontSize", "em", 0.6, 4, 0.05, "文字の大きさ", 1));
+      add(styleColor(el, "color", "文字色")); add(styleColor(el, "backgroundColor", "背景色"));
+      add(styleNum(el, "marginTop", "em", 0, 6, 0.1, "上の余白", 1)); add(styleNum(el, "marginBottom", "em", 0, 6, 0.1, "下の余白", 1));
+      add(styleNum(el, "paddingTop", "em", 0, 4, 0.1, "内側の余白（上下）", 0)); el.style.paddingTop && null;
+      add(styleNum(el, "borderRadius", "px", 0, 40, 1, "角の丸み", 0));
+      if (!/^(HR|TABLE|UL|OL)$/.test(el.tagName)) add(styleNum(el, "width", "%", 10, 100, 5, "幅", 100));
+      if (/^H[2-4]$/.test(el.tagName)) add(selectRow("見出しの大きさ", [["H2", "大見出し"], ["H3", "中見出し"], ["H4", "小見出し"]], el.tagName, function (v) { var n = document.createElement(v.toLowerCase()); while (el.firstChild) n.appendChild(el.firstChild); Array.prototype.forEach.call(el.attributes, function (a) { n.setAttribute(a.name, a.value); }); el.replaceWith(n); S.sel = n; n.classList.add("kt-sel"); }));
+    }
+
+    /* ---------- バー（モード切替・戻す・幅・プレビューなど） ---------- */
+    function modeBtn(id, label, title) {
+      return h("button", { type: "button", role: "tab", class: "kte-mode", "data-mode": id, title: title, text: label, on: { click: function () { setMode(id); } } });
+    }
+    modebar.append(modeBtn("write", "書く", "文字を打って書くモード"), modeBtn("layout", "レイアウト", "部品を選んで動かすモード（エディターモード）"), modeBtn("html", "HTML", "HTMLを直接書くモード"));
+    Array.prototype.forEach.call(modebar.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.mode === S.mode)); });
+    var widthSel = h("select", { class: "kte-sel", title: "画面の幅（見え方の確認）", "aria-label": "画面の幅" });
+    [["pc", "パソコン幅"], ["tab", "タブレット幅"], ["sp", "スマホ幅"]].forEach(function (o) { widthSel.appendChild(new Option(o[1], o[0])); });
+    widthSel.addEventListener("change", function () { setWidth(widthSel.value); });
+    function setWidth(w) { S.width = w; root.setAttribute("data-width", w); widthSel.value = w; setTimeout(drawOverlay, 50); }
+    var findBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "検索・置換", on: { click: function () { findDialog(); } } });
+    var previewBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "プレビュー", on: { click: function () { opts.preview && opts.preview(getHTML()); } } });
+    var undoBtn = h("button", { type: "button", class: "kte-b", text: "↶", title: "元に戻す (Ctrl+Z)", "aria-label": "元に戻す", on: { click: undo } });
+    var redoBtn = h("button", { type: "button", class: "kte-b", text: "↷", title: "やり直す (Ctrl+Y)", "aria-label": "やり直す", on: { click: redo } });
+    var imgBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "画像", title: "画像を取り込む", on: { click: function () { pickFiles(); } } });
+    var tidyBtn = h("button", { type: "button", class: "kte-b kte-wide", text: "HTMLを整える", title: "許可されていない記述を取り除き、読みやすく並べ直す", hidden: true, on: { click: function () { code.value = pretty(cleanForSave(code.value, true)); codeChanged(); opts.say && opts.say("HTMLを整えました（許可されていない記述は取り除かれます）", "ok"); } } });
+    var snipSel = h("select", { class: "kte-sel", title: "HTMLの部品を入れる", "aria-label": "HTMLの部品", hidden: true });
+    snipSel.appendChild(new Option("部品を入れる…", ""));
+    BLOCKS.filter(function (b) { return b.html; }).forEach(function (b) { snipSel.appendChild(new Option(b.label, b.id)); });
+    snipSel.addEventListener("change", function () { var b = BLOCKS.filter(function (x) { return x.id === snipSel.value; })[0]; snipSel.value = ""; if (!b) return; insertAtCursor(code, pretty(b.html) + "\n"); codeChanged(); });
+    function insertAtCursor(ta, text) { var s = ta.selectionStart, e = ta.selectionEnd; ta.value = ta.value.slice(0, s) + text + ta.value.slice(e); ta.selectionStart = ta.selectionEnd = s + text.length; ta.focus(); }
+    bar.append(modebar, h("span", { class: "kte-sep" }), undoBtn, redoBtn, h("span", { class: "kte-sep" }), imgBtn, findBtn, previewBtn, tidyBtn, snipSel, widthSel, info);
+    var fmtRow = h("div", { class: "kte-fmtrow" }, fmtbar); root.insertBefore(fmtRow, main);
+    function updateInfo() {
+      var txt = S.mode === "html" ? codePrev.textContent : doc.textContent; var imgs = (S.mode === "html" ? codePrev : doc).querySelectorAll("img").length;
+      info.textContent = "文字数 " + txt.replace(/\s/g, "").length + "　画像 " + imgs;
+    }
+    function setMode(m) {
+      if (m === S.mode) return;
+      if (S.mode === "html") { Core.render(doc, cleanForSave(code.value, true), { editing: true }); prepEditable(); snap(true); }
+      if (m === "html") { snap(); code.value = pretty(getHTML()); renderCodePrev(); select(null); }
+      S.mode = m; root.setAttribute("data-mode", m);
+      doc.contentEditable = m === "write" ? "true" : "false";
+      codeWrap.hidden = m !== "html"; stage.hidden = m === "html"; fmtRow.hidden = m !== "write"; tidyBtn.hidden = snipSel.hidden = m !== "html";
+      Array.prototype.forEach.call(modebar.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.mode === m)); });
+      if (m !== "layout") { layoutbar.hidden = true; overlay.replaceChildren(); }
+      if (m === "layout") { refreshLayoutBar(); drawOverlay(); }
+      if (m === "write") { setTimeout(function () { doc.focus({ preventScroll: true }); }, 0); }
+      updateInfo(); bubble.hidden = true; slashClose();
+      if (opts.onMode) opts.onMode(m);
+    }
+    function renderCodePrev() { Core.render(codePrev, cleanForSave(code.value, true), { editing: true }); }
+    var codeTimer = 0;
+    function codeChanged() { clearTimeout(codeTimer); codeTimer = setTimeout(function () { renderCodePrev(); updateInfo(); }, 200); changed(); }
+    code.addEventListener("input", codeChanged);
+    code.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") { e.preventDefault(); insertAtCursor(code, "  "); codeChanged(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); opts.onSave && opts.onSave(); }
+    });
+    function findDialog() {
+      opts.ask({ title: "検索・置換", note: "本文の文字（HTMLの記号は対象外）を、まとめて置き換えます。", fields: [{ key: "f", label: "探す文字", value: "" }, { key: "r", label: "置き換える文字", value: "" }], ok: "すべて置換" }).then(function (v) {
+        if (!v || !v.f) return;
+        var n = 0;
+        if (S.mode === "html") { var parts = code.value.split(v.f); n = parts.length - 1; if (n) { code.value = parts.join(v.r); codeChanged(); } }
+        else {
+          var tw = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT), nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+          nodes.forEach(function (t) { if (t.nodeValue.indexOf(v.f) >= 0) { var c = t.nodeValue.split(v.f).length - 1; n += c; t.nodeValue = t.nodeValue.split(v.f).join(v.r); } });
+          if (n) snap(true);
+        }
+        opts.say && opts.say(n ? n + " か所を置き換えました" : "見つかりませんでした", n ? "ok" : "bad");
+      });
+    }
+    // 画面の外から来た操作（キー）
+    root.addEventListener("keydown", function (e) {
+      if (e.target === code || e.target === doc) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); opts.onSave && opts.onSave(); }
+      if (S.mode === "layout" && S.sel && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) {
+        if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); del(S.sel); }
+        else if (e.key === "ArrowUp" && e.altKey) { e.preventDefault(); nudge(S.sel, -1); }
+        else if (e.key === "ArrowDown" && e.altKey) { e.preventDefault(); nudge(S.sel, 1); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { e.preventDefault(); dup(S.sel); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+        else if (e.key === "Escape") select(null);
+      }
+    });
+    root.setAttribute("tabindex", "-1");
+    stage.addEventListener("pointerdown", function (e) { if (S.mode === "layout" && (e.target === stage || e.target === paper)) select(null); });
+
+    showTab("部品"); setMode("write"); setWidth("pc");
+    return {
+      setHTML: setHTML, getHTML: getHTML, setMode: setMode, getMode: function () { return S.mode; }, undo: undo, redo: redo, snap: snap, focus: function () { doc.focus(); },
+      setLibrary: setLibrary, insertImage: insertImage, uploadFiles: uploadFiles, showTab: showTab, pickFiles: pickFiles,
+      isDirty: function () { return getHTML() !== S.undo[0] && getHTML() !== S.base; }, markClean: function () { S.base = getHTML(); },
+      getSelected: function () { return S.sel; }, selectEl: select, doc: doc, root: root, destroy: function () { clearTimeout(S.changeTimer); },
+      templates: TEMPLATES, text: function () { return doc.textContent; }
+    };
+  }
+  window.PTKaitaiEditor = { create: create, comboHtml: comboHtml };
+})();
