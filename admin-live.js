@@ -264,7 +264,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
  const autoHelp={
   NO_MONITOR:['監視対象外','設定は保存されています。現行の監視許可または有効な照合記録を確認できないため、配信を取得していません。'],
   PRIOR_REVIEW:['前回の照合を要確認','以前の照合結果を保護しています。本人の最新URLを確認してください。同じIDは自動で再取得しません。'],
-  QUEUED:['照合予約済み','通常の配信確認後、取得枠に余裕があるときに1件ずつ照合します。'],
+  QUEUED:['照合予約済み','通常の配信確認後、通信枠に余裕があるときに照合します。再予約は不要です。'],
   CLAIMED:['処理中・結果待ち','送信準備を記録しました。表示が変わらない場合は管理記録を確認してください。再送はしません。'],
   UNCERTAIN:['照合結果が未確定','通信または本人情報を確認できませんでした。重複取得を避けるため自動再送を停止しました。'],
   NOT_FOUND:['公式IDが見つかりません','本人のチャンネルで最新のURLを確認してください。同じURLは自動で再取得しません。'],
@@ -275,9 +275,16 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
   EXPIRED:['取得許可の期限切れ','古い予約を新しい許可に引き継いで送信することはありません。'],
   ACTIVE:['監視対象に追加済み','対象のゲームの配信を検出すると掲載し、終了を確認すると非表示にします。']
  };
+ function trialOpen(e){
+  return e?.trial07===true&&['READY','FULL'].includes(e.state)&&e.maximum===100&&
+   e.trial_until===1798761600&&Number.isSafeInteger(e.available)&&e.available>=0&&e.available<=56&&
+   Number.isSafeInteger(e.queued)&&e.queued>=0&&e.queued<=56&&e.live_only===true;
+ }
  function enrollmentInfo(){
   const e=enrollment;
   if(!e)return '';
+  if(trialOpen(e))return 'Twitch 試行中　監視上限100人 ／ 照合待ち '+e.queued+'人 ／ 新規予約可能 '+e.available+'人。'+
+   '通常監視を優先し、通信枠に余裕があるときにまとめて照合します。2027年1月1日 午前9時（日本時間）に通常設定に戻ります。';
   if(e.state==='READY'&&[e.daily_left,e.total_left,e.maximum].every(Number.isSafeInteger))
    return 'Twitch 新規ID照合　今日の残り '+e.daily_left+'件（日本時間9時更新） ／ 許可期間の残り '+e.total_left+'件（予約 '+(e.queued||0)+'件） ／ 監視上限 '+e.maximum+'人';
   return ({NO_SCOPE:'新規IDの取得許可は0件です。監視対象を追加するには新しい署名付き許可が必要です。',
@@ -295,7 +302,8 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
  }
  function canQueue(r){
   return r.provider==='twitch'&&!r.paused&&(!r.auto_state||['CANCELLED','EXPIRED'].includes(r.auto_state))&&r.channel_id===null&&(owner(r)||standaloneCandidate(r))&&
-   enrollment?.state==='READY'&&Number.isSafeInteger(enrollment.total_left)&&enrollment.total_left>(enrollment.queued||0);
+   enrollment?.state==='READY'&&(enrollment.trial07===true?trialOpen(enrollment)&&enrollment.available>0:
+    Number.isSafeInteger(enrollment.total_left)&&enrollment.total_left>(enrollment.queued||0));
  }
  function explain(r){
   if(r.provider==='twitch'&&!r.paused&&Object.hasOwn(autoHelp,r.auto_state)){
@@ -343,7 +351,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
  }
  function useHistory(d,began){
   if(!authorized()||document.hidden||d?.schema!==6||!posInt(d.at)||!posInt(d.until)||d.until<=d.at||d.until-d.at>120||
-     !d.rows||typeof d.rows!=='object'||Array.isArray(d.rows)||Object.keys(d.rows).length>16)return;
+     !d.rows||typeof d.rows!=='object'||Array.isArray(d.rows)||Object.keys(d.rows).length>56)return;
   const ttl=(d.until-d.at)*1000-(performance.now()-began);
   if(ttl<=0)return;
   const parsed=new Map();
@@ -514,7 +522,8 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
     panel.append(text('h4','プレイヤー登録は不要です'),
      text('p','公式IDを照合し、鉄拳8の配信中だけ表示します。プロフィールは作成・変更・公開しません。'),
      label,actions);
-    if(!enrollment.daily_left)panel.append(text('p','本日の照合枠は使用済みです。予約後、日本時間の午前9時以降に順番に照合します。'));
+    if(trialOpen(enrollment))panel.append(text('p',enrollmentInfo()));
+    else if(!enrollment.daily_left)panel.append(text('p','本日の照合枠は使用済みです。予約後、日本時間の午前9時以降に順番に照合します。'));
     else panel.append(text('small','本日の照合枠は残り'+enrollment.daily_left+'件です。通常の配信確認後に順番に照合します。'));
    }else panel.append(text('p',help),group(reload));
    const extra=text('div',''),optional=more('プレイヤーにも連携する（任意）',extra);
@@ -537,7 +546,7 @@ dialog .ptla-owner-check input[type=checkbox]{width:1.2rem;height:1.2rem;flex:no
    label.append(check,text('span','上のリンクが本人のチャンネルであることを確認し、公式IDが一致したら掲載を許可します。'));
    panel.append(text('h4','本人のチャンネルを確認'),text('p','リンク先と公開プレイヤーを確認してください。予約後は通常の配信確認に合わせて公式IDを取得します。対象ゲームの配信中だけ表示します。'),
     text('p',enrollmentInfo()),label,group(submit));
-   if(!enrollment.daily_left)panel.append(text('p','今日の照合枠は残っていません。次の枠まで待機します。'));
+   if(!trialOpen(enrollment)&&!enrollment.daily_left)panel.append(text('p','今日の照合枠は残っていません。次の枠まで待機します。'));
    return;
   }
   if(enrollment&&enrollment.state!=='FIXED'){
