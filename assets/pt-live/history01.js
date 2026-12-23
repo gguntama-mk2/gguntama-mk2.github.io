@@ -45,19 +45,20 @@
   const who=channel?(d.channels.find(c=>c.login===channel)?.name||channel)+'　':'';
   const sum=$('live-past-summary');sum.replaceChildren();
   const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
-  fact(who+'配信回数',s.streams+'回');fact('総配信時間',dur(s.seconds));if(!channel)fact('配信者',s.channels+'人');
+  fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
   if(ok(s.live)&&s.live)fact('配信中',s.live+'件');
   $('live-past-all').hidden=!channel;
   const body=$('live-past-rows');body.replaceChildren();
   for(const r of d.items){
    const tr=el('tr');
-   const name=el('td','','ptl-past-name'),b=el('button',r.name);b.type='button';b.title=r.name+' の配信履歴だけを表示';b.addEventListener('click',()=>{channel=r.login;load(1);});name.append(b);
+   const name=el('td','','ptl-past-name'),b=el('a',r.name);b.href='https://www.twitch.tv/'+r.login;b.target='_blank';b.rel='noopener noreferrer';b.title=r.name+' のチャンネルを開く';name.append(b);
    const title=el('td','','ptl-past-title'),icon=twitchIcon();
-   const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href='https://www.twitch.tv/'+r.login;a.target='_blank';a.rel='noopener noreferrer';
+   const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href='https://www.twitch.tv/'+r.login+'/videos?filter=archives&sort=time';a.target='_blank';a.rel='noopener noreferrer';a.title='アーカイブ（過去の配信）を開く';
    title.append(icon,a);if(r.titles.length>1)title.append(el('small','ほか'+(r.titles.length-1)+'件のタイトル','ptl-past-more'));
    const when=el('td','','ptl-past-when');
-   const endTxt=r.end===null?'配信中':(day(r.end)===day(r.start)?'':day(r.end)+' ')+hm(r.end);
-   when.append(el('span',day(r.start)+' '+hm(r.start)),el('span','〜 '+endTxt));
+   const dn=t=>Math.floor((t+9*3600)/86400),gap=r.end===null?0:dn(r.end)-dn(r.start);
+   const endTxt=r.end===null?'配信中':(gap===0?'':gap===1?'翌':day(r.end)+' ')+hm(r.end);
+   when.textContent=day(r.start)+' '+hm(r.start)+' 〜 '+endTxt;
    const len=el('td',dur(r.seconds),'ptl-past-len');
    if(r.end===null)len.append(el('small','（継続中）'));
    tr.append(name,title,when,len);body.append(tr);
