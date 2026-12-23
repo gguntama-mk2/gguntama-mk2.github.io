@@ -397,7 +397,16 @@ if(Array.isArray(m.off))o.off=m.off.filter(function(c){return typeof c==="string
 function cleanMoves(list){if(!Array.isArray(list)||list.length>MAX_MOVES)return null;var out=[],seen={};for(var i=0;i<list.length;i++){var m=cleanMove(list[i]);if(!m||seen[m.k])return null;seen[m.k]=1;out.push(m);}
 return out;}
 function setMoves(c,moves){c.moves=moves;c.ks=new Set();moves.forEach(function(raw,idx){c.ks.add(typeof moveId==="function"?moveId(raw,idx):raw.k);});}
-function rerender(keepRows){try{if(typeof renderChars==="function")renderChars();if(keepRows)return;if(typeof renderTable==="function")renderTable();else if(typeof buildMoves==="function"){buildMoves();renderTop();renderList();}}catch(e){console.error("[PTOVR] 描き直しに失敗しました",e);}}
+function rerender(keepRows,changed){try{
+ // A move override changes the bookmark count, not the character's portrait.
+ if(keepRows&&changed&&CHD.el?.isConnected&&CHD.launch?.isConnected){
+  const box=document.getElementById("chars");
+  if(box&&box.childElementCount===CHARACTERS.length&&CHARACTERS.every(c=>charBtns[c.id]?.parentNode===box&&chdBtns[c.id]?.isConnected&&charBtns[c.id].getAttribute("aria-pressed")===String(c.id===current))){
+   changed.forEach(rvBadge);
+   return;
+  }
+ }
+ if(typeof renderChars==="function")renderChars();if(keepRows)return;if(typeof renderTable==="function")renderTable();else if(typeof buildMoves==="function"){buildMoves();renderTop();renderList();}}catch(e){console.error("[PTOVR] 描き直しに失敗しました",e);}}
 function apply(payload){var chars=payload&&payload.characters;if(!chars||typeof chars!=="object"||typeof CHARACTERS==="undefined"){st.status="bad-shape";return;}
 var applied=[],deferred=[];CHARACTERS.forEach(function(c){if(!Object.prototype.hasOwnProperty.call(chars,c.id))return;var o=chars[c.id],moves=o&&cleanMoves(o.moves);if(!moves){console.warn("[PTOVR] 形が正しくないので、"+c.id+" は元のデータのままにします");return;}
 if(typeof PTMV!=="undefined"&&PTMV.isLazy&&PTMV.isLazy(c.id)){setMoves(c,moves);deferred.push(c.id);return;}
@@ -408,7 +417,7 @@ if(JSON.stringify(moves)===JSON.stringify(c.moves))return;setMoves(c,moves);appl
  body&&body.firstElementChild&&body.firstElementChild.hasAttribute("data-k")&&
  !document.documentElement.hasAttribute("data-page")&&name&&
  CHARACTERS.some(c=>c.id===current&&c.name===name.textContent&&!PTMV.isLazy(c.id)&&c.moves.length===body.childElementCount);
- rerender(keep);
+ rerender(keep,applied.concat(deferred));
 }}
 function whenReady(fn){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fn);else fn();}
 if(PREVIEW){window.addEventListener("message",function(ev){if(ev.source!==window.parent||ev.origin!==location.origin)return;var d=ev.data;if(!d||d.type!=="pt-preview"||typeof d.char!=="string")return;var c=(window.CHARACTERS||CHARACTERS).find(function(x){return x.id===d.char;}),moves=cleanMoves(d.moves);if(!c|| !moves)return;setMoves(c,moves);if(typeof selectChar==="function")selectChar(c.id);else{current=c.id;if(typeof hidePop==="function")hidePop();}
