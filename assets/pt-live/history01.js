@@ -46,7 +46,7 @@
   const sum=$('live-past-summary');sum.replaceChildren();
   const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
   fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
-  if(ok(s.live)&&s.live)fact('配信中',s.live+'件');
+  if(ok(d.observed_at))fact('履歴の最終確認',day(d.observed_at)+' '+hm(d.observed_at));
   $('live-past-all').hidden=!channel;
   const body=$('live-past-rows');body.replaceChildren();
   for(const r of d.items){
@@ -56,11 +56,12 @@
    const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href='https://www.twitch.tv/'+r.login+'/videos?filter=archives&sort=time';a.target='_blank';a.rel='noopener noreferrer';a.title='アーカイブ（過去の配信）を開く';
    title.append(icon,a);if(r.titles.length>1)title.append(el('small','ほか'+(r.titles.length-1)+'件のタイトル','ptl-past-more'));
    const when=el('td','','ptl-past-when');
-   const dn=t=>Math.floor((t+9*3600)/86400),gap=r.end===null?0:dn(r.end)-dn(r.start);
-   const endTxt=r.end===null?'配信中':(gap===0?'':gap===1?'翌':day(r.end)+' ')+hm(r.end);
-   when.textContent=day(r.start)+' '+hm(r.start)+' 〜 '+endTxt;
+   // This separate, ten-minute history response cannot certify a current stream.
+   const until=r.last_seen,dn=t=>Math.floor((t+9*3600)/86400),gap=dn(until)-dn(r.start);
+   const lastTxt=(gap===0?'':gap===1?'翌':day(until)+' ')+hm(until);
+   when.textContent=day(r.start)+' '+hm(r.start)+' 〜 '+lastTxt;
    const len=el('td',dur(r.seconds),'ptl-past-len');
-   if(r.end===null)len.append(el('small','（継続中）'));
+   if(r.end===null)len.append(el('small','（最終確認時点）'));
    tr.append(name,title,when,len);body.append(tr);
   }
   $('live-past-empty').hidden=d.items.length>0;

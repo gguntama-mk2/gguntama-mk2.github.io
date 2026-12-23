@@ -79,3 +79,6 @@
  #pt-live .ptl-interval dl{grid-template-columns:100%;gap:4px}
  #pt-live .ptl-interval dl>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px}
 }
+#pt-live #live-recheck:not([hidden]){display:block;margin:4px 0 0;font-variant-numeric:tabular-nums;font-size:12px;color:var(--ptl-accent)}
+#pt-live #live-recheck[hidden]{display:none!important}
+#pt-live .ptl-empty[data-state=waiting] h3{flex-wrap:wrap;text-wrap:balance}

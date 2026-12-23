@@ -4,10 +4,10 @@
  const enabled=root.dataset.liveEnabled==='true';
  const ENDPOINT='https://api.project-t-god.com/api/live/v1/streams';
  const MAX=1024*1024,TTL=600,COOLDOWN=60000,AUTO=300;
- // 632 s was the last measured interval, not a change to the 600 s TTL.
- // Only successful observations in this tab refine this scheduling hint.
- const STEP=COOLDOWN/1000,INITIAL_GAP=632,SETTLE=4;
+ // These are scheduling hints only. A hint can never extend the 600s lease.
+ const STEP=COOLDOWN/1000,INITIAL_GAP=556,SETTLE=4,WAIT_CAP=300;
  let expectedGap=INITIAL_GAP,confirmed=null,problem=false,plannedAge=AUTO;
+ let retryAt=0,waitStarted=null;
  const monotonic=()=>performance.now();
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
  const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
@@ -118,12 +118,32 @@
  function fresh(){return snapshot!==null&&age()<TTL;}
  function plan(t){
   if(t<AUTO)return AUTO;
-  // Reposition the last ordinary read before the expected handover. Leave the
-  // FULL cooldown free for the new result. No burst, new endpoint or extra timer.
-  const target=Math.min(TTL+STEP,Math.max(AUTO,expectedGap+SETTLE));
-  const pre=target-STEP;
-  if(t+STEP>pre)return Math.max(target,t+STEP);
-  return t+2*STEP>pre?pre:t+STEP;
+  // Plan around the observed handover. Expiry is handled by tick(), even
+  // when the tab is not due for a read. One check at the lease boundary
+  // gets a bounded wait instruction in the slower part of the day.
+  const target=Math.min(TTL,Math.max(TTL-16,expectedGap+SETTLE));
+  if(t>=target)return t+STEP;
+  if(t+2*STEP>target)return Math.max(target,t+STEP);
+  return Math.min(t+2*STEP,target-STEP);
+ }
+ function waiting(){
+  if(problem)return false;
+  if(waitStarted!==null)return monotonic()-waitStarted<WAIT_CAP*1000;
+  return confirmed!==null&&age()>=TTL&&age()<TTL+STEP;
+ }
+ function waitForResult(response){
+  const raw=response.headers.get('retry-after');
+  if(response.status!==204||response.body!==null||
+     response.headers.get('x-pt-live-state')!=='waiting'||!/^\d{2,3}$/.test(raw||''))throw Error('no signal');
+  const delay=Number(raw),received=monotonic();
+  if(delay<STEP||delay>180)throw Error('wait bound');
+  // Neither an empty observation nor permission to resurrect a retired card.
+  // The marker is never inserted in either history or matched with an end.
+  if(waitStarted===null)waitStarted=received;
+  if(received-waitStarted>=WAIT_CAP*1000)throw Error('late wait');
+  snapshot=null;
+  if(confirmed){confirmed.retired=true;confirmed.members.length=0;}
+  problem=false;retryAt=lastAttempt+delay*1000;
  }
  function accept(data){
   const {stamp,rows,serverAge,served}=data;
@@ -146,7 +166,7 @@
      confirmed.retired=true;withdraw(stamp);throw Error('conflict');
     }
     confirmed.origin=Math.min(origin,confirmed.origin);
-   }else if(gap>=AUTO&&gap<=TTL+STEP){
+   }else if(gap>=AUTO&&gap<=TTL+WAIT_CAP){
     expectedGap=gap;
    }else expectedGap=INITIAL_GAP;
   }
@@ -154,7 +174,7 @@
   if(next)confirmed={stamp,origin,retired:false,members:rows.map(identity)};
   confirmed.served=served;confirmed.received=received;
   snapshot={stamp,rows};
-  problem=false;
+  problem=false;retryAt=0;waitStarted=null;
   // Cooldown starts at request dispatch. Do not count transfer time twice.
   plannedAge=plan(Math.max(0,age()-Math.floor((monotonic()-lastAttempt)/1000)));
   if(next)remember(data);
@@ -164,19 +184,19 @@
   return pad(d.getUTCMonth()+1)+'/'+pad(d.getUTCDate())+' '+[d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(pad).join(':')+'（日本時間）';
  }
  function updateControls(){
-  refresh.disabled=!enabled||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN;
+  refresh.disabled=!enabled||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN||monotonic()<retryAt;
  }
  function showStatus(available,count,filtered){
   const active=enabled&&activeProvider(),box=$('live-empty');
-  const waiting=active&&!available&&confirmed&&!problem&&age()<TTL+2*STEP;
+  const pending=active&&!available&&waiting();
   let state='inactive',title='現在表示できる配信情報はありません',detail='';
   if(available){
    state=count?'listed':filtered?'filtered':'empty';
    title=count?'':filtered?'条件に合う配信はありません':'現在、掲載中の配信はありません';
    if(filtered)detail='検索条件を変更するか、クリアしてください。';
-  }else if(waiting){
-   state='waiting';title='配信情報を更新中';
-   detail='新しい情報が届くと、自動で表示します。';
+  }else if(pending){
+   state='waiting';title='次の配信確認を待っています';
+   detail='最新の情報が届くと、ここに自動で表示します。';
   }else if(active&&!confirmed&&loading&&!problem){
    state='loading';title='読み込み中';
   }else if(active){
@@ -184,6 +204,12 @@
    detail='時間をおいて自動で再確認します。';
   }
   const label=active&&confirmed?'最終確認　'+clockLabel(confirmed.stamp):'';
+  const hint=$('live-recheck');
+  if(hint){
+   const seconds=Math.ceil((retryAt-monotonic())/1000);
+   hint.hidden=!pending||seconds<=0;
+   if(!hint.hidden)hint.textContent='一覧の自動更新まで あと'+seconds+'秒';
+  }
   if($('live-observed').textContent!==label)$('live-observed').textContent=label;
   box.hidden=count>0;
   if(box.dataset.state!==state){
@@ -247,12 +273,17 @@
   finally{try{await reader.cancel();}catch(_){}reader.releaseLock();}
  }
  async function load(){
-  if(!enabled||document.hidden||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN)return;
+  if(!enabled||document.hidden||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN||monotonic()<retryAt)return;
   guardResume();const cycle=suspensions;loading=true;lastAttempt=monotonic();
   if(!snapshot||!fresh())render();else updateControls();
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
   try{
    const response=await fetch(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
+   if(response.status===204){
+    guardResume();
+    if(controller.signal.aborted||cycle!==suspensions)throw Error('timeout');
+    waitForResult(response);return;
+   }
    const data=parse(await readBounded(response));
    guardResume();
    if(controller.signal.aborted||cycle!==suspensions)throw Error('timeout');
@@ -261,7 +292,7 @@
    // Neither loss of publication (including HTTP 503) nor a failed read is
    // a successful zero. Never retain stale cards. The time and a membership
    // check for a still-valid observation allow safe transient-error recovery.
-   snapshot=null;problem=true;
+   snapshot=null;problem=true;retryAt=0;
   }finally{clearTimeout(timer);loading=false;render();}
  }
  // Some platforms suspend the monotonic clock during sleep. A long
@@ -273,14 +304,24 @@
   if((document.hidden||slept)&&wallGap-elapsed>2000){
    if(loading)suspensions++;
    if(confirmed)confirmed.origin-=wallGap-elapsed;
+   if(waitStarted!==null){waitStarted-=wallGap-elapsed;retryAt=0;}
   }
  }
  function tick(){
   guardResume();slept=document.hidden;
+  const m=monotonic(),box=$('live-empty');
   if((snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
-     ($('live-empty').dataset.state==='waiting'&&age()>=TTL+2*STEP))render();
-  else if(refresh.disabled&&!loading&&activeProvider()&&monotonic()-lastAttempt>=COOLDOWN)updateControls();
-  if(!document.hidden&&activeProvider()&&(!confirmed||age()>=plannedAge))load();
+     (box.dataset.state==='waiting'&&!waiting()))render();
+  else{
+   const hint=$('live-recheck');
+   if(hint&&!hint.hidden){
+    const left=Math.ceil((retryAt-m)/1000);
+    if(left>0)hint.textContent='一覧の自動更新まで あと'+left+'秒';
+    else hint.hidden=true;
+   }
+   if(refresh.disabled&&!loading&&activeProvider()&&m>=retryAt&&m-lastAttempt>=COOLDOWN)updateControls();
+  }
+  if(!document.hidden&&activeProvider()&&m>=retryAt&&(problem||waitStarted!==null||!confirmed||age()>=plannedAge))load();
  }
  for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveProvider))return;provider=b.dataset.liveProvider;render();});
  search.addEventListener('compositionstart',()=>{composing=true;});search.addEventListener('compositionend',()=>{composing=false;render();});search.addEventListener('input',e=>{if(!composing&&!e.isComposing)render();});
