@@ -131,9 +131,22 @@
   if(waitStarted!==null)return monotonic()-waitStarted<WAIT_CAP*1000;
   return confirmed!==null&&age()>=TTL&&age()<TTL+STEP;
  }
+ async function requireEmpty204(response){
+  // A network 204 can expose an already-ended ReadableStream in Chromium.
+  // A constructed Response(null, ...) instead exposes a null body.
+  if(response.body===null)return;
+  const reader=response.body.getReader();
+  try{
+   const part=await reader.read();
+   if(!part.done||part.value!==undefined)throw Error('nonempty wait');
+  }finally{
+   try{await reader.cancel();}catch(_){}
+   reader.releaseLock();
+  }
+ }
  function waitForResult(response){
   const raw=response.headers.get('retry-after');
-  if(response.status!==204||response.body!==null||
+  if(response.status!==204||
      response.headers.get('x-pt-live-state')!=='waiting'||!/^\d{2,3}$/.test(raw||''))throw Error('no signal');
   const delay=Number(raw),received=monotonic();
   if(delay<STEP||delay>180)throw Error('wait bound');
@@ -280,6 +293,7 @@
   try{
    const response=await fetch(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
    if(response.status===204){
+    await requireEmpty204(response);
     guardResume();
     if(controller.signal.aborted||cycle!==suspensions)throw Error('timeout');
     waitForResult(response);return;
