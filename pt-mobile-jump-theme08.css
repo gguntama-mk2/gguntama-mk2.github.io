@@ -72,3 +72,8 @@ html[data-theme="dojo"]{--pt-m-jump-accent:#c8372d;}
 :is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav,html[data-pt-m30="stats"] body>nav.pagenav.pagenav,html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav)>:is(button[data-go="price"],a[href$="#price"])>svg:is(.ptM16-nativeicon,.a-nativeicon)>*{visibility:hidden!important;}
 :is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav,html[data-pt-m30="stats"] body>nav.pagenav.pagenav,html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav)>:is(button[data-go="analytics"],a[href="m-analytics.html"])>img:is(.ptM16-nativeicon,.a-nativeicon){object-fit:none!important;object-position:-10000px -10000px!important;}
 }
+
+/* 便利ツール（tools-obs02）：アイコン表の空き枠（2列目・5段目）の工具の絵柄 */
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav,html[data-pt-m30="stats"] body>nav.pagenav.pagenav,html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav)>:is(button[data-go="tools"],a[href="m-tools.html"]){--pt-m-glyph-x:33.333333%;--pt-m-glyph-y:100%;}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav,html[data-pt-m30="stats"] body>nav.pagenav.pagenav,html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav)>:is(button[data-go="tools"],a[href="m-tools.html"])>:is(.ptM16-nativeicon,.a-nativeicon){background-image:url("pt-m-nav-icons-20261215.png")!important;background-repeat:no-repeat!important;background-size:400% 500%!important;background-position:var(--pt-m-glyph-x) var(--pt-m-glyph-y)!important;}
+:is(html[data-pt-m30="sp"] body>nav.pagenav.pagenav,html[data-pt-m30="stats"] body>nav.pagenav.pagenav,html[data-pt-variant="m"][data-pt-standalone="analytics"] .a-nav)>:is(button[data-go="tools"],a[href="m-tools.html"])>svg:is(.ptM16-nativeicon,.a-nativeicon)>*{visibility:hidden!important;}
