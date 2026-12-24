@@ -42,3 +42,4 @@ html:not([data-ver="sp"]) body[data-pt-compact-header][data-pt-compact-header] >
   .ptt-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
   .ptt-grid>div:last-child{position:sticky;top:12px}
 }
+.ptt-in[hidden]{display:none!important}

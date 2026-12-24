@@ -62,9 +62,11 @@ function setData(doc){
 function updateExpiryNotice(){
  if(!window.__privateMeta?.expires||Date.now()<Date.parse(window.__privateMeta.expires))return;
  $('notice').hidden=false;
- $('notice').querySelector('strong').textContent='集計データの更新待ちです';
- $('notice').querySelector('p').textContent='データの有効期限が切れたため、数値を非表示にしています。';
- text('dataset-status','データ更新待ち');$('dataset-status').dataset.state='expired';
+ // 期限が切れても数字は隠さず、いつの集計かをはっきり出す（新しい集計が届けば、その数字に変わる）
+ const at=formatDate(window.__privateMeta.observed);
+ $('notice').querySelector('strong').textContent='新しい集計を待っています';
+ $('notice').querySelector('p').textContent=at+' 時点の集計を表示しています。新しい集計が届くと、その数字に変わります。';
+ text('dataset-status',at+' 時点の集計');$('dataset-status').dataset.state='expired';
 }
 
 
@@ -103,8 +105,8 @@ function render(){
  text('period-name',dataset?.scope.period_start&&dataset?.scope.period_end? '集計期間: '+formatDate(dataset.scope.period_start)+' 〜 '+formatDate(dataset.scope.period_end):'集計期間: 未提供');
  const expired=window.__privateMeta?.expires&&Date.now()>=Date.parse(window.__privateMeta.expires);
  if(expired)updateExpiryNotice(); // a suspended tab can resume after expiry before its timeout callback runs
- const status=expired?'EXPIRED':m?.status||'NOT_PROVIDED';
- text('metric-state',status==='AVAILABLE_LOCAL'?'集計済み':status==='EXPIRED'?'更新待ち':status==='INSUFFICIENT_SAMPLE'?'母数不足':'未提供');
+ const status=m?.status||'NOT_PROVIDED';
+ text('metric-state',status==='AVAILABLE_LOCAL'?(expired?'前回の集計':'集計済み'):status==='INSUFFICIENT_SAMPLE'?'母数不足':'未提供');
  const selectedSides=dataset?.metrics?.usage?.sample_count;
  text('tile-matches',status==='AVAILABLE_LOCAL'&&Number.isSafeInteger(selectedSides)&&selectedSides>=2&&selectedSides%2===0?formatNum(selectedSides/2):'—');
  results=status==='AVAILABLE_LOCAL'?m.rows.filter(x=>{
@@ -142,7 +144,7 @@ for(const b of document.querySelectorAll('[data-metric]'))b.addEventListener('cl
 for(const id of ['filter-region','filter-rank','filter-patch'])$(id).addEventListener('change',selectDataset);
 $('search').addEventListener('input',render);
 // Read one prebuilt, de-identified static JSON from this site (never an external match-data API).
-// Missing, invalid, or expired snapshots show no fabricated numbers.
+// Missing or invalid snapshots show no fabricated numbers. An expired snapshot keeps its real numbers, labelled with its date.
 async function loadPublishedSnapshot(){
  try{
   const r=await fetch('./wavu/stats-snapshot.json',{credentials:'omit',redirect:'error',cache:'no-store',mode:'same-origin'});

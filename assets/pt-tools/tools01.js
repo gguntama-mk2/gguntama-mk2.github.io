@@ -1,4 +1,4 @@
-/* PROJECT T 便利ツール：OBS 戦績表示の作成画面（tools-obs01・03）。設定はこのブラウザにだけ保存。
+/* PROJECT T 便利ツール：OBS 戦績表示の作成画面（tools-obs01・03・05）。設定はこのブラウザにだけ保存。
    通信は、ログイン中なら登録済みの TEKKEN ID を読むことだけ（入力欄が空のとき）。 */
 (function () {
   "use strict";
@@ -44,7 +44,7 @@
   }
   preSel.addEventListener("change", () => {
     const p = load(KEY, {})[preSel.value]; if (!p) return;
-    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; ssIn.value = S.ss; fsIn.value = S.fs; nSel.value = String(S.n);
+    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n);
     mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); changed(); say("「" + preSel.value + "」を読み込みました。");
   });
   const savePre = h("button", { type: "button", class: "ptt-btn", text: "名前を付けて保存", on: { click: () => {
@@ -57,8 +57,11 @@
     const p = load(KEY, {}); delete p[n]; save(KEY, p); fillPresets(); say("「" + n + "」を削除しました。");
   } } });
   // 5. 範囲
-  const ssIn = h("input", { class: "ptt-in", type: "date", "aria-label": "シーズンの開始日" }); ssIn.value = S.ss;
-  ssIn.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(ssIn.value)) { S.ss = ssIn.value; changed(); } });
+  const fmt = d => d ? d.replace(/-/g, "/").replace(/\/0/g, "/") : "";
+  const seaSel = h("select", { class: "ptt-in", "aria-label": "シーズン" },
+    h("option", { value: "cur", text: "今のシーズン（今はシーズン" + T.seasonNow() + "）" }),
+    ...T.SEASONS.map(x => h("option", { value: x[0], text: "シーズン" + x[0] + "（" + fmt(x[1]) + "〜" + fmt(x[2]) + "）" })));
+  seaSel.value = S.sea; seaSel.addEventListener("change", () => { S.sea = seaSel.value; changed(); });
   // 6. 表示項目
   const checks = h("div", { class: "ptt-checks" });
   for (const [k, label] of T.ITEMS) {
@@ -99,6 +102,12 @@
   const fsIn = h("input", { class: "ptt-in", type: "number", min: "10", max: "60", step: "1", "aria-label": "文字サイズ" }); fsIn.value = S.fs;
   fsIn.addEventListener("change", () => { S.fs = Math.min(60, Math.max(10, parseInt(fsIn.value, 10) || 20)); fsIn.value = S.fs; changed(); });
   const chk = (key, label) => { const cb = h("input", { type: "checkbox" }); cb.checked = S[key]; cb.addEventListener("change", () => { S[key] = cb.checked; changed(); }); return h("label", { class: "ptt-chk" }, cb, label); };
+  const ffSel = h("select", { class: "ptt-in", "aria-label": "フォント" }, ...T.FONTS.map(f => h("option", { value: f[0], text: f[1] })));
+  const fnIn = h("input", { class: "ptt-in", type: "text", maxlength: "40", spellcheck: "false", "aria-label": "フォント名", placeholder: "例：Rounded M+ 1c" });
+  const syncFont = () => { fnIn.hidden = S.ff !== "custom"; };
+  ffSel.value = S.ff; fnIn.value = S.fn; syncFont();
+  ffSel.addEventListener("change", () => { S.ff = ffSel.value; syncFont(); changed(); });
+  fnIn.addEventListener("input", () => { S.fn = T.cleanFont(fnIn.value); changed(); });
   // 10. カスタム CSS
   const cssIn = h("textarea", { class: "ptt-in ptt-css", spellcheck: "false", "aria-label": "カスタム CSS", placeholder: "例：.nm{ color:#ffd27a; }" });
   cssIn.addEventListener("input", () => { css = cssIn.value.slice(0, 20000); sendCss(); });
@@ -150,12 +159,14 @@
       sec("3. 形", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "文字だけ"]])),
       sec("4. 見た目", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "大きい数字"]])),
       sec("5. 戦績の範囲", "複数選べます", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近N戦" : r[1]]), true),
-        h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズンの開始日：" }), ssIn),
-        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズン・全期間は、表示を始めてから読み込んだ分（初めに6時間さかのぼります）で数えます。" })),
+        h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズン：" }), seaSel),
+        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズンと全期間は、公開されている対戦記録の最初（2024年3月27日）から数えます。数え終わるまでは「集計中」と出ます。" })),
       sec("6. 表示項目", null, checks),
       sec("7. 細かい設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の試合数" }), nSel, h("span", { class: "ptt-note", text: "日の区切り" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
       sec("8. 行の分け方", "印を押すと、そこで次の行へ", chips),
       sec("9. 文字と背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "暗い"], ["light", "明るい"], ["none", "なし"]])),
+        h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "フォント" }), ffSel, fnIn),
+        h("p", { class: "ptt-note", text: "配信する PC に入っているフォントで表示されます。入っていないときは標準のフォントになります。" }),
         h("div", { class: "ptt-row" }, chk("tr", "背景を半透明にする"), chk("col", "勝ち＝青・負け＝赤で色分けする"))),
       sec("10. 上級者向け：見た目の書き換え（カスタム CSS）", "OBS のソースの「カスタム CSS」に貼ります", cssIn, h("div", { class: "ptt-row" }, cssCopy))
     ),

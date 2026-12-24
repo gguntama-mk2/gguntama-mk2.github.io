@@ -1,6 +1,6 @@
 /* PROJECT T OBS 戦績表示：本番基準の黒〜チャコール×銀、青い発光なし、勝ち＝青・負け＝赤 */
 :root{--fs:20px;--win:#3478e6;--lose:#d73737;--txt:#eef0f2;--sub:#a3a7ad;--line:#7c8086;--silver:#c3c6cc;--bg:#121214;}
-html,body{margin:0;background:transparent;color:var(--txt);font-family:"Yu Gothic UI","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:transparent;color:var(--txt);font-family:var(--ff,"Yu Gothic UI","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif);-webkit-font-smoothing:antialiased}
 #ptObs{display:inline-block;font-size:var(--fs);line-height:1.25}
 .p{display:inline-flex;flex-direction:column;gap:.45em;padding:.7em .9em;border-radius:.6em;border:2px solid var(--line);background:var(--bg);box-shadow:inset 0 1px 0 var(--silver)}
 body.bg-light{--bg:#eceef1;--txt:#1b1c1f;--sub:#585c63;--line:#9a9ea4;--silver:#fff}

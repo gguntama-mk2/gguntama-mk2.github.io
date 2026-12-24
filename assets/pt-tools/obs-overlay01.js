@@ -1,10 +1,11 @@
-/* PROJECT T OBS 戦績表示：URL の設定を読んで表示する（tools-obs01・03） */
+/* PROJECT T OBS 戦績表示：URL の設定を読んで表示する（tools-obs01・03・05） */
 (function () {
   "use strict";
   const T = window.PTObs, S = T.parse(location.search), root = document.getElementById("ptObs");
   if (!S.start) S.start = Math.floor(Date.now() / 1000); // 「この配信」はこのページを開いた時から
   const has = k => S.items.includes(k);
   document.documentElement.style.setProperty("--fs", S.fs + "px");
+  document.documentElement.style.setProperty("--ff", T.fontStack(S));
   document.body.className = ["f-" + S.f, "look-" + S.look, "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol"].join(" ").trim();
   // カスタム CSS は作成画面のプレビューからだけ受け取る（OBS ではソースの「カスタム CSS」に貼る）
   window.addEventListener("message", e => {
@@ -23,11 +24,17 @@
   let data = null;
 
   function blocks(d) {
-    const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, part = d.source === "live" ? "（読み込んだ分）" : "";
+    const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, tot = d.totals;
+    const sea = S.sea === "cur" ? String(tot ? tot.current_season : T.seasonNow()) : S.sea;
+    // シーズン・全期間：記録の最初から数えた値。数え終わっていなければ null（「集計中」と出す）
+    const whole = k => {
+      if (!tot) return null;
+      if (k === "all") return tot.ready ? T.pairStats(tot.all) : null;
+      return tot.ready || tot.ready_seasons.includes(sea) ? T.pairStats(tot.seasons[sea] || [0, 0]) : null;
+    };
     const R = {
       today: ["今日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["この配信", m.filter(x => x.t >= S.start)],
-      last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + part, m.filter(x => x.t >= Date.parse(S.ss + "T00:00:00+09:00") / 1000)],
-      all: [d.source === "live" ? "読み込んだ分" : "全期間", m]
+      last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + sea, null], all: ["全期間", null]
     };
     const out = [];
     if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
@@ -39,13 +46,14 @@
       out.push(["pdelta", blk("今日の増減", v == null ? "—" : `<span class="${v >= 0 ? "w" : "l"}">${v >= 0 ? "+" : ""}${num(v)}</span>`)]);
     }
     if (has("wl") || has("rate") || has("games")) for (const k of S.rng) {
-      const st = T.stats(R[k][1]), parts = [];
+      const st = R[k][1] ? T.stats(R[k][1]) : whole(k), parts = [];
+      if (!st) { const p = tot ? Math.floor(tot.progress * 100) : null; out.push(["r_" + k, blk(R[k][0], `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
       if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
     }
     if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }
     if (has("best")) out.push(["best", blk("今日の最大連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
-    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対 " + T.charaJp(o) + part, `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
+    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対 " + T.charaJp(o), `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
     if (has("recent")) {
       const r = m.slice(0, S.n).map(x => `<span class="m">${eye(x.my, x.win ? "w" : "l")}${has("opp") ? `<span class="op">${eye(x.opp)}</span>` : ""}<span class="tg ${x.win ? "w" : "l"}">${x.win ? "勝" : "負"}</span></span>`).join("");
       out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左が最新）</span><div class="rec">${r || (d.scanning ? '<span class="s">読み込み中です（初めての ID は2〜3分かかります）</span>' : '<span class="s">直近6時間にランクマッチの記録がありません</span>')}</div></div>`]);
