@@ -487,7 +487,7 @@ input[type="checkbox"] { border-radius: 8px; }
 /* Compact02: independent card disclosure, separate from category disclosure. */
 .list{align-items:start}
 .combo[data-compact-closed]{min-height:0!important;height:auto!important;align-self:start;padding-block:8px!important;gap:4px!important}
-.combo[data-compact-closed]>:not(.chead):not(.cnicons):not(.cmeta){display:none!important}
+.combo[data-compact-closed]>:not(.chead):not(.cnicons):not(.cmvname):not(.cmeta){display:none!important}
 .combo .compact-toggle{min-height:36px;min-width:52px;white-space:nowrap;margin-left:auto;border-color:var(--accent);color:var(--text)}
 
 /* ComboRect01: one card per row, preserve native disclosure and editing. */
@@ -536,3 +536,10 @@ input[type="checkbox"] { border-radius: 8px; }
 @media (forced-colors: active) {
   .cbtools button.btn.cb-bulk-toggle { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
 }
+
+/* 技名の自動表示（始動技のテンキー入力 → 技表の技名） */
+.cmvname{margin:0;font-size:.875rem;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.cmvname[hidden]{display:none}
+.cmvname small{display:inline-block;margin-right:.5em;padding:0 .5em;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:.72rem;font-weight:800;vertical-align:.05em}
+.mvhint{margin-top:4px;color:var(--accent);font-size:.8125rem;font-weight:700;overflow-wrap:anywhere}
+.mvhint[hidden]{display:none}
