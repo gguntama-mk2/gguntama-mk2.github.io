@@ -1,11 +1,11 @@
 {
   "format": "tekken-combo-live",
   "v": 1,
-  "rev": 11,
-  "at": "2026-12-15T03:41:41.794Z",
+  "rev": 12,
+  "at": "2026-12-24T15:14:13.536Z",
   "build": "0b58cb",
-  "next": {"bryan":124,"armorking":221,"nina":92,"leo":66,"heihachi":91,"bob":49,"alisa":36,"reina":4,"roger-jr":71,"kazuya":2,"claudio":51,"fahkumram":27},
-  "baked": {"alisa":{"umvrqz7v8m3s8":1,"umvrr1jjtdox6":2,"umvrr58uce012":3,"umvrr6ij4wz7p":4,"umvrr7jw35tmb":5,"umvrray3kn0gr":6,"umvrrd8ltsofu":7,"umvrrg6vxj4o8":8,"umvrrhh7wk9wf":9,"umvrrtrdsfuml":10,"umvrrunekpj1s":11,"umvrrvnml55og":12,"umvrrw2jj61rf":13,"umvrs8dx05keu":14,"umvrryee746vs":15,"umvrs2kcd646t":16,"umvrs4iqakzaf":17,"umvrs4xg7jqgf":18,"umvrsonnvpily":19,"umvrss0c8lkjh":20,"umvrtb03w6xne":21,"umvrtda8mcf50":22,"umvrtixnb3g5p":23,"umvrtkkm9jy3a":24,"umvrtefbqedmb":25,"umvrtlidta71c":26,"umvrwilvuouhh":27,"umvrwk1s9gagn":28,"umvrwom45kxc4":29,"umvrwrumm7k8w":30,"umvrx4pb5zgdn":31,"umvrxwobt7bha":32,"umwqt1zjvl1v9":33,"umwqwvsyno2j2":34,"umwqwv7apjryl":35},"reina":{"umvv6cazammif":1,"umvv6kex9l5qz":2,"umvv6nf733jow":3},"roger-jr":{"umwefcl1ammb6":1,"umwefdewfgf6x":2,"umwehmgt6o6od":3,"umweisvix7js0":4,"umwejbsyosz16":5,"umwejmhfb8fv4":6,"umwejnw3r44b8":7,"umweq27tsotya":8,"umwejsj4va2v1":9,"umwektx2t0qxm":10,"umwelmiyzs4n8":11,"umwem0bkedp6g":12,"umwepv3rs1j05":13,"umwepyaz859rg":14,"umwepyyodk8ih":15,"umweq12rauyrf":16,"umwer2hgin8a7":17,"umweq5123ccmb":18,"umwerf40jquji":19,"umweq6g84r1o0":20,"umweyzqhx7bh7":21,"umwez6c1vjfpp":22,"umwezjk2vjhwm":23,"umwf3uegoc6bv":24,"umwf417retve8":25,"umwf431c4sqkg":26,"umwf43pkw75wa":27,"umwf4k8mavh29":28,"umwf4ncpy425q":29,"umwf4pg8mip59":30,"umwf4r89hx71c":31,"umwf4tr58nsah":32,"umwf4ykqd5pf9":33,"umwf4zvn7x36d":34,"umwf8lphtah1s":35,"umwf8qgokizvh":36,"umwf8tj2ixh8a":37,"umwfwva4ftsrt":38,"umwfwxhfdyuoy":39,"umwfwquacjfj2":40,"umwfxbmxeoc74":41,"umwg6bbj5vqr0":42,"umwg6fg3c069g":43,"umwg6bmezjwft":44,"umwerason6o7a":45,"umwer97kcppju":46,"umwf43tjk1eyd":47,"umwf4fpcc21kn":48,"umwf8b32k2vua":49,"umwf8wx94u7yi":50,"umwf8y1z7ez48":51,"umwf9k6kbkur7":52,"umwf9x5ycegbf":53,"umwfvcn3eslqp":54,"umwfvjaotchwc":55,"umwf9f1ti6uz4":56,"umwfw9xw2w2av":57,"umwfvyzhhem1e":58,"umwga1etrmxm5":59,"umwga6bgz0e1l":60,"umwkot39lohy6":61,"umwkrhi4klbe3":62,"umwkqav73t1md":63,"umwv7d2xv3al7":64,"umwv7ayiykuh8":65,"umwv6n32jerj5":66,"umwv6n8lea9ac":67,"umwv6nfb7a4fd":68,"umwv6jbnebgtj":69,"umwv4754n52b7":70},"kazuya":{"umwqmb3v0q5za":1},"bryan":{"umws1kx2etlxg":119,"umws1o1j6fe0h":120,"umwv87ykj866q":121,"umwv82ig1aizv":122,"umwv89avtfxj3":123},"claudio":{"umws2n4bi3y4u":1,"umws4ptbyr1eo":2,"umws4qe9ns21v":3,"umws4uohw6o59":4,"umws5bguzulvg":5,"umws5bv0cnidy":6,"umws6lwwayj0j":7,"umws6ognwqdek":8,"umws6qyds6a4q":9,"umwsrnrv3nf6l":10,"umwsofj579fsb":11,"umwsp5uyvujjl":12,"umwsp6q32nhwu":13,"umwsp7x5gihsx":14,"umwspejfqc5li":15,"umwspfb83za9y":16,"umwspkgwvrpzd":17,"umwsrbgn3t9xt":18,"umwsrj1sk1myx":19,"umwsry5tfk6oj":20,"umwss0lgmn6qk":21,"umwss1fig8kh1":22,"umwsoxmsubwfy":23,"umwsovg80ugje":24,"umwsp1ra1inji":25,"umws5lvqy9ql7":26,"umws62y1kfsig":27,"umws63ep1rm6u":28,"umwsp3ebc7ez2":29,"umwsrohzovyqi":30,"umwsp4as2s830":31,"umwspckhgzyp7":32,"umwspgz528t9w":33,"umwsrc867f2nt":34,"umwsrg29lrhq9":35,"umwsvcjpyianp":36,"umwsvco3ay2qy":37,"umwsve3ji7cia":38,"umwsvu1ylnvb9":39,"umwsvf22uxzkm":40,"umwsvi3aevpva":41,"umwsvjj0n495y":42,"umwsvtv0o6yfo":43,"umwsvya61k0ba":44,"umwsw6377fls6":45,"umwswjkq1trwf":46,"umwswknijt88r":47,"umwswnlssc0j2":48,"umwswwiwivd7v":49,"umwv7vk5nzxah":50},"bob":{"umwxh3nviolbl":20,"umwxh5l5dnp8i":21,"umwxkujb5n6vy":22,"umwxt5ufqxghq":23,"umwxkz2wzb9d9":24,"umwxl0z1npltf":25,"umwxl1s9mtin0":26,"umwxl400ixx9d":27,"umwxl4m3wtbwk":28,"umwxl63q2eokn":29,"umwxlac2ymzle":30,"umwxszkjqrl6l":31,"umwxt2ef8hnqd":32,"umwxt4m7e6glu":33,"umwxt57a7022s":34,"umwxt7edodq0m":35,"umwxt9nf48did":36,"umwxu246fxpzn":37,"umwxu4ziz4n89":38,"umwxu6l3agfzk":39,"umwxu7h06tfxb":40,"umwxu89rtr81t":41,"umwxue56fvqbt":42,"umwxuosv8x4og":43,"umwxupsa9du7x":44,"umwxur42bjacc":45,"umwxurmow3fbd":46,"umwxusuw0ms29":47,"umwxutygsm20f":48},"fahkumram":{"umxnyr5hsqoo0":1,"umxnyz5uju8it":2,"umxnz0gr8ufh3":3,"umxnz4cb6z2xw":4,"umxnzyfb11c2u":5,"umxo01b2q9uoz":6,"umxo03qp83xw9":7,"umxo072bng0m9":8,"umxo09dbo314d":9,"umxo0gplvkpn4":10,"umxo0i3bxr72u":11,"umxo0jkzzfdou":12,"umxo0kp7fzx8w":13,"umxo0u7akjqc0":14,"umxo0vut6boo5":15,"umxo1hf5o1ucz":16,"umxo1i3eke39u":17,"umxo1mycudhb4":18,"umxo1om5yy5dl":19,"umxo1pyj39nc4":20,"umxo39ojyhg48":21,"umxo3gw0ckutv":22,"umxo3iiutynf7":23,"umxo3kau3qaa4":24,"umxo3kminffwf":25,"umxo3lxwg6iak":26}},
+  "next": {"bryan":124,"armorking":221,"nina":92,"leo":66,"heihachi":91,"bob":53,"alisa":38,"reina":4,"roger-jr":71,"kazuya":2,"claudio":51,"fahkumram":42},
+  "baked": {"alisa":{"umvrqz7v8m3s8":1,"umvrr1jjtdox6":2,"umvrr58uce012":3,"umvrr6ij4wz7p":4,"umvrr7jw35tmb":5,"umvrray3kn0gr":6,"umvrrd8ltsofu":7,"umvrrg6vxj4o8":8,"umvrrhh7wk9wf":9,"umvrrtrdsfuml":10,"umvrrunekpj1s":11,"umvrrvnml55og":12,"umvrrw2jj61rf":13,"umvrs8dx05keu":14,"umvrryee746vs":15,"umvrs2kcd646t":16,"umvrs4iqakzaf":17,"umvrs4xg7jqgf":18,"umvrsonnvpily":19,"umvrss0c8lkjh":20,"umvrtb03w6xne":21,"umvrtda8mcf50":22,"umvrtixnb3g5p":23,"umvrtkkm9jy3a":24,"umvrtefbqedmb":25,"umvrtlidta71c":26,"umvrwilvuouhh":27,"umvrwk1s9gagn":28,"umvrwom45kxc4":29,"umvrwrumm7k8w":30,"umvrx4pb5zgdn":31,"umvrxwobt7bha":32,"umwqt1zjvl1v9":33,"umwqwvsyno2j2":34,"umwqwv7apjryl":35,"umxxgkefnddu9":36,"umxxgfdq4swhz":37},"reina":{"umvv6cazammif":1,"umvv6kex9l5qz":2,"umvv6nf733jow":3},"roger-jr":{"umwefcl1ammb6":1,"umwefdewfgf6x":2,"umwehmgt6o6od":3,"umweisvix7js0":4,"umwejbsyosz16":5,"umwejmhfb8fv4":6,"umwejnw3r44b8":7,"umweq27tsotya":8,"umwejsj4va2v1":9,"umwektx2t0qxm":10,"umwelmiyzs4n8":11,"umwem0bkedp6g":12,"umwepv3rs1j05":13,"umwepyaz859rg":14,"umwepyyodk8ih":15,"umweq12rauyrf":16,"umwer2hgin8a7":17,"umweq5123ccmb":18,"umwerf40jquji":19,"umweq6g84r1o0":20,"umweyzqhx7bh7":21,"umwez6c1vjfpp":22,"umwezjk2vjhwm":23,"umwf3uegoc6bv":24,"umwf417retve8":25,"umwf431c4sqkg":26,"umwf43pkw75wa":27,"umwf4k8mavh29":28,"umwf4ncpy425q":29,"umwf4pg8mip59":30,"umwf4r89hx71c":31,"umwf4tr58nsah":32,"umwf4ykqd5pf9":33,"umwf4zvn7x36d":34,"umwf8lphtah1s":35,"umwf8qgokizvh":36,"umwf8tj2ixh8a":37,"umwfwva4ftsrt":38,"umwfwxhfdyuoy":39,"umwfwquacjfj2":40,"umwfxbmxeoc74":41,"umwg6bbj5vqr0":42,"umwg6fg3c069g":43,"umwg6bmezjwft":44,"umwerason6o7a":45,"umwer97kcppju":46,"umwf43tjk1eyd":47,"umwf4fpcc21kn":48,"umwf8b32k2vua":49,"umwf8wx94u7yi":50,"umwf8y1z7ez48":51,"umwf9k6kbkur7":52,"umwf9x5ycegbf":53,"umwfvcn3eslqp":54,"umwfvjaotchwc":55,"umwf9f1ti6uz4":56,"umwfw9xw2w2av":57,"umwfvyzhhem1e":58,"umwga1etrmxm5":59,"umwga6bgz0e1l":60,"umwkot39lohy6":61,"umwkrhi4klbe3":62,"umwkqav73t1md":63,"umwv7d2xv3al7":64,"umwv7ayiykuh8":65,"umwv6n32jerj5":66,"umwv6n8lea9ac":67,"umwv6nfb7a4fd":68,"umwv6jbnebgtj":69,"umwv4754n52b7":70},"kazuya":{"umwqmb3v0q5za":1},"bryan":{"umws1kx2etlxg":119,"umws1o1j6fe0h":120,"umwv87ykj866q":121,"umwv82ig1aizv":122,"umwv89avtfxj3":123},"claudio":{"umws2n4bi3y4u":1,"umws4ptbyr1eo":2,"umws4qe9ns21v":3,"umws4uohw6o59":4,"umws5bguzulvg":5,"umws5bv0cnidy":6,"umws6lwwayj0j":7,"umws6ognwqdek":8,"umws6qyds6a4q":9,"umwsrnrv3nf6l":10,"umwsofj579fsb":11,"umwsp5uyvujjl":12,"umwsp6q32nhwu":13,"umwsp7x5gihsx":14,"umwspejfqc5li":15,"umwspfb83za9y":16,"umwspkgwvrpzd":17,"umwsrbgn3t9xt":18,"umwsrj1sk1myx":19,"umwsry5tfk6oj":20,"umwss0lgmn6qk":21,"umwss1fig8kh1":22,"umwsoxmsubwfy":23,"umwsovg80ugje":24,"umwsp1ra1inji":25,"umws5lvqy9ql7":26,"umws62y1kfsig":27,"umws63ep1rm6u":28,"umwsp3ebc7ez2":29,"umwsrohzovyqi":30,"umwsp4as2s830":31,"umwspckhgzyp7":32,"umwspgz528t9w":33,"umwsrc867f2nt":34,"umwsrg29lrhq9":35,"umwsvcjpyianp":36,"umwsvco3ay2qy":37,"umwsve3ji7cia":38,"umwsvu1ylnvb9":39,"umwsvf22uxzkm":40,"umwsvi3aevpva":41,"umwsvjj0n495y":42,"umwsvtv0o6yfo":43,"umwsvya61k0ba":44,"umwsw6377fls6":45,"umwswjkq1trwf":46,"umwswknijt88r":47,"umwswnlssc0j2":48,"umwswwiwivd7v":49,"umwv7vk5nzxah":50},"bob":{"umwxh3nviolbl":20,"umwxh5l5dnp8i":21,"umwxkujb5n6vy":22,"umwxt5ufqxghq":23,"umwxkz2wzb9d9":24,"umwxl0z1npltf":25,"umwxl1s9mtin0":26,"umwxl400ixx9d":27,"umwxl4m3wtbwk":28,"umwxl63q2eokn":29,"umwxlac2ymzle":30,"umwxszkjqrl6l":31,"umwxt2ef8hnqd":32,"umwxt4m7e6glu":33,"umwxt57a7022s":34,"umwxt7edodq0m":35,"umwxt9nf48did":36,"umwxu246fxpzn":37,"umwxu4ziz4n89":38,"umwxu6l3agfzk":39,"umwxu7h06tfxb":40,"umwxu89rtr81t":41,"umwxue56fvqbt":42,"umwxuosv8x4og":43,"umwxupsa9du7x":44,"umwxur42bjacc":45,"umwxurmow3fbd":46,"umwxusuw0ms29":47,"umwxutygsm20f":48,"umxypmi0x62uv":49,"umxyry66yzvl9":50,"umxysmq8vj581":51,"umxytw68b7jek":52},"fahkumram":{"umxnyr5hsqoo0":1,"umxnyz5uju8it":2,"umxnz0gr8ufh3":3,"umxnz4cb6z2xw":4,"umxnzyfb11c2u":5,"umxo01b2q9uoz":6,"umxo03qp83xw9":7,"umxo072bng0m9":8,"umxo09dbo314d":9,"umxo0gplvkpn4":10,"umxo0i3bxr72u":11,"umxo0jkzzfdou":12,"umxo0kp7fzx8w":13,"umxo0u7akjqc0":14,"umxo0vut6boo5":15,"umxo1hf5o1ucz":16,"umxo1i3eke39u":17,"umxo1mycudhb4":18,"umxo1om5yy5dl":19,"umxo1pyj39nc4":20,"umxo39ojyhg48":21,"umxo3gw0ckutv":22,"umxo3iiutynf7":23,"umxo3kau3qaa4":24,"umxo3kminffwf":25,"umxo3lxwg6iak":26,"umxoakermij8w":27,"umxym97ldposi":28,"umxoaoajwvlry":29,"umxo793rnnrmo":30,"umxo7g9en6ueh":31,"umxo7xz96wx7b":32,"umxo7ydkbbj75":33,"umxo8mxgnsxoa":34,"umxoaz8ui44ha":35,"umxo7ccph8qyg":36,"umxo7dctbsfaj":37,"umxo7e0df01bk":38,"umxo85eilz6uw":39,"umxo86bbztsrd":40,"umxo86lroggh8":41}},
   "combos": {
     "bryan": [
       {"k":1,"g":"通常コンボ","n":"LPRPLP(3段目ch)","c":"214RK","d":39,"lv":1,"t":["カウンター"]},
@@ -584,7 +584,11 @@
       {"k":45,"g":"ヒートダッシュ","n":"ヒート中3RKRK6","c":"6n23WPホールド","d":"56","lv":3,"t":["通常ヒット"]},
       {"k":46,"g":"ヒートダッシュ","n":"ヒート中3RKRK6","c":"666LK","d":"55","lv":3,"t":["通常ヒット"]},
       {"k":47,"g":"ヒートダッシュ","n":"ヒート中66RP6","c":"6n23LP＞1RP＞2RPLK＞前ダッシュ4RKLKLK(T)＞66LK3強k＞USLKRK","d":"60","lv":4,"t":["通常ヒット"]},
-      {"k":48,"g":"ヒートダッシュ","n":"ヒート中66RP6","c":"1RP＞1RP＞2RPLK＞前ダッシュ4RKLKLK(T)＞66LK3強k＞USLKRK","d":"58","lv":4,"t":["通常ヒット"]}
+      {"k":48,"g":"ヒートダッシュ","n":"ヒート中66RP6","c":"1RP＞1RP＞2RPLK＞前ダッシュ4RKLKLK(T)＞66LK3強k＞USLKRK","d":"58","lv":4,"t":["通常ヒット"]},
+      {"k":49,"g":"ヒートバーストルート","n":"3RP/1WP/9LK/立ち途中RPLP","c":"6n23LP＞1RP＞2RPLK＞前ダッシュ4RKLKLK6(T)＞SBRP強k＞HB＞66LK3強k＞立ち途中LPRP6HD＞6n23WPホールド","d":"93/93/97/97","lv":5,"t":["通常ヒット"]},
+      {"k":50,"g":"ヒートバーストルート","n":"6n23LP","c":"66LK3強k＞USLP＞3LP＞HB＞66LK3＞立ち途中LPRP6HD＞6n23WPホールド","d":"82","lv":4,"t":["通常ヒット"]},
+      {"k":51,"g":"レイジアーツルート","n":"3RP/1WP/9LK/立ち途中RPLP","c":"6n23LP＞1RP＞2RPLK＞前ダッシュ4RKLKLK6(T)＞SBRP強k＞RA","d":"99/99/103/103","lv":5,"t":["通常ヒット"]},
+      {"k":52,"g":"レイジアーツルート","n":"6n23LP","c":"66LK3強k＞USLP＞前ダッシュ4RPRP＞2RPLK＞RA","d":"87","lv":4,"t":["通常ヒット"]}
     ],
     "alisa": [
       {"k":1,"g":"通常コンボ","n":"LPLP(2段目ch)","c":"相手ダウン中1WP","d":"41","lv":1,"t":["カウンター"]},
@@ -620,8 +624,10 @@
       {"k":31,"g":"通常コンボ","n":"相手に背を向けてWK","c":"(3入れ振り向き)立ち途中RK＞3LP＞LP＞前ダッシュ9LP(T)＞左横移動前ダッシュ2LK持続ヒット＞BULP6LK強k持続ヒット＞DB6LP","d":"83","lv":4,"t":["カウンター"]},
       {"k":32,"g":"通常コンボ","n":"8WP","c":"立ち途中LPRPLK＞9LP(T)＞左横移動前ダッシュ2LK持続ヒット＞BULP6LK強k持続ヒット＞DB6LP","d":"85","lv":4,"t":["通常ヒット"]},
       {"k":33,"g":"通常コンボ","n":"9LP","c":"RPLKLK強k(3段目のみヒット)＞立ち途中LPRPLK＞2LK","d":"69","lv":4,"t":["通常ヒット"]},
+      {"k":36,"g":"通常コンボ","n":"9RKRK","c":"立ち途中LPRPLK＞9LP(T)＞左横移動前ダッシュ2LK持続ヒット＞BULP6LK強k持続ヒット＞DB6LP","d":"80","lv":4,"t":["通常ヒット"]},
       {"k":34,"g":"ヒートダッシュ","n":"ヒート中LKRP6","c":"6WP","d":"46","lv":1,"t":["通常ヒット","ヒート"]},
-      {"k":35,"g":"ヒートダッシュ","n":"ヒート中6RPLP6","c":"立ち途中LPRPLK＞9LP(T)＞左横移動前ダッシュ2LK持続ヒット＞BULP6LK強k持続ヒット＞DB6LP","d":"73","lv":4,"t":["通常ヒット"]}
+      {"k":35,"g":"ヒートダッシュ","n":"ヒート中6RPLP6","c":"立ち途中LPRPLK＞9LP(T)＞左横移動前ダッシュ2LK持続ヒット＞BULP6LK強k持続ヒット＞DB6LP","d":"73","lv":4,"t":["通常ヒット"]},
+      {"k":37,"g":"レイジアーツルート","n":"3RP","c":"立ち途中LPRPLK＞9LP(T)＞前ダッシュ6RP＞RA","d":"86","lv":4,"t":["通常ヒット"],"note":"前ダッシュ6RPは「6646RP」で入力する"}
     ],
     "reina": [
       {"k":1,"g":"通常コンボ","n":"【RPLP】最速入力","c":"微歩き相手ダウン中2RKLPジャスト","d":"53","lv":4,"t":["通常ヒット"]},
@@ -756,11 +762,12 @@
       {"k":50,"g":"スライディングガード後","n":"下段捌き後","c":"立ち途中RK＞LP＞66RK＞4LK＞2LPRP(T)＞前ダッシュLP＞666RP","d":"47","lv":4,"t":["通常ヒット"],"note":"スターバースト取得"}
     ],
     "fahkumram": [
-      {"k":1,"g":"通常コンボ","n":"LPRPRKLK(4段目ch)","c":"前ダッシュ2LKRK【LKRK】＞前ダッシュLK【RKRK】(ジャスト)強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"70","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
+      {"k":1,"g":"通常コンボ","n":"LPRPRKLK(4段目ch)","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ4RK＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"80","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
+      {"k":27,"g":"通常コンボ","n":"LPRPRKLK(4段目ch)","c":"前ダッシュ2LKRK【LKRK】＞前ダッシュLK【RKRK】(ジャスト)強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"70","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
       {"k":2,"g":"通常コンボ","n":"LKLPRP(3段目nh)","c":"3【LKRK】(ジャスト)","d":"40","lv":2,"t":["通常ヒット"]},
       {"k":3,"g":"通常コンボ","n":"LKLPRP(3段目nh)","c":"66WP","d":"37","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":4,"g":"通常コンボ","n":"LK【RKRK】(ジャスト)(2段目ch)","c":"前ダッシュ66WP","d":"45","lv":3,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
-      {"k":5,"g":"通常コンボ","n":"RKLK(2段目ch)","c":"前ダッシュ2LKRK【LKRK】＞前ダッシュLK【RKRK】(ジャスト)強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"70","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
+      {"k":5,"g":"通常コンボ","n":"RKLK(2段目ch)","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ4RK＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"80","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
       {"k":6,"g":"通常コンボ","n":"WKch","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ4RK＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"88","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
       {"k":7,"g":"通常コンボ","n":"WKch","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ3LP＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"87","lv":4,"t":["カウンター"],"note":"ガルーダフォース取得"},
       {"k":8,"g":"通常コンボ","n":"WKch","c":"右横移動3【LKRK】(ジャスト)＞4RK＞6LKRP【RKRK】強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"89","lv":4,"t":["カウンター"],"note":"ガルーダフォース取得"},
@@ -773,15 +780,29 @@
       {"k":15,"g":"通常コンボ","n":"3LP【RKRK】(ジャスト)(2段目ch)","c":"前ダッシュ66WP","d":"45","lv":3,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":16,"g":"通常コンボ","n":"3RPLP","c":"前ダッシュ66WP","d":"49","lv":2,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":17,"g":"通常コンボ","n":"3RPLK","c":"左横移動3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ4RK＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"85","lv":4,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":28,"g":"通常コンボ","n":"3RPLK","c":"右横歩き3【LKRK】(ジャスト)＞4RK＞LK【RKRK】(ジャスト)強k＞3【LKRK】(ジャスト)＞LK【RKLK】(ジャスト)(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"88","lv":5,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":18,"g":"通常コンボ","n":"3RPLK","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ3LP＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"84","lv":4,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":19,"g":"通常コンボ","n":"3RPLK","c":"右横移動3【LKRK】(ジャスト)＞4RK＞6LKRP【RKRK】強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"86","lv":5,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":20,"g":"通常コンボ","n":"3RPLK","c":"3【LKRK】(ジャスト)＞4LP＞2LKRK【LKRK】＞9RK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"83","lv":4,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":21,"g":"通常コンボ","n":"3【LKLK】","c":"66WP","d":"37","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":22,"g":"通常コンボ","n":"2LPch","c":"立ち途中LPRP","d":"49","lv":1,"t":["カウンター"]},
-      {"k":23,"g":"通常コンボ","n":"2LKRKLK(3段目ch)","c":"前ダッシュ2LKRK【LKRK】＞前ダッシュLK【RKRK】(ジャスト)強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"70","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
+      {"k":23,"g":"通常コンボ","n":"2LKRKLK(3段目ch)","c":"3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ4RK＞6LKRP【RKLK】(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"80","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
+      {"k":29,"g":"通常コンボ","n":"2LKRKLK(3段目ch)","c":"前ダッシュ2LKRK【LKRK】＞前ダッシュLK【RKRK】(ジャスト)強k＞前ダッシュ9WK(T)＞前ダッシュ1RK強k＞前ダッシュ3LPRP","d":"70","lv":5,"t":["カウンター"],"note":"ガルーダフォース取得"},
       {"k":24,"g":"通常コンボ","n":"1RK","c":"66WP","d":"40","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
       {"k":25,"g":"通常コンボ","n":"1RK","c":"前ダッシュ3【LKRK】","d":"43","lv":2,"t":["通常ヒット"]},
-      {"k":26,"g":"通常コンボ","n":"4LP","c":"66WP","d":"37","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"}
+      {"k":26,"g":"通常コンボ","n":"4LP","c":"66WP","d":"37","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":30,"g":"通常コンボ","n":"4LP","c":"前ダッシュ3【LKRK】(ジャスト)","d":"40","lv":2,"t":["通常ヒット"]},
+      {"k":31,"g":"通常コンボ","n":"4WKch","c":"66WP","d":"43","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":32,"g":"通常コンボ","n":"9LP","c":"66WP","d":"37","lv":1,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":33,"g":"通常コンボ","n":"9LP","c":"3【LKRK】(ジャスト)","d":"40","lv":2,"t":["通常ヒット"]},
+      {"k":34,"g":"通常コンボ","n":"9RK","c":"右横移動3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞前ダッシュ6LKRP【RKRK】ジャスト強k＞前ダッシュ3LPRP","d":"77","lv":5,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":35,"g":"通常コンボ","n":"9RK","c":"右横移動3【LKRK】(ジャスト)＞LK【RKRK】(ジャスト)強k＞LK【RKRK】ジャスト強k＞前ダッシュ3LPRP","d":"73","lv":5,"t":["通常ヒット"],"note":"ガルーダフォース取得"},
+      {"k":36,"g":"ヒートダッシュ","n":"4LK6","c":"6RPLP","d":"46","lv":1,"t":["通常ヒット","ヒート"]},
+      {"k":37,"g":"ヒートダッシュ","n":"4LK6","c":"666LK","d":"46","lv":2,"t":["通常ヒット","ヒート"]},
+      {"k":38,"g":"ヒートダッシュ","n":"4LK6","c":"3【LKRK】(ジャスト)","d":"43","lv":2,"t":["通常ヒット","ヒート"]},
+      {"k":39,"g":"ヒートダッシュ","n":"9LK6","c":"6RPLP","d":"42","lv":1,"t":["通常ヒット","ヒート"]},
+      {"k":40,"g":"ヒートダッシュ","n":"9LK6","c":"666LK","d":"42","lv":2,"t":["通常ヒット","ヒート"]},
+      {"k":41,"g":"ヒートダッシュ","n":"9LK6","c":"3【LKRK】(ジャスト)","d":"39","lv":2,"t":["通常ヒット","ヒート"]}
     ]
   }
 }
