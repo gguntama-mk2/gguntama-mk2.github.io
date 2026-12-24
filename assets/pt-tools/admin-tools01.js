@@ -45,7 +45,7 @@
     const rows = [["TEKKEN ID", s.id || "（未入力：見本の数字）"], ["数字の出どころ", s.src === "live" ? "その人の戦績" : "見本の数字"],
       ["形", { wide: "横長", tall: "縦長", bar: "横帯", text: "文字だけ" }[s.f]], ["見た目", { std: "標準", outline: "縁取り文字", mini: "ミニ", big: "大きい数字" }[s.look]],
       ["戦績の範囲", label(T.RANGES, s.rng)], ["表示項目", label(T.ITEMS, s.items)], ["直近の試合数", s.n + " 試合"], ["日の区切り", s.day + " 時"],
-      ["シーズンの開始日", s.ss], ["文字サイズ", s.fs + " px"], ["背景", { dark: "暗い", light: "明るい", none: "なし" }[s.bg] + (s.tr ? "・半透明" : "")], ["色分け", s.col ? "する" : "しない"]];
+      ["シーズン", s.sea === "cur" ? "今のシーズン" : "シーズン" + s.sea], ["フォント", s.ff === "custom" ? (s.fn || "（名前なし：標準）") : (T.FONTS.find(f => f[0] === s.ff) || ["", "標準"])[1]], ["文字サイズ", s.fs + " px"], ["背景", { dark: "暗い", light: "明るい", none: "なし" }[s.bg] + (s.tr ? "・半透明" : "")], ["色分け", s.col ? "する" : "しない"]];
     if (!ours) out.append(h("p", { class: "ptta-warn", text: "PROJECT T の OBS 表示の URL ではないようです（場所：" + u.hostname + u.pathname + "）。" }));
     out.append(h("table", null, h("tbody", null, ...rows.map(r => h("tr", null, h("th", { text: r[0] }), h("td", { text: r[1] }))))));
   };

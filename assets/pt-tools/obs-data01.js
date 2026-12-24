@@ -1,7 +1,8 @@
-/* PROJECT T 便利ツール：OBS 戦績表示のデータ部分（tools-obs01・03）
+/* PROJECT T 便利ツール：OBS 戦績表示のデータ部分（tools-obs01・03・05）
    ・キャラ番号・目元画像・段位は、サイトの既存の表（match-stats-eyes.js / js/26.js）と同じ内容を使う。新規画像なし。
    ・段位番号はサーバーの段位の対応表と同じ（0〜37 = 入門生〜破壊神∞）。
-   ・実際の戦績は PROJECT T のサーバー（/api/v1/tools/obs/recent）から読む。サーバーが公開の対戦記録をまとめて読む。 */
+   ・実際の戦績は PROJECT T のサーバー（/api/v1/tools/obs/recent）から読む。サーバーが公開の対戦記録をまとめて読む。
+   ・シーズン別・全期間の勝ち負けは、サーバーが記録の最初から数えた値（totals）を使う。数え終わるまでは「集計中」。 */
 (function (G) {
   "use strict";
   const ROWS = [[0,"PAUL","PAUL","ポール","paul"],[1,"LAW","LAW","ロウ","law"],[2,"KING","KING","キング","king"],[3,"YOSHIMITSU","YOSHIMITSU","吉光","yoshimitsu"],[4,"HWOARANG","HWOARANG","ファラン","hwoarang"],[5,"XIAOYU","XIAOYU","シャオユウ","xiaoyu"],[6,"JIN","JIN","仁","jin"],[7,"BRYAN","BRYAN","ブライアン","bryan"],[8,"KAZUYA","KAZUYA","一八","kazuya"],[9,"STEVE","STEVE","スティーブ","steve"],[10,"JACK-8","JACK-8","ジャック8","jack8"],[11,"ASUKA","ASUKA","飛鳥","asuka"],[12,"DEVIL JIN","DEVIL JIN","デビル仁","devil-jin"],[13,"FENG","FENG","フェン","feng"],[14,"LILI","LILI","リリ","lili"],[15,"DRAGUNOV","DRAGUNOV","ドラグノフ","dragunov"],[16,"LEO","LEO","レオ","leo"],[17,"LARS","LARS","ラース","lars"],[18,"ALISA","ALISA","アリサ","alisa"],[19,"CLAUDIO","CLAUDIO","クラウディオ","claudio"],[20,"SHAHEEN","SHAHEEN","シャヒーン","shaheen"],[21,"NINA","NINA","ニーナ","nina"],[22,"LEE","LEE","リー","lee"],[23,"KUMA","KUMA","クマ","kuma"],[24,"PANDA","PANDA","パンダ","panda"],[28,"ZAFINA","ZAFINA","ザフィーナ","zafina"],[29,"LEROY","LEROY","リロイ","leroy"],[32,"JUN","JUN","準","jun"],[33,"REINA","REINA","麗奈","reina"],[34,"AZUCENA","AZUCENA","アズセナ","azucena"],[35,"VICTOR","VICTOR","ヴィクター","victor"],[36,"RAVEN","RAVEN","レイヴン","raven"],[38,"EDDY","EDDY","エディ","eddy"],[39,"LIDIA","LIDIA","リディア","lidia"],[40,"HEIHACHI","HEIHACHI","平八","heihachi"],[41,"CLIVE","CLIVE","クライヴ","clive"],[42,"ANNA","ANNA","アンナ","anna"],[43,"FAHKUMRAM","FAHKUMRAM","ファーカムラム","fahkumram"],[44,"ARMOR KING","ARMOR KING","アーマーキング","armorking"],[45,"MIARY ZO","MIARY","ミアリズ","miary"],[46,"KUNIMITSU","KUNIMITSU","州光","kunimitsu"],[47,"BOB","BOB","ボブ","bob"],[48,"ROGER JR.","ROGER JR.","ロジャーjr","roger-jr"]];
@@ -25,15 +26,30 @@
       matches.push({ t, win, my, opp, rank: 25, power, oppName: "OPPONENT", rounds: [win ? 3 : Math.floor(r() * 3), win ? Math.floor(r() * 3) : 3] });
       power -= win ? 540 : -180; t -= 240 + Math.floor(r() * 600); if (i === 30 || i === 120) t -= 3600 * 9;
     }
-    return { player: { name: "PLAYER_NAME", my, rank: 25, power: matches[0].power }, matches, source: "demo", error: null };
+    const seasons = { "1": [210, 231], "2": [540, 501], "3": [312, 268] };
+    const totals = { ready: true, progress: 1, seasons, all: [1062, 1000], ready_seasons: ["1", "2", "3"], current_season: seasonNow() };
+    return { player: { name: "PLAYER_NAME", my, rank: 25, power: matches[0].power }, matches, totals, source: "demo", error: null };
   }
+
+  // ---------- シーズン（公式の発表。日本時間 0 時で区切る。新しいシーズンの前に 1 行足す） ----------
+  const SEASONS = [["1", "2024-01-26", "2025-03-31"], ["2", "2025-04-01", "2026-03-16"], ["3", "2026-03-17", ""]];
+  const seasonStart = n => Date.parse(SEASONS.find(x => x[0] === String(n))[1] + "T00:00:00+09:00") / 1000;
+  function seasonNow() { const now = Date.now() / 1000; let c = SEASONS[0][0]; for (const x of SEASONS) if (now >= seasonStart(x[0])) c = x[0]; return Number(c); }
+  const pair = v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x) && x >= 0) ? [v[0], v[1]] : null;
+  function cleanTotals(t) {
+    if (!t || typeof t !== "object") return null;
+    const seasons = {}; for (const x of SEASONS) seasons[x[0]] = pair(t.seasons && t.seasons[x[0]]) || [0, 0];
+    return { ready: !!t.ready, progress: Math.max(0, Math.min(1, Number(t.progress) || 0)), seasons, all: pair(t.all) || [0, 0],
+      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow() };
+  }
+  const pairStats = p => { const w = p[0], l = p[1], n = w + l; return { w, l, n, rate: n ? w * 100 / n : null }; };
 
   // ---------- あなたの戦績（PROJECT T のサーバーがまとめて読んだ、公開の対戦記録） ----------
   const API = "https://api.project-t-god.com/api/v1/tools/obs/recent?id=";
   const sleep = ms => new Promise(res => setTimeout(res, ms));
   const WHY = { bad_id: "TEKKEN ID の形が違います", busy: "いま混み合っています（自動でやり直します）", unavailable: "対戦記録を読めませんでした（自動でやり直します）", limit: "今日の読み込みの上限に達しました（新しい試合は続けて出ます）" };
   function live(id) {
-    const st = { list: [], error: null, scanning: true, last: 0 };
+    const st = { list: [], totals: null, error: null, scanning: true, last: 0 };
     async function load() {
       try {
         const res = await fetch(API + encodeURIComponent(id), { credentials: "omit", referrerPolicy: "no-referrer" });
@@ -41,6 +57,7 @@
         if (!res.ok) { st.error = WHY[j && j.error] || (res.status === 429 || res.status === 503 ? WHY.busy : WHY.unavailable); if (res.status === 400) st.scanning = false; return; }
         if (!j || !Array.isArray(j.matches)) throw new Error("form");
         st.list = j.matches.filter(m => m && typeof m.t === "number").map(m => ({ t: m.t, win: !!m.win, my: m.my, opp: m.opp, rank: m.rank, power: m.power, name: m.name, oppName: m.oppName, rounds: Array.isArray(m.rounds) ? m.rounds : [] }));
+        st.totals = cleanTotals(j.totals);
         st.scanning = !!j.scanning; st.error = j.error ? (WHY[j.error] || WHY.unavailable) : null;
       } catch (_) { st.error = WHY.unavailable; }
       finally { st.last = Date.now(); }
@@ -51,7 +68,7 @@
       async tick() { await load(); },
       data() {
         const top = st.list[0];
-        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, source: "live",
+        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, totals: st.totals, source: "live",
           error: st.error, scanning: st.scanning, last: st.last };
       }
     };
@@ -71,11 +88,21 @@
   const ITEMS = [
     ["name", "名前"], ["face", "使用キャラの顔"], ["rank", "段位"], ["power", "鉄拳力"], ["pdelta", "鉄拳力の今日の増減"],
     ["wl", "戦績（勝ち・負け）"], ["rate", "勝率"], ["games", "試合数"], ["streak", "連勝・連敗"], ["best", "今日の最大連勝"],
-    ["recent", "直近の試合"], ["opp", "直近に相手キャラも出す"], ["matchup", "今の相手キャラとの通算勝率"], ["upd", "更新時刻"]
+    ["recent", "直近の試合"], ["opp", "直近に相手キャラも出す"], ["matchup", "今の相手キャラとの勝率（直近30時間）"], ["upd", "更新時刻"]
   ];
   const RANGES = [["today", "今日"], ["stream", "この配信"], ["last", "直近N戦"], ["season", "シーズン"], ["all", "全期間"]];
+  // フォント：配信する PC に入っているものを使う（読み込みはしない）。「自分で入力」は名前だけを URL に入れる
+  const FONTS = [["", "標準", ""], ["yugo", "游ゴシック", '"Yu Gothic","YuGothic"'], ["meiryo", "メイリオ", '"Meiryo"'], ["bizud", "BIZ UDPゴシック", '"BIZ UDPGothic"'],
+    ["msgo", "ＭＳ ゴシック", '"MS Gothic"'], ["yumin", "游明朝", '"Yu Mincho","YuMincho"'], ["hira", "ヒラギノ角ゴシック（Mac）", '"Hiragino Sans","Hiragino Kaku Gothic ProN"'],
+    ["noto", "Noto Sans JP", '"Noto Sans JP"'], ["arial", "Arial（英数字）", '"Arial"'], ["impact", "Impact（英数字）", '"Impact"'], ["custom", "自分で入力", ""]];
+  const cleanFont = v => String(v || "").replace(/["'\\;:{}<>()\[\]@\/\u0000-\u001f]/g, "").trim().slice(0, 40);
+  function fontStack(s) {
+    const base = '"Yu Gothic UI","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif';
+    if (s.ff === "custom") return s.fn ? '"' + s.fn + '",' + base : base;
+    const f = FONTS.find(x => x[0] === s.ff); return f && f[2] ? f[2] + "," + base : base;
+  }
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
-    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", ss: "2025-04-01", start: "" };
+    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "" };
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
@@ -86,16 +113,19 @@
       rng: o.rng.split(",").filter(x => RANGES.some(r => r[0] === x)), n: Math.min(30, Math.max(1, parseInt(o.n, 10) || 10)),
       items: o.items.split(",").filter(x => ITEMS.some(i => i[0] === x)), br: o.br.split(",").filter(Boolean).slice(0, 20),
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
-      day: o.day === "5" ? 5 : 0, ss: /^\d{4}-\d{2}-\d{2}$/.test(o.ss) ? o.ss : DEF.ss, start: parseInt(o.start, 10) || 0
+      day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
+      ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0
     };
   }
   function build(s) {
     const p = new URLSearchParams();
     p.set("id", s.id); p.set("src", s.src); p.set("f", s.f); p.set("look", s.look); p.set("rng", s.rng.join(",")); p.set("n", String(s.n));
     p.set("items", s.items.join(",")); p.set("br", s.br.join(",")); p.set("fs", String(s.fs)); p.set("bg", s.bg); p.set("tr", s.tr ? "1" : "0");
-    p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("ss", s.ss); if (s.start) p.set("start", String(s.start));
+    p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("sea", s.sea);
+    if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build });
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+    SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);
