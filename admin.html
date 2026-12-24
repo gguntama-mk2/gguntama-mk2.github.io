@@ -672,6 +672,7 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
     <button type="button" data-tab="kaitai" aria-pressed="false">解体新書</button>
     <button type="button" data-tab="players" aria-pressed="false">プレイヤー管理</button>
     <button type="button" data-tab="live" aria-pressed="false">LIVE管理</button>
+    <button type="button" data-tab="tools" aria-pressed="false">便利ツール管理</button>
     <button type="button" data-tab="tournaments" aria-pressed="false">トーナメント管理</button>
     <button type="button" data-tab="poll" aria-pressed="false">みんなの統計</button>
     <button type="button" data-tab="px" aria-pressed="false">背景・ギャラリー</button>
@@ -682,6 +683,7 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
   <div class="who" id="who"></div>
 </header>
 <main id="app"><div class="center card">確認しています…</div></main>
+<section id="secTools" hidden aria-label="便利ツール管理"></section>
 <section id="secLive" hidden aria-label="LIVE管理">
 <section class="card ptla-main" aria-labelledby="ptla-title">
 <div class="ptla-heading"><div><h2 id="ptla-title">LIVE管理</h2><p class="muted">配信チャンネルの登録・編集・取得状況をまとめて管理</p></div><button class="btn" id="ptla-named-reload" type="button">一覧更新</button></div>
@@ -724,6 +726,7 @@ header > .who :is(.who-name,.who-id){min-width:0;max-width:100%;overflow-wrap:an
 <script src="net-opponent-admin01.js?v=3" defer></script>
 <script src="net-host.js?v=opponent01" defer></script>
 <script src="pt-ui-characters.js" defer></script>
+<script src="assets/pt-tools/obs-data01.js?v=1"></script><script src="assets/pt-tools/admin-tools01.js?v=1"></script>
 <script src="admin-live.js?v=live-trial07" defer></script>
 <script src="admin.js?v=live-admin-auth-recovery26&amp;sitewideui03-header&amp;ptui=ui03-20261209-r1&amp;ptpoll=poll-tab-20261211-r1&amp;ptmove=reserved-ids-1&amp;ptsheet=approved-conflict-20261211&amp;answermerge=01&amp;ptsec=preview02&amp;tekkenblock=1&amp;kaitai=02" defer></script>
 <script src="admin-move-media.js?v=video-revision01-secdeep04&amp;stillfresh=01" defer></script>

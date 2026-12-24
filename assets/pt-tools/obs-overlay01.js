@@ -1,0 +1,85 @@
+/* PROJECT T OBS 戦績表示：URL の設定を読んで表示する（tools-obs01） */
+(function () {
+  "use strict";
+  const T = window.PTObs, S = T.parse(location.search), root = document.getElementById("ptObs");
+  if (!S.start) S.start = Math.floor(Date.now() / 1000); // 「この配信」はこのページを開いた時から
+  const has = k => S.items.includes(k);
+  document.documentElement.style.setProperty("--fs", S.fs + "px");
+  document.body.className = ["f-" + S.f, "look-" + S.look, "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol"].join(" ").trim();
+  // カスタム CSS は作成画面のプレビューからだけ受け取る（OBS ではソースの「カスタム CSS」に貼る）
+  window.addEventListener("message", e => {
+    if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== "ptobs-css") return;
+    document.getElementById("ptObsUser").textContent = String(e.data.css || "").slice(0, 20000);
+  });
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = v => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("ja-JP");
+  const pct = v => v == null ? "—" : v.toFixed(1) + "%";
+  function eye(id, cls) {
+    const u = T.eyeUrl(id), jp = T.charaJp(id);
+    return u ? `<span class="eye ${cls || ""}" title="${esc(jp)}"><img src="${esc(u)}" alt="${esc(jp)}"></span>` : `<span class="eye x ${cls || ""}">${esc(jp.slice(0, 3))}</span>`;
+  }
+  const blk = (k, v, extra) => `<div class="b ${extra || ""}"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
+  const wl = st => `<span class="w">${num(st.w)}<span class="u">勝</span></span> <span class="l">${num(st.l)}<span class="u">敗</span></span>`;
+  let data = null;
+
+  function blocks(d) {
+    const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, part = d.source === "wavu" ? "（読み込んだ分）" : "";
+    const R = {
+      today: ["今日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["この配信", m.filter(x => x.t >= S.start)],
+      last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + part, m.filter(x => x.t >= Date.parse(S.ss + "T00:00:00+09:00") / 1000)],
+      all: [d.source === "wavu" ? "読み込んだ分" : "全期間", m]
+    };
+    const out = [];
+    if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
+    if (has("rank")) { const r = T.rank(pl.rank); out.push(["rank", blk("段位", r ? `<span class="rk"><img src="${esc(r.img)}" alt="">${esc(r.name)}</span>` : "—")]); }
+    if (has("power")) out.push(["power", blk("鉄拳力", num(pl.power))]);
+    if (has("pdelta")) {
+      const td = R.today[1]; let v = null;
+      if (td.length && td[0].power != null && td[td.length - 1].power != null) v = td[0].power - td[td.length - 1].power;
+      out.push(["pdelta", blk("今日の増減", v == null ? "—" : `<span class="${v >= 0 ? "w" : "l"}">${v >= 0 ? "+" : ""}${num(v)}</span>`)]);
+    }
+    if (has("wl") || has("rate") || has("games")) for (const k of S.rng) {
+      const st = T.stats(R[k][1]), parts = [];
+      if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
+      out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
+    }
+    if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }
+    if (has("best")) out.push(["best", blk("今日の最大連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
+    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対 " + T.charaJp(o) + part, `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
+    if (has("recent")) {
+      const r = m.slice(0, S.n).map(x => `<span class="m">${eye(x.my, x.win ? "w" : "l")}${has("opp") ? `<span class="op">${eye(x.opp)}</span>` : ""}<span class="tg ${x.win ? "w" : "l"}">${x.win ? "勝" : "負"}</span></span>`).join("");
+      out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左が最新）</span><div class="rec">${r || '<span class="s">まだ試合がありません</span>'}</div></div>`]);
+    }
+    if (has("upd")) {
+      let t = "見本の数字です";
+      if (d.source === "wavu") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "更新 " + (a > 0 ? a + "分前" : "たった今")) + "・Wavu の記録（数分遅れることがあります）"; }
+      out.push(["upd", `<span class="note">${esc(t)}</span>`]);
+    }
+    return out;
+  }
+  function render() {
+    if (!data) { root.innerHTML = '<div class="p"><span class="note">読み込み中…</span></div>'; return; }
+    const b = blocks(data); let h;
+    if (S.f === "tall") h = b.map(x => x[1]).join('<div class="hr"></div>');
+    else if (S.f === "bar") h = `<div class="r">${b.map(x => x[1]).join('<span class="sep"></span>')}</div>`;
+    else {
+      const rows = [[]]; for (const x of b) { rows[rows.length - 1].push(x); if (S.br.includes(x[0])) rows.push([]); }
+      const sep = S.f === "text" ? "" : '<span class="sep"></span>';
+      h = rows.filter(r => r.length).map(r => `<div class="r">${r.map(x => x[1]).join(sep)}</div>`).join(S.f === "text" ? "" : '<div class="hr"></div>');
+    }
+    if (data.error) h += `<span class="err">Wavu から読めませんでした：${esc(data.error)}</span>`;
+    root.innerHTML = `<div class="p">${h}</div>`;
+  }
+  async function boot() {
+    if (S.src === "wavu" && S.id) {
+      const w = T.wavu(S.id, 6);
+      const first = w.start(Math.max(S.n, 10), T.dayStart(Math.floor(Date.now() / 1000), S.day)); // 読み込み中も途中の結果を出す
+      const pump = () => { data = w.data(); render(); if (data.scanning) setTimeout(pump, 3000); }; pump();
+      await first; data = w.data(); render();
+      let busy = false;
+      setInterval(async () => { if (busy || document.hidden) return; busy = true; await w.tick(); data = w.data(); render(); busy = false; }, 60000);
+    } else { data = T.demo(S.id); render(); }
+    setInterval(render, 30000);
+  }
+  boot();
+})();
