@@ -1,5 +1,6 @@
 (()=>{
 'use strict';
+const ptNoW=s=>String(s==null?'':s).replace(/Wavu\s+Wank/gi,'公開の対戦記録').replace(/https?:\/\/wank\.wavu\.wiki\S*/gi,'').replace(/Wavu\s*/gi,'').trim();
 // PROJECT T statistics page: public same-origin JSON only; PC and dedicated M route share validation.
 const labels={
  rank:{name:'段位分布',desc:'各段位に分布するプレイヤーの人数と割合',head:'段位ごとの割合',col:'段位',rate:'割合'},
@@ -48,12 +49,12 @@ function sanitizeScope(a){
  }
  return scope;
 }
-// Wavu06 writes PRIVATE_REVIEW only after successful bounded manual aggregation.
+// The collector writes PRIVATE_REVIEW only after successful bounded manual aggregation.
 // Import into browser memory only; no direct API, persistence, or publication.
 function normalizeWavuPrivateReview(doc){
  if(!doc||doc.schema!=='project-t-wavu-aggregate/1')return doc;
  if(doc.publication!=='PRIVATE_REVIEW'||doc.source!=='Wavu Wank (PROJECT T独自集計)'||
-    doc.source_url!=='https://wank.wavu.wiki/api')throw Error('Wavuの非公開確認用JSONではありません');
+    doc.source_url!=='https://wank.wavu.wiki/api')throw Error('非公開確認用の集計ファイルではありません');
  const min=doc.minimum_count;
  if(!Number.isInteger(min)||min<30||min>10000)throw Error('30件未満の統計は表示できません');
  if(!Number.isInteger(doc.match_count)||doc.match_count<1||
@@ -122,7 +123,7 @@ function normalizeWavuPrivateReview(doc){
 }
 
 // A static same-origin aggregate is a separate format from a PRIVATE_REVIEW import.
-// Reuse the previously accepted Wavu sample-count and de-identification checks.
+// Reuse the previously accepted sample-count and de-identification checks.
 function normalizeWavuPublished(doc){
  if(!doc||doc.schema!=='project-t-wavu-public/1'||
     doc.publication!=='PUBLIC_AGGREGATE'||
@@ -186,7 +187,7 @@ function setData(doc){
   if(ms>0)expiryTimer=setTimeout(()=>{expiryTimer=null;render();updateExpiryNotice();},Math.min(ms+100,2147483647));
  }
  populateFilters();$('search').disabled=false;
- text('source-name',parsed.source);text('observed-at',formatDate(parsed.observed));text('patch-name',dataset.scope.patch);
+ text('source-name',ptNoW(parsed.source));text('observed-at',formatDate(parsed.observed));text('patch-name',dataset.scope.patch);
  text('dataset-status','集計データ表示中');$('dataset-status').dataset.state='ready';
  $('notice').hidden=true;
  updateExpiryNotice();
@@ -257,7 +258,7 @@ function render(){
 for(const b of document.querySelectorAll('[data-metric]'))b.addEventListener('click',()=>{active=b.dataset.metric;render()});
 for(const id of ['filter-region','filter-rank','filter-patch'])$(id).addEventListener('change',selectDataset);
 $('search').addEventListener('input',render);
-// Read one prebuilt, de-identified static JSON from this site (never Wavu API).
+// Read one prebuilt, de-identified static JSON from this site (never an external match-data API).
 // Missing, invalid, or expired snapshots show no fabricated numbers.
 async function loadPublishedSnapshot(){
  try{

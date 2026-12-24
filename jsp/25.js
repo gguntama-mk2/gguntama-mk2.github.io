@@ -542,7 +542,7 @@ const goPage=n=>{const pages=Math.max(1,Math.ceil(filteredList.length/PAGE_SIZE)
     const res = m => { const r = h.resultKey(m); return r === 'win' || r === 'loss' || r === 'draw' ? r : 'unknown' };
     const ts = m => { const d = h.toDate(m.startedAt || m.date); return d ? d.getTime() : 0 };
     const linked = m => !!(m.wavu && m.wavu.battle_id != null && (m.wavu.status === 'matched' || m.wavu.only === true));
-    // 同じ Wavu 対戦（battle_id）が Recorder 行と VSデータのみ行の両方にある場合は 1 試合として数える（Recorder 側を優先、次に id の小さい方）
+    // 同じ公開対戦（battle_id）が Recorder 行と VSデータのみ行の両方にある場合は 1 試合として数える（Recorder 側を優先、次に id の小さい方）
     const keyOf = m => linked(m) ? 'b:' + String(m.wavu.battle_id) : 'i:' + String(m.id);
     const pref = m => (m.wavu && m.wavu.only === true) ? 1 : 0;
     const best = new Map(); let dup = 0;
