@@ -110,7 +110,7 @@
   const realBtn = h("button", { type: "button", class: "ptt-btn", text: "あなたの戦績で確かめる", on: { click: () => {
     if (realPreview) { realPreview = false; changed(); say("プレビューを見本の数字に戻しました。"); return; }
     if (!S.id) { say("先に TEKKEN ID を入れてください。"); idIn.focus(); return; }
-    realPreview = true; changed(); say("あなたの戦績を読み込んでいます。初めての ID は、最初の表示まで少し時間がかかります。");
+    realPreview = true; changed(); say("あなたの戦績を読み込んでいます。初めての ID は、表示まで2〜3分かかります。");
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
   const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS 用 URL" });

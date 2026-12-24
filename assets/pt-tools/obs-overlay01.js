@@ -48,7 +48,7 @@
     if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対 " + T.charaJp(o) + part, `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
     if (has("recent")) {
       const r = m.slice(0, S.n).map(x => `<span class="m">${eye(x.my, x.win ? "w" : "l")}${has("opp") ? `<span class="op">${eye(x.opp)}</span>` : ""}<span class="tg ${x.win ? "w" : "l"}">${x.win ? "勝" : "負"}</span></span>`).join("");
-      out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左が最新）</span><div class="rec">${r || '<span class="s">まだ試合がありません</span>'}</div></div>`]);
+      out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左が最新）</span><div class="rec">${r || (d.scanning ? '<span class="s">読み込み中です（初めての ID は2〜3分かかります）</span>' : '<span class="s">直近6時間にランクマッチの記録がありません</span>')}</div></div>`]);
     }
     if (has("upd")) {
       let t = "見本の数字です";

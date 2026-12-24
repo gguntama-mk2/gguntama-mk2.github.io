@@ -1,6 +1,6 @@
-/* PROJECT T Analytics 01 — isolated read-only dashboard. No Wavu API calls, no persistence. */
+/* PROJECT T Analytics 01 — isolated read-only dashboard. No external match-data API calls, no persistence. */
 (() => {
-  'use strict';
+  'use strict';const ptNoW=s=>String(s==null?'':s).replace(/Wavu\s+Wank/gi,'公開の対戦記録').replace(/https?:\/\/wank\.wavu\.wiki\S*/gi,'').replace(/Wavu\s*/gi,'').trim();
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n).toLocaleString('ja-JP');
   const pct = (n) => (100 * n).toFixed(2) + '%';
@@ -215,10 +215,10 @@
     $('ac-hero').replaceChildren(identity(id));
     $('ac-metrics').replaceChildren(acMetric('使用率',u?usageLabel(u):na),acMetric('使用順位',u?u.rank+'位'+publicationMark(u):na),acMetric('使用回数',u?fmt(u.count)+'回'+publicationMark(u):na),acMetric('勝率',w?rateNode(w.win_rate,w.partial):winNA),acMetric('勝率順位',w?w.rank+'位'+publicationMark(w):winNA),acMetric('勝率の母数',w?fmt(w.denominator)+'回'+publicationMark(w):winNA));
     const d=active.doc,s=active.scope.scope,denominator=selectedRank?rankView().denominator:active.scope.metrics.usage.sample_count;
-    const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',d.periodMeta?'元観測日時未収録':jpTime(d.observed)],[d.periodMeta?'表示期限':allowStalePublicAggregate?'更新遅延基準':'有効期限',d.periodMeta?'なし':jpTime(d.expires)],['対象','ランクマッチ / '+(selectedRank?rankLabel():s.rank_scope)],['バージョン',s.patch],['地域',s.region],['使用率母数',denominator===null?'未提供':fmt(denominator)+'回'],['最小母数',fmt(d.minimum_count)+'回'],['範囲',d.scope_note||'公開リプレイ観測統計。悉皆調査ではありません。']];
+    const info=[['集計期間',jpTime(s.period_start)+' ～ '+jpTime(s.period_end)],['最終観測',d.periodMeta?'元観測日時未収録':jpTime(d.observed)],[d.periodMeta?'表示期限':allowStalePublicAggregate?'更新遅延基準':'有効期限',d.periodMeta?'なし':jpTime(d.expires)],['対象','ランクマッチ / '+(selectedRank?rankLabel():s.rank_scope)],['バージョン',s.patch],['地域',s.region],['使用率母数',denominator===null?'未提供':fmt(denominator)+'回'],['最小母数',fmt(d.minimum_count)+'回'],['範囲',ptNoW(d.scope_note)||'公開リプレイ観測統計。悉皆調査ではありません。']];
     if(selectedRank)info.push(['段位別集計',$('global-rank-status').textContent]);
     $('ac-info').replaceChildren(...info.map(([k,v])=>{const div=elt('div');div.append(elt('dt','',k),elt('dd','',v));return div;}));
-    setText('ac-source',[d.source,d.source_url].filter(Boolean).join(' / '));
+    setText('ac-source',[ptNoW(d.source),/wavu/i.test(d.source_url||'')?'':d.source_url].filter(Boolean).join(' / '));
     acRenderPairs();acRenderExtended();$('ac-scroll').scrollTop=0;
   }
   function acStep(step){if(!enforceExpiry())return;const ids=roster(),i=ids.indexOf(characterId);if(ids.length)acChoose(ids[(i+step+ids.length)%ids.length]);}
@@ -1193,7 +1193,7 @@
     const coverage=f.missing?'一部収録':'収録完了';const selected=f.historical?'過去日を表示中':f.selectedBehind?'更新遅延の可能性':'保存済み集計';
     const gap=f.latestBehind?' / 保存日一覧が基準より古い':f.indexAhead?' / 日次と期間の更新日が不一致':'';
     const note=` / 表示対象 ${m.anchor} / 更新確認基準 ${f.due}（端末時計・JST 00:30）${pstate.index?' / 取得済み保存日一覧の末尾 '+pstate.index.latest:' / 保存日一覧未確認'}${dailyEndDay(pstate.latest)?' / 取得済み日次 '+dailyEndDay(pstate.latest):' / 24時間日次未確認'}${gap}`;
-    setText('info-observed','期間別集計・元観測日時未収録');setText('info-expires','表示期限なし（更新状態は別判定）');const label=$('info-expires').previousElementSibling;if(label)label.textContent='表示期限';setText('data-status',`期間別集計 / ${coverage} / ${selected}${gap}`);setText('validity',`${PERIOD_LABEL[m.kind]} / 収録 ${m.available}/${m.days}日・選択バージョン ${active.scope.periodDays.length}日${note}。${active.doc.scope_note}`);periodLabels();}
+    setText('info-observed','期間別集計・元観測日時未収録');setText('info-expires','表示期限なし（更新状態は別判定）');const label=$('info-expires').previousElementSibling;if(label)label.textContent='表示期限';setText('data-status',`期間別集計 / ${coverage} / ${selected}${gap}`);setText('validity',`${PERIOD_LABEL[m.kind]} / 収録 ${m.available}/${m.days}日・選択バージョン ${active.scope.periodDays.length}日${note}。${ptNoW(active.doc.scope_note)}`);periodLabels();}
   function periodStatusVisibility(){const msg=$('period-message'),status=$('period-status');if(status&&msg)status.hidden=msg.hidden;}
   function periodStatus(msg,quiet=false){const node=$('period-message');setText('period-message',msg);if(node)node.hidden=quiet||!msg;periodStatusVisibility();}
   function periodControls(){
@@ -1231,7 +1231,7 @@
   }
   function periodCommit(doc,kind,anchor,gen,keepMatrix=false,keepDetail=false){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])if(!(keepMatrix&&id==='matrix-dialog')&&!(keepDetail&&id==='detail-dialog'))closeDialog(id);if(!characterPeriodPending)clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
   // Period7: verified public day archive -> existing shared chart/detail model.
-  // No Wavu requests. Unpublished rows are never converted to zero-valued rows.
+  // No external match-data requests. Unpublished rows are never converted to zero-valued rows.
   function period7DefaultCalendar(latest){
     if(!pdate(latest))return;
     const m=$('period7-month'),y=$('period7-year');

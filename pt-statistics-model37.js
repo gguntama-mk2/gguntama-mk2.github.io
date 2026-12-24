@@ -26,7 +26,7 @@ function sanitizeScope(a){
  }
  return scope;
 }
-// Wavu06 writes PRIVATE_REVIEW only after successful bounded manual aggregation.
+// The collector writes PRIVATE_REVIEW only after successful bounded manual aggregation.
 // Import into browser memory only; no direct API, persistence, or publication.
 const allowedWavuRequests = n => Number.isInteger(n) && ((n >= 1 && n <= 6) || n === 124);
 const wavu24Period = (start, end) => Date.parse(end) - Date.parse(start) === 86400000 &&
@@ -34,7 +34,7 @@ const wavu24Period = (start, end) => Date.parse(end) - Date.parse(start) === 864
 function normalizeWavuPrivateReview(doc){
  if(!doc||doc.schema!=='project-t-wavu-aggregate/1')return doc;
  if(doc.publication!=='PRIVATE_REVIEW'||doc.source!=='Wavu Wank (PROJECT T独自集計)'||
-    doc.source_url!=='https://wank.wavu.wiki/api')throw Error('Wavuの非公開確認用JSONではありません');
+    doc.source_url!=='https://wank.wavu.wiki/api')throw Error('非公開確認用の集計ファイルではありません');
  const min=doc.minimum_count;
  if(!Number.isInteger(min)||min<30||min>10000)throw Error('30件未満の統計は表示できません');
  if(!Number.isInteger(doc.match_count)||doc.match_count<1||
@@ -106,7 +106,7 @@ function normalizeWavuPrivateReview(doc){
 }
 
 // A static same-origin aggregate is a separate format from a PRIVATE_REVIEW import.
-// Reuse the previously accepted Wavu sample-count and de-identification checks.
+// Reuse the previously accepted sample-count and de-identification checks.
 function normalizeWavuPublished(doc){
  if(!doc||doc.schema!=='project-t-wavu-public/1'||
     doc.publication!=='PUBLIC_AGGREGATE'||
