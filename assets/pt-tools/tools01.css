@@ -36,3 +36,9 @@
 .ptt-css{width:100%;min-height:120px;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
 .ptt-msg{min-height:1.4em;color:var(--sub,#aaa);font-size:.85em}
 .ptt-steps{margin:0;padding-left:1.4em}.ptt-steps li{margin:2px 0}
+/* tools-obs03：便利ツールだけ、ページの横幅を広げる（作成画面とプレビューが見切れないように）。スマホ版（M版）は変えない */
+html:not([data-ver="sp"]) body[data-pt-compact-header][data-pt-compact-header] > .wrap > :is(.vsgo,.lead,#status,#login,main#pt-tools,small.foot){max-width:min(1880px,100%)}
+@media (min-width:1200px){
+  .ptt-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+  .ptt-grid>div:last-child{position:sticky;top:12px}
+}

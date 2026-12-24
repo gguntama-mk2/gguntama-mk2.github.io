@@ -1,4 +1,4 @@
-/* PROJECT T OBS 戦績表示：URL の設定を読んで表示する（tools-obs01） */
+/* PROJECT T OBS 戦績表示：URL の設定を読んで表示する（tools-obs01・03） */
 (function () {
   "use strict";
   const T = window.PTObs, S = T.parse(location.search), root = document.getElementById("ptObs");
@@ -23,11 +23,11 @@
   let data = null;
 
   function blocks(d) {
-    const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, part = d.source === "wavu" ? "（読み込んだ分）" : "";
+    const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, part = d.source === "live" ? "（読み込んだ分）" : "";
     const R = {
       today: ["今日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["この配信", m.filter(x => x.t >= S.start)],
       last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + part, m.filter(x => x.t >= Date.parse(S.ss + "T00:00:00+09:00") / 1000)],
-      all: [d.source === "wavu" ? "読み込んだ分" : "全期間", m]
+      all: [d.source === "live" ? "読み込んだ分" : "全期間", m]
     };
     const out = [];
     if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
@@ -52,7 +52,7 @@
     }
     if (has("upd")) {
       let t = "見本の数字です";
-      if (d.source === "wavu") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "更新 " + (a > 0 ? a + "分前" : "たった今")) + "・Wavu の記録（数分遅れることがあります）"; }
+      if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "更新 " + (a > 0 ? a + "分前" : "たった今")) + "（数分遅れることがあります）"; }
       out.push(["upd", `<span class="note">${esc(t)}</span>`]);
     }
     return out;
@@ -67,13 +67,13 @@
       const sep = S.f === "text" ? "" : '<span class="sep"></span>';
       h = rows.filter(r => r.length).map(r => `<div class="r">${r.map(x => x[1]).join(sep)}</div>`).join(S.f === "text" ? "" : '<div class="hr"></div>');
     }
-    if (data.error) h += `<span class="err">Wavu から読めませんでした：${esc(data.error)}</span>`;
+    if (data.error) h += `<span class="err">${esc(data.error)}</span>`;
     root.innerHTML = `<div class="p">${h}</div>`;
   }
   async function boot() {
-    if (S.src === "wavu" && S.id) {
-      const w = T.wavu(S.id, 6);
-      const first = w.start(Math.max(S.n, 10), T.dayStart(Math.floor(Date.now() / 1000), S.day)); // 読み込み中も途中の結果を出す
+    if (S.src === "live" && S.id) {
+      const w = T.live(S.id);
+      const first = w.start(); // 読み込み中も途中の結果を出す
       const pump = () => { data = w.data(); render(); if (data.scanning) setTimeout(pump, 3000); }; pump();
       await first; data = w.data(); render();
       let busy = false;

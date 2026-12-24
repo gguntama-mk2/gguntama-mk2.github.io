@@ -1,7 +1,7 @@
-/* PROJECT T 便利ツール：OBS 戦績表示のデータ部分（tools-obs01）
+/* PROJECT T 便利ツール：OBS 戦績表示のデータ部分（tools-obs01・03）
    ・キャラ番号・目元画像・段位は、サイトの既存の表（match-stats-eyes.js / js/26.js）と同じ内容を使う。新規画像なし。
-   ・段位番号はサーバーの wavu_mappings.py と同じ（0〜37 = 入門生〜破壊神∞）。
-   ・Wavu の公開記録（/api/replays、700 秒ずつ）を、同時に 1 つずつ、間を空けて読む。 */
+   ・段位番号はサーバーの段位の対応表と同じ（0〜37 = 入門生〜破壊神∞）。
+   ・実際の戦績は PROJECT T のサーバー（/api/v1/tools/obs/recent）から読む。サーバーが公開の対戦記録をまとめて読む。 */
 (function (G) {
   "use strict";
   const ROWS = [[0,"PAUL","PAUL","ポール","paul"],[1,"LAW","LAW","ロウ","law"],[2,"KING","KING","キング","king"],[3,"YOSHIMITSU","YOSHIMITSU","吉光","yoshimitsu"],[4,"HWOARANG","HWOARANG","ファラン","hwoarang"],[5,"XIAOYU","XIAOYU","シャオユウ","xiaoyu"],[6,"JIN","JIN","仁","jin"],[7,"BRYAN","BRYAN","ブライアン","bryan"],[8,"KAZUYA","KAZUYA","一八","kazuya"],[9,"STEVE","STEVE","スティーブ","steve"],[10,"JACK-8","JACK-8","ジャック8","jack8"],[11,"ASUKA","ASUKA","飛鳥","asuka"],[12,"DEVIL JIN","DEVIL JIN","デビル仁","devil-jin"],[13,"FENG","FENG","フェン","feng"],[14,"LILI","LILI","リリ","lili"],[15,"DRAGUNOV","DRAGUNOV","ドラグノフ","dragunov"],[16,"LEO","LEO","レオ","leo"],[17,"LARS","LARS","ラース","lars"],[18,"ALISA","ALISA","アリサ","alisa"],[19,"CLAUDIO","CLAUDIO","クラウディオ","claudio"],[20,"SHAHEEN","SHAHEEN","シャヒーン","shaheen"],[21,"NINA","NINA","ニーナ","nina"],[22,"LEE","LEE","リー","lee"],[23,"KUMA","KUMA","クマ","kuma"],[24,"PANDA","PANDA","パンダ","panda"],[28,"ZAFINA","ZAFINA","ザフィーナ","zafina"],[29,"LEROY","LEROY","リロイ","leroy"],[32,"JUN","JUN","準","jun"],[33,"REINA","REINA","麗奈","reina"],[34,"AZUCENA","AZUCENA","アズセナ","azucena"],[35,"VICTOR","VICTOR","ヴィクター","victor"],[36,"RAVEN","RAVEN","レイヴン","raven"],[38,"EDDY","EDDY","エディ","eddy"],[39,"LIDIA","LIDIA","リディア","lidia"],[40,"HEIHACHI","HEIHACHI","平八","heihachi"],[41,"CLIVE","CLIVE","クライヴ","clive"],[42,"ANNA","ANNA","アンナ","anna"],[43,"FAHKUMRAM","FAHKUMRAM","ファーカムラム","fahkumram"],[44,"ARMOR KING","ARMOR KING","アーマーキング","armorking"],[45,"MIARY ZO","MIARY","ミアリズ","miary"],[46,"KUNIMITSU","KUNIMITSU","州光","kunimitsu"],[47,"BOB","BOB","ボブ","bob"],[48,"ROGER JR.","ROGER JR.","ロジャーjr","roger-jr"]];
@@ -13,7 +13,7 @@
   const eyeUrl = id => { const c = chara(id); return c && EYES[c.eyeKey] ? EYES[c.eyeKey] : ""; };
   const rank = id => { const n = Number(id); return Number.isInteger(n) && RANKS[n] ? { name: RANKS[n][0], img: RANKS[n][3] } : null; };
 
-  // ---------- 見本の数字（Wavu につながなくても見た目を確かめられる） ----------
+  // ---------- 見本の数字（通信しないで見た目を確かめられる） ----------
   function rnd(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
   function hash(str) { let h = 2166136261; for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
   function demo(id) {
@@ -28,45 +28,31 @@
     return { player: { name: "PLAYER_NAME", my, rank: 25, power: matches[0].power }, matches, source: "demo", error: null };
   }
 
-  // ---------- Wavu（公開記録） ----------
-  const WAVU = "https://wank.wavu.wiki/api/replays";
-  const RANKED = 2;
+  // ---------- あなたの戦績（PROJECT T のサーバーがまとめて読んだ、公開の対戦記録） ----------
+  const API = "https://api.project-t-god.com/api/v1/tools/obs/recent?id=";
   const sleep = ms => new Promise(res => setTimeout(res, ms));
-  function pick(rep, id) {
-    let me;
-    if (rep.p1_polaris_id === id) me = 1; else if (rep.p2_polaris_id === id) me = 2; else return null;
-    if (rep.battle_type != null && Number(rep.battle_type) !== RANKED) return null;
-    const o = me === 1 ? 2 : 1, P = k => rep["p" + me + "_" + k], Q = k => rep["p" + o + "_" + k];
-    return { t: Number(rep.battle_at), win: Number(rep.winner) === me, my: P("chara_id"), opp: Q("chara_id"), rank: P("rank"),
-      power: P("power"), name: P("name"), oppName: Q("name"), rounds: [P("rounds"), Q("rounds")], key: rep.battle_id || (rep.battle_at + ":" + Q("polaris_id")) };
-  }
-  async function windowAt(before) {
-    const res = await fetch(WAVU + "?before=" + Math.floor(before), { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const j = await res.json(); if (!Array.isArray(j)) throw new Error("形式が違います"); return j;
-  }
-  function wavu(id, backHours) {
-    const st = { list: [], seen: new Set(), error: null, scanning: false, scannedFrom: null, last: 0 };
-    const add = arr => { for (const rep of arr) { const m = pick(rep, id); if (!m || st.seen.has(m.key)) continue; st.seen.add(m.key); st.list.push(m); } st.list.sort((a, b) => b.t - a.t); };
+  const WHY = { bad_id: "TEKKEN ID の形が違います", busy: "いま混み合っています（自動でやり直します）", unavailable: "対戦記録を読めませんでした（自動でやり直します）", limit: "今日の読み込みの上限に達しました（新しい試合は続けて出ます）" };
+  function live(id) {
+    const st = { list: [], error: null, scanning: true, last: 0 };
+    async function load() {
+      try {
+        const res = await fetch(API + encodeURIComponent(id), { credentials: "omit", referrerPolicy: "no-referrer" });
+        let j = null; try { j = await res.json(); } catch (_) {}
+        if (!res.ok) { st.error = WHY[j && j.error] || (res.status === 429 || res.status === 503 ? WHY.busy : WHY.unavailable); if (res.status === 400) st.scanning = false; return; }
+        if (!j || !Array.isArray(j.matches)) throw new Error("form");
+        st.list = j.matches.filter(m => m && typeof m.t === "number").map(m => ({ t: m.t, win: !!m.win, my: m.my, opp: m.opp, rank: m.rank, power: m.power, name: m.name, oppName: m.oppName, rounds: Array.isArray(m.rounds) ? m.rounds : [] }));
+        st.scanning = !!j.scanning; st.error = j.error ? (WHY[j.error] || WHY.unavailable) : null;
+      } catch (_) { st.error = WHY.unavailable; }
+      finally { st.last = Date.now(); }
+    }
     return {
-      // 最初の読み込み：必要な件数か、日の区切りまでさかのぼる（上限 backHours 時間）
-      async start(need, since) {
-        st.scanning = true; let before = Date.now() / 1000; const stop = before - backHours * 3600;
-        try {
-          while (before > stop) {
-            add(await windowAt(before)); before -= 700; st.scannedFrom = before;
-            if (st.list.length >= need && before <= since) break;
-            await sleep(1100);
-          }
-          st.error = null;
-        } catch (e) { st.error = String(e && e.message || e); }
-        st.scanning = false; st.last = Date.now();
-      },
-      async tick() { try { add(await windowAt(Date.now() / 1000)); st.error = null; } catch (e) { st.error = String(e && e.message || e); } st.last = Date.now(); },
+      // 最初の読み込み：サーバーが直近の分をさかのぼり終えるまで、少しずつ様子を見る（最長 4 分）
+      async start() { const end = Date.now() + 240000; do { await load(); if (!st.scanning || st.list.length === 0 && st.error) break; await sleep(5000); } while (Date.now() < end); st.scanning = false; },
+      async tick() { await load(); },
       data() {
         const top = st.list[0];
-        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, source: "wavu",
-          error: st.error, scanning: st.scanning, scannedFrom: st.scannedFrom, last: st.last };
+        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, source: "live",
+          error: st.error, scanning: st.scanning, last: st.last };
       }
     };
   }
@@ -88,14 +74,14 @@
     ["recent", "直近の試合"], ["opp", "直近に相手キャラも出す"], ["matchup", "今の相手キャラとの通算勝率"], ["upd", "更新時刻"]
   ];
   const RANGES = [["today", "今日"], ["stream", "この配信"], ["last", "直近N戦"], ["season", "シーズン"], ["all", "全期間"]];
-  const DEF = { id: "", src: "wavu", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
+  const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
     br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", ss: "2025-04-01", start: "" };
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
     const one = (v, list, d) => list.includes(v) ? v : d;
     return {
-      id: String(o.id).trim().slice(0, 40), src: one(o.src, ["wavu", "demo"], "wavu"), f: one(o.f, ["wide", "tall", "bar", "text"], "wide"),
+      id: String(o.id).trim().slice(0, 40), src: one(o.src, ["live", "demo"], "live"), f: one(o.f, ["wide", "tall", "bar", "text"], "wide"),
       look: one(o.look, ["std", "outline", "mini", "big"], "std"),
       rng: o.rng.split(",").filter(x => RANGES.some(r => r[0] === x)), n: Math.min(30, Math.max(1, parseInt(o.n, 10) || 10)),
       items: o.items.split(",").filter(x => ITEMS.some(i => i[0] === x)), br: o.br.split(",").filter(Boolean).slice(0, 20),
@@ -111,5 +97,5 @@
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, demo, wavu, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build });
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build });
 })(window);

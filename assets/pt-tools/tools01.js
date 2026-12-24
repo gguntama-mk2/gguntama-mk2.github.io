@@ -1,4 +1,5 @@
-/* PROJECT T 便利ツール：OBS 戦績表示の作成画面（tools-obs01）。通信なし。設定はこのブラウザにだけ保存。 */
+/* PROJECT T 便利ツール：OBS 戦績表示の作成画面（tools-obs01・03）。設定はこのブラウザにだけ保存。
+   通信は、ログイン中なら登録済みの TEKKEN ID を読むことだけ（入力欄が空のとき）。 */
 (function () {
   "use strict";
   const T = window.PTObs, mount = document.getElementById("ptToolsObs");
@@ -14,7 +15,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
   const normId = v => String(v || "").replace(/[\s-]/g, "").slice(0, 40);
 
-  let S = T.parse("?" + (load(LAST, "") || "src=demo"));
+  let S = T.parse("?" + (load(LAST, "") || "src=live"));
   let css = "";
   const msg = h("p", { class: "ptt-msg", role: "status" });
   const say = t => { msg.textContent = t; };
@@ -35,7 +36,7 @@
   const idIn = h("input", { class: "ptt-in", type: "text", inputmode: "latin", autocomplete: "off", spellcheck: "false", placeholder: "例：2nej-JmmR-jqe4", "aria-label": "TEKKEN ID", maxlength: "40" });
   idIn.value = S.id;
   idIn.addEventListener("input", () => { S.id = normId(idIn.value); changed(); });
-  const srcSeg = seg("src", [["demo", "見本の数字"], ["wavu", "Wavu の記録（準備中）"]]);
+  const srcSeg = seg("src", [["live", "あなたの戦績"], ["demo", "見本の数字"]]);
   // 2. プリセット
   const preSel = h("select", { class: "ptt-in", "aria-label": "プリセット" });
   function fillPresets() {
@@ -105,9 +106,11 @@
   // プレビューと URL
   const frame = h("iframe", { title: "表示のプレビュー", loading: "lazy", referrerpolicy: "no-referrer" });
   let realPreview = false;
-  const realBtn = h("button", { type: "button", class: "ptt-btn", text: "Wavu の記録で確かめる", on: { click: () => {
+  const pvNote = h("small", { text: "数字は見本です" });
+  const realBtn = h("button", { type: "button", class: "ptt-btn", text: "あなたの戦績で確かめる", on: { click: () => {
+    if (realPreview) { realPreview = false; changed(); say("プレビューを見本の数字に戻しました。"); return; }
     if (!S.id) { say("先に TEKKEN ID を入れてください。"); idIn.focus(); return; }
-    realPreview = true; changed(); say("Wavu から読み込んでいます。最初は少し時間がかかります。");
+    realPreview = true; changed(); say("あなたの戦績を読み込んでいます。初めての ID は、最初の表示まで少し時間がかかります。");
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
   const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS 用 URL" });
@@ -119,7 +122,7 @@
 
   function overlayUrl(preview) {
     const s = Object.assign({}, S, { id: S.id });
-    if (preview && !realPreview) s.src = "demo";
+    if (preview) s.src = realPreview ? "live" : "demo";
     if (!s.id) s.src = "demo";
     return new URL("obs-overlay.html?" + T.build(s), location.href).href;
   }
@@ -135,19 +138,20 @@
       const url = overlayUrl(false); urlIn.value = url; openLink.href = url;
       const pv = overlayUrl(true); if (frame.src !== pv) frame.src = pv;
       drawChips(); save(LAST, T.build(S));
+      const real = realPreview && !!S.id; pvNote.textContent = real ? "あなたの戦績です" : "数字は見本です"; realBtn.textContent = real ? "見本の数字に戻す" : "あなたの戦績で確かめる";
       if (!S.id) say("TEKKEN ID を入れると、あなたの戦績の URL になります（今は見本の数字です）。");
     }, 250);
   }
 
   mount.replaceChildren(h("div", { class: "ptt-grid" },
     h("div", null,
-      sec("1. プレイヤー", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に出る ID です。ハイフンはあってもなくても大丈夫です。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "数字の出どころ：" }), srcSeg), h("p", { class: "ptt-note", text: "実際の戦績（Wavu の記録）は、PROJECT T のサーバーから読む仕組みを準備中です。今は見本の数字で形と見た目を決められます。" })),
+      sec("1. プレイヤー", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に出る ID です。ハイフンはあってもなくても大丈夫です。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "数字の出どころ：" }), srcSeg), h("p", { class: "ptt-note", text: "PROJECT T にログインして TEKKEN ID を登録していれば、ここに自動で入ります。" })),
       sec("2. プリセット", "このブラウザに保存", h("div", { class: "ptt-row" }, preSel, savePre, delPre)),
       sec("3. 形", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "文字だけ"]])),
       sec("4. 見た目", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "大きい数字"]])),
       sec("5. 戦績の範囲", "複数選べます", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近N戦" : r[1]]), true),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズンの開始日：" }), ssIn),
-        h("p", { class: "ptt-note", text: "Wavu の記録は 2024年3月27日以降のランクマッチだけです。シーズン・全期間は、読み込んだ分（最大6時間さかのぼり）で数えます。" })),
+        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズン・全期間は、表示を始めてから読み込んだ分（初めに6時間さかのぼります）で数えます。" })),
       sec("6. 表示項目", null, checks),
       sec("7. 細かい設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の試合数" }), nSel, h("span", { class: "ptt-note", text: "日の区切り" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
       sec("8. 行の分け方", "印を押すと、そこで次の行へ", chips),
@@ -156,10 +160,22 @@
       sec("10. 上級者向け：見た目の書き換え（カスタム CSS）", "OBS のソースの「カスタム CSS」に貼ります", cssIn, h("div", { class: "ptt-row" }, cssCopy))
     ),
     h("div", null,
-      sec("見え方（プレビュー）", "数字は見本です", h("div", { class: "ptt-pv" }, frame), sizeNote, h("div", { class: "ptt-row" }, realBtn)),
+      h("div", { class: "ptt-sec" }, h("h3", null, "見え方（プレビュー）", pvNote), h("div", { class: "ptt-pv" }, frame), sizeNote, h("div", { class: "ptt-row" }, realBtn)),
       sec("OBS 用 URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
         h("ol", { class: "ptt-steps" }, h("li", { text: "上の URL をコピーします。" }), h("li", { text: "OBS の「ソース」で「＋」→「ブラウザ」を選びます。" }), h("li", { text: "URL 欄に貼り、幅と高さに上の目安を入れます。" }), h("li", { text: "設定を変えたら、URL を貼り直します。" })),
-        h("p", { class: "ptt-note", text: "URL に合言葉や鍵は入りません。戦績は Wavu で公開されている記録から数え、数分遅れることがあります。" }))
+        h("p", { class: "ptt-note", text: "URL に合言葉や鍵は入りません。戦績は公開されている対戦記録から数え、数分遅れることがあります。" }))
     )));
-  fillPresets(); changed();
+  // ログインページで登録した TEKKEN ID：入力欄が空のときだけ入れる（二度手間にしない）
+  async function fromLogin() {
+    if (S.id) return;
+    try {
+      const res = await fetch("https://api.project-t-god.com/api/v1/me/tekken-id", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
+      if (!res.ok) return;
+      const j = await res.json(), shown = j && j.registered && typeof j.tekken_id === "string" ? j.tekken_id.trim().slice(0, 40) : "";
+      if (!shown || S.id || idIn.value.trim()) return;
+      S.id = normId(shown); idIn.value = shown; S.src = "live"; srcSeg._sync(); changed();
+      say("ログイン中の TEKKEN ID を入れました。");
+    } catch (_) {}
+  }
+  fillPresets(); changed(); fromLogin();
 })();

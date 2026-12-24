@@ -1,5 +1,5 @@
-/* PROJECT T 管理者ページ：便利ツール管理（tools-obs01）
-   サーバーの変更なし。表示の確認と、配信者から届いた URL の読み解きだけを行う。保存・公開の操作はしない。 */
+/* PROJECT T 管理者ページ：便利ツール管理（tools-obs01・03）
+   表示の確認と、配信者から届いた URL の読み解きだけを行う。保存・公開の操作はしない。 */
 (function () {
   "use strict";
   const sec = document.getElementById("secTools"), T = window.PTObs;
@@ -18,18 +18,18 @@
     h("table", null, h("thead", null, h("tr", null, h("th", { text: "ツール" }), h("th", { text: "ページ" }), h("th", { text: "データ" }))),
       h("tbody", null, h("tr", null, h("td", { text: "OBS 戦績表示" }),
         h("td", null, h("a", { href: "tools.html#secToolsObs", target: "_blank", rel: "noopener", text: "PC版" }), " / ", h("a", { href: "m-tools.html#secToolsObs", target: "_blank", rel: "noopener", text: "M版" })),
-        h("td", { text: "Wavu の公開記録（配信者のブラウザが直接読む）。サーバーは使わない。" })))));
+        h("td", { text: "公開の対戦記録。PROJECT T のサーバーがまとめて読み、ID ごとに直近の分を返す（メモリだけで、保存しない）。" })))));
 
   // 2. 表示の確認
   const idIn = h("input", { type: "text", placeholder: "TEKKEN ID（Polaris ID）", autocomplete: "off", spellcheck: "false", maxlength: "40" });
-  const srcSel = h("select", { "aria-label": "数字の出どころ" }, h("option", { value: "demo", text: "見本の数字" }), h("option", { value: "wavu", text: "Wavu の記録" }));
+  const srcSel = h("select", { "aria-label": "数字の出どころ" }, h("option", { value: "demo", text: "見本の数字" }), h("option", { value: "live", text: "その人の戦績" }));
   const fSel = h("select", { "aria-label": "形" }, ...[["wide", "横長"], ["tall", "縦長"], ["bar", "横帯"], ["text", "文字だけ"]].map(o => h("option", { value: o[0], text: o[1] })));
   const frame = h("iframe", { title: "表示の確認", referrerpolicy: "no-referrer" });
   const show = () => {
     const s = T.parse(""); s.id = idIn.value.replace(/[\s-]/g, "").slice(0, 40); s.src = s.id ? srcSel.value : "demo"; s.f = fSel.value;
     frame.src = "obs-overlay.html?" + T.build(s);
   };
-  const check = card("表示の確認", "問い合わせがあったときに、その ID で表示がどう見えるかを確かめます。Wavu の記録を選ぶと、最大6時間分を順に読むので少し時間がかかります。",
+  const check = card("表示の確認", "問い合わせがあったときに、その ID で表示がどう見えるかを確かめます。「その人の戦績」を選ぶと、初めての ID はサーバーが直近6時間分を順に読むので、少し時間がかかります。",
     h("div", { class: "ptta-row" }, idIn, srcSel, fSel, h("button", { type: "button", class: "btn", text: "表示する", on: { click: show } })),
     h("div", { class: "ptta-pv" }, frame));
 
@@ -42,7 +42,7 @@
     let u; try { u = new URL(urlIn.value.trim()); } catch (_) { out.append(h("p", { class: "ptta-warn", text: "URL として読めませんでした。" })); return; }
     const ours = (u.hostname === location.hostname) && /\/obs-overlay\.html$/.test(u.pathname);
     const s = T.parse(u.search);
-    const rows = [["TEKKEN ID", s.id || "（未入力：見本の数字）"], ["数字の出どころ", s.src === "wavu" ? "Wavu の記録" : "見本の数字"],
+    const rows = [["TEKKEN ID", s.id || "（未入力：見本の数字）"], ["数字の出どころ", s.src === "live" ? "その人の戦績" : "見本の数字"],
       ["形", { wide: "横長", tall: "縦長", bar: "横帯", text: "文字だけ" }[s.f]], ["見た目", { std: "標準", outline: "縁取り文字", mini: "ミニ", big: "大きい数字" }[s.look]],
       ["戦績の範囲", label(T.RANGES, s.rng)], ["表示項目", label(T.ITEMS, s.items)], ["直近の試合数", s.n + " 試合"], ["日の区切り", s.day + " 時"],
       ["シーズンの開始日", s.ss], ["文字サイズ", s.fs + " px"], ["背景", { dark: "暗い", light: "明るい", none: "なし" }[s.bg] + (s.tr ? "・半透明" : "")], ["色分け", s.col ? "する" : "しない"]];
@@ -55,7 +55,7 @@
   // 4. これから足せる管理機能（サーバーの変更が要るもの）
   const plan = card("これから足せる管理機能", "次の機能はサーバー側の変更が要るため、まだ動きません。",
     h("ul", null, h("li", { text: "ツールごとの公開・非公開の切り替えと、便利ツールページのお知らせ文" }),
-      h("li", { text: "Wavu をサーバーでまとめて読む方式への切り替え（配信者が多くなったときの Wavu の負担を減らす）" }),
+      h("li", { text: "サーバーの読み込みの様子（見ている ID の数・今日の読み込み回数）の表示" }),
       h("li", { text: "どれくらい使われているかの数（ID は残さない形）" })));
 
   sec.replaceChildren(css, list, check, decode, plan);
