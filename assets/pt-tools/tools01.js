@@ -14,7 +14,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
   const normId = v => String(v || "").replace(/[\s-]/g, "").slice(0, 40);
 
-  let S = T.parse("?" + (load(LAST, "") || ""));
+  let S = T.parse("?" + (load(LAST, "") || "src=demo"));
   let css = "";
   const msg = h("p", { class: "ptt-msg", role: "status" });
   const say = t => { msg.textContent = t; };
@@ -35,7 +35,7 @@
   const idIn = h("input", { class: "ptt-in", type: "text", inputmode: "latin", autocomplete: "off", spellcheck: "false", placeholder: "例：2nej-JmmR-jqe4", "aria-label": "TEKKEN ID", maxlength: "40" });
   idIn.value = S.id;
   idIn.addEventListener("input", () => { S.id = normId(idIn.value); changed(); });
-  const srcSeg = seg("src", [["wavu", "Wavu の記録"], ["demo", "見本の数字"]]);
+  const srcSeg = seg("src", [["demo", "見本の数字"], ["wavu", "Wavu の記録（準備中）"]]);
   // 2. プリセット
   const preSel = h("select", { class: "ptt-in", "aria-label": "プリセット" });
   function fillPresets() {
@@ -126,7 +126,7 @@
   function sendCss() { try { frame.contentWindow && frame.contentWindow.postMessage({ type: "ptobs-css", css }, location.origin); } catch (_) {} }
   frame.addEventListener("load", () => {
     sendCss();
-    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) { const w = Math.ceil(el.offsetWidth) + 8, hh = Math.ceil(el.offsetHeight) + 8; sizeNote.textContent = "OBS のソースに入れる大きさの目安：幅 " + w + " × 高さ " + hh; } } catch (_) {} }, 400);
+    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) { const w = Math.ceil(el.offsetWidth) + 8, hh = Math.ceil(el.offsetHeight) + 8; sizeNote.textContent = "OBS のソースに入れる大きさの目安：幅 " + w + " × 高さ " + hh; frame.style.width = w + "px"; frame.style.height = Math.max(160, hh + 16) + "px"; } } catch (_) {} }, 400);
   });
   let timer = 0;
   function changed() {
@@ -141,7 +141,7 @@
 
   mount.replaceChildren(h("div", { class: "ptt-grid" },
     h("div", null,
-      sec("1. プレイヤー", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に出る ID です。ハイフンはあってもなくても大丈夫です。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "数字の出どころ：" }), srcSeg)),
+      sec("1. プレイヤー", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に出る ID です。ハイフンはあってもなくても大丈夫です。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "数字の出どころ：" }), srcSeg), h("p", { class: "ptt-note", text: "実際の戦績（Wavu の記録）は、PROJECT T のサーバーから読む仕組みを準備中です。今は見本の数字で形と見た目を決められます。" })),
       sec("2. プリセット", "このブラウザに保存", h("div", { class: "ptt-row" }, preSel, savePre, delPre)),
       sec("3. 形", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "文字だけ"]])),
       sec("4. 見た目", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "大きい数字"]])),

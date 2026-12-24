@@ -125,3 +125,6 @@ html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is
 @media screen and (max-width:740px){
  html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]):is(:has(>body[data-pt-compact-header]),[data-pt-variant="pc"]){--pt-pc-header-title:112px}
 }
+
+/* 便利ツール（tools-obs02）：アイコン表の空き枠（2列目・5段目）の工具の絵柄 */
+html:not([data-ver="sp"]):not([data-pt-variant="m"]):not([data-pt-m30]) body :is(.titlebar > nav.pagenav.pagenav,header .a-nav,.a-shell .a-nav,.ptj-nav:not(:has(>a[href^="m.html?ptmobile=1"]))) > :is(button[data-go],a):is([data-go="tools"],a[href="tools.html"],[data-pt-tools-nav]){--pt-pc-glyph-x:33.333333%;--pt-pc-glyph-y:100%;}
