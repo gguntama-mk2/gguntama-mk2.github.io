@@ -1,0 +1,84 @@
+'use strict';
+/* 公開用のサイトを _site に作る（元のファイルは変えない）。
+   - 公開に要らないもの（試験・道具・旧版の部品・作業メモ）を外す
+   - JavaScript は、説明書きを消し、内部の変数名を短い名前に置き換える
+   - CSS / HTML は、説明書きだけを消す
+   - 画像・JSON・文字認識の部品（pt-ocr）は、1バイトも変えない
+   使い方: node release/build_site.cjs [出力フォルダ] */
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
+const { minify } = require('./terser.bundle.cjs');
+const ROOT = path.resolve(__dirname, '..'), OUT = path.resolve(process.argv[2] || path.join(ROOT, '_site'));
+const cfg = require('./release_config.json');
+const fail = m => { throw new Error('RELEASE_STOP: ' + m); };
+const tracked = cp.execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, maxBuffer: 1 << 28 }).toString().split('\0').filter(Boolean);
+const drop = new Set(cfg.exclude_files), dropDir = cfg.exclude_dirs;
+const keep = tracked.filter(f => !drop.has(f) && !dropDir.some(d => f.startsWith(d)));
+const verbatim = f => cfg.verbatim_files.includes(f) || cfg.verbatim_dirs.some(d => f.startsWith(d));
+
+/* CSS の説明書きだけを消す（文字列の中は触らない） */
+function stripCss(s) {
+  let o = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '"' || c === "'") { let j = i + 1; while (j < s.length && s[j] !== c) j += s[j] === '\\' ? 2 : 1; o += s.slice(i, j + 1); i = j + 1; }
+    else if (c === 'u' && /^url\(\s*[^"'\s]/i.test(s.slice(i, i + 12))) { const j = s.indexOf(')', i); if (j < 0) return s; o += s.slice(i, j + 1); i = j + 1; }
+    else if (c === '/' && s[i + 1] === '*') { const j = s.indexOf('*/', i + 2); if (j < 0) return s; i = j + 2; if (/[\w-]$/.test(o) && /^[\w-]/.test(s.slice(i))) o += '/**/'; }
+    else { o += c; i++; }
+  }
+  return o.replace(/^[ \t]+/gm, '').replace(/\n{2,}/g, '\n');
+}
+/* HTML の説明書きを消す（script・style・textarea・pre の中は触らない） */
+function stripHtml(s) {
+  return s.replace(/<(script|style|textarea|pre)\b[\s\S]*?<\/\1\s*>|<!--(?!\[if)[\s\S]*?-->/gi, (m, tag) => tag ? m : '');
+}
+const sha = b => crypto.createHash('sha256').update(b).digest('base64');
+/* 中に直接書かれたスクリプトの指紋（CSP）が合っているか */
+function checkCsp(f, s) {
+  const m = /http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i.exec(s); if (!m) return;
+  const allowed = m[1]; if (/script-src[^;]*'unsafe-inline'/.test(allowed)) fail(f + ': unsafe-inline script');
+  for (const x of s.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/type="(?!text\/javascript|module)[^"]*"/i.test(x[1])) continue;
+    if (!allowed.includes("'sha256-" + sha(x[2]) + "'")) return { file: f, note: 'inline script without matching hash' };
+  }
+}
+function guardHtml(f, s) {
+  s = s.replace(/(http-equiv="Content-Security-Policy"\s+content=")([^"]*)"/i, (m, a, b) => a + b.replace(/ http:\/\/localhost:8000/g, '') + '"');
+  if (cfg.no_guard.includes(f) || !/<head[^>]*>/i.test(s)) return s;
+  const depth = '../'.repeat(f.split('/').length - 1);
+  const at = /<meta[^>]*http-equiv="Content-Security-Policy"[^>]*>/i.exec(s) || /<meta[^>]*charset[^>]*>/i.exec(s); if (!at) fail(f + ': head');
+  const p = at.index + at[0].length;
+  return s.slice(0, p) + '<script src="' + depth + 'pt-guard.js"></script>' + s.slice(p);
+}
+(async () => {
+  if (!OUT.startsWith(ROOT + path.sep) && !OUT.startsWith('/tmp/')) fail('output path');
+  fs.rmSync(OUT, { recursive: true, force: true });
+  const stat = { files: 0, js: [0, 0, 0], css: [0, 0, 0], html: [0, 0, 0], notes: [] };
+  const cacheDir = process.env.PT_MIN_CACHE; if (cacheDir) fs.mkdirSync(cacheDir, { recursive: true });
+  const optTag = crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(__dirname, 'terser.bundle.cjs'))).digest('hex').slice(0, 16);
+  for (const f of keep) {
+    const src = path.join(ROOT, f), dst = path.join(OUT, f); fs.mkdirSync(path.dirname(dst), { recursive: true });
+    if (fs.lstatSync(src).isSymbolicLink()) fail('symlink ' + f);
+    stat.files++;
+    if (verbatim(f) || !/\.(m?js|css|html)$/.test(f)) { fs.copyFileSync(src, dst); continue; }
+    const raw = fs.readFileSync(src, 'utf8'); let out, k;
+    if (/\.m?js$/.test(f)) {
+      k = 'js'; const mod = f.endsWith('.mjs') || cfg.module_files.includes(f);
+      const key = cacheDir && path.join(cacheDir, crypto.createHash('sha256').update(optTag + mod + raw).digest('hex'));
+      if (key && fs.existsSync(key)) out = fs.readFileSync(key, 'utf8');
+      else {
+        /* 部品どうしで共有する一番外側の名前と、項目名は変えない。計算の順序を変える最適化もしない */
+        const r = await minify({ [f]: raw }, { module: mod, ecma: 2020, toplevel: false, compress: { defaults: false, dead_code: true, sequences: false, evaluate: false }, mangle: { toplevel: false, keep_fnames: false, properties: false }, format: { comments: false, ascii_only: false } });
+        out = r.code; if (!out && raw.trim()) fail('empty ' + f); if (key) fs.writeFileSync(key, out);
+      }
+      /* ここまでで残る日本語の説明書きは、文字列の中に書いた CSS のものだけなので、消してよい */
+      out = out.replace(/\/\*(?!!)[^*`"'\\$]*[ぁ-んァ-ヶ一-龠][^*`"'\\$]*\*\//g, '');
+      out = cfg.notice_js + out;
+    } else if (f.endsWith('.css')) { k = 'css'; out = stripCss(raw); }
+    else { k = 'html'; out = guardHtml(f, stripHtml(raw)); const n = checkCsp(f, out); if (n) stat.notes.push(n); }
+    if (Buffer.byteLength(out) > Buffer.byteLength(raw) + 400) out = k === 'html' ? out : raw;
+    fs.writeFileSync(dst, out); stat[k][0]++; stat[k][1] += Buffer.byteLength(raw); stat[k][2] += Buffer.byteLength(out);
+  }
+  for (const f of cfg.must_exist) if (!fs.existsSync(path.join(OUT, f))) fail('missing ' + f);
+  for (const f of cfg.exclude_files) if (!tracked.includes(f)) stat.notes.push({ file: f, note: 'exclude entry no longer exists' });
+  console.log(JSON.stringify(stat, null, 1));
+})().catch(e => { console.error(String(e && e.stack || e)); process.exit(1); });
