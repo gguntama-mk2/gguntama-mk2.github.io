@@ -1,0 +1,38 @@
+/* PROJECT T 便利ツール（tools-obs01）：既存ページの枠・色（テーマの変数）をそのまま使う */
+@font-face{font-family:"PT Poll Title Supplement";font-style:normal;font-weight:400;font-display:block;src:url("../pt-poll-heading/dela-gothic-one-110-400-normal.woff2") format("woff2");unicode-range:U+4FBF}
+#pt-tools p{margin:4px 0 8px;overflow-wrap:anywhere}
+.ptt-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ptt-list a{display:block;padding:10px 12px;border:1px solid var(--line,#555);border-radius:12px;color:inherit;text-decoration:none}
+.ptt-list a:hover,.ptt-list a:focus-visible{border-color:var(--accent,#c9ccd0)}
+.ptt-list b{display:block;font-size:1.05em}.ptt-list small{color:var(--sub,#aaa)}
+.ptt-tag{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid var(--accent,#c9ccd0);border-radius:999px;font-size:.75em;vertical-align:middle}
+.ptt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.ptt-grid{grid-template-columns:minmax(0,1fr)}}
+.ptt-sec{margin:0 0 14px}
+.ptt-sec>h3{margin:0 0 6px;font-size:1em}
+.ptt-sec>h3 small{margin-left:8px;color:var(--sub,#aaa);font-weight:400;font-size:.8em}
+.ptt-note{color:var(--sub,#aaa);font-size:.85em}
+.ptt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ptt-seg{display:flex;flex-wrap:wrap;gap:6px}
+.ptt-seg button,.ptt-btn{min-height:38px;padding:6px 12px;border:1px solid var(--line,#666);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ptt-seg button[aria-pressed="true"]{border-color:var(--accent,#c9ccd0);background:color-mix(in srgb,var(--accent,#c9ccd0) 20%,transparent);font-weight:700}
+.ptt-btn.primary{border-color:var(--accent,#c9ccd0);font-weight:700}
+.ptt-btn:disabled{opacity:.5;cursor:not-allowed}
+.ptt-in{min-height:36px;padding:6px 10px;border:1px solid var(--line,#666);border-radius:10px;background:color-mix(in srgb,var(--panel,#111) 80%,#000);color:inherit;font:inherit;box-sizing:border-box;max-width:100%}
+.ptt-in.wide{width:100%}
+.ptt-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+@media (max-width:560px){.ptt-checks{grid-template-columns:minmax(0,1fr)}}
+.ptt-checks label,.ptt-chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+.ptt-checks input,.ptt-chk input{width:18px;height:18px;accent-color:var(--accent,#c9ccd0);flex:none}
+.ptt-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px dashed var(--line,#666);border-radius:10px}
+.ptt-chip{padding:4px 10px;border:1px solid var(--line,#666);border-radius:8px}
+.ptt-brk{min-width:28px;min-height:28px;border:1px dashed var(--line,#666);border-radius:6px;background:transparent;color:var(--sub,#aaa);cursor:pointer;font:inherit}
+.ptt-brk[aria-pressed="true"]{border-style:solid;border-color:var(--accent,#c9ccd0);color:inherit}
+.ptt-nl{flex-basis:100%;height:0}
+.ptt-pv{position:relative;min-height:220px;border:1px solid var(--line,#666);border-radius:12px;overflow:auto;
+  background-color:#2e3034;background-image:linear-gradient(45deg,#3a3c41 25%,transparent 25%,transparent 75%,#3a3c41 75%),linear-gradient(45deg,#3a3c41 25%,transparent 25%,transparent 75%,#3a3c41 75%);background-size:24px 24px;background-position:0 0,12px 12px}
+.ptt-pv iframe{display:block;border:0;width:100%;height:420px;background:transparent}
+.ptt-url{display:flex;gap:8px}.ptt-url .ptt-in{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+.ptt-css{width:100%;min-height:120px;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+.ptt-msg{min-height:1.4em;color:var(--sub,#aaa);font-size:.85em}
+.ptt-steps{margin:0;padding-left:1.4em}.ptt-steps li{margin:2px 0}
