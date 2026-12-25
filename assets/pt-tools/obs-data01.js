@@ -12,7 +12,15 @@
   const chara = id => by.get(Number(id)) || null;
   const charaJp = id => { const c = chara(id); return c ? c.jp : "不明"; };
   const eyeUrl = id => { const c = chara(id); return c && EYES[c.eyeKey] ? EYES[c.eyeKey] : ""; };
-  const rank = id => { const n = Number(id); return Number.isInteger(n) && RANKS[n] ? { name: RANKS[n][0], img: RANKS[n][3] } : null; };
+  // 段位ごとの鉄拳力の下限（段位 0〜37）。次の段位に必要な鉄拳力は、次の段位の下限。最後の段位は +30,000 までを一目盛りとして見せる
+  const PW = [0, 4000, 8000, 12000, 17000, 22000, 27000, 33000, 39000, 45000, 51000, 57000, 63000, 70000, 77000, 84000, 94000, 104000, 114000, 125000, 136000, 147000, 159000, 171000, 183000, 195000, 208000, 222000, 237000, 253000, 275000, 295000, 315000, 335000, 355000, 375000, 400000, 430000];
+  function gauge(rk, pw) {
+    const r = Number(rk), p = Number(pw);
+    if (!Number.isInteger(r) || r < 0 || r >= PW.length || !Number.isFinite(p) || pw == null) return null;
+    const top = r === PW.length - 1, from = PW[r], to = top ? from + 30000 : PW[r + 1];
+    return { r, p, from, to, top, frac: Math.max(0, Math.min(1, (p - from) / (to - from))), remain: top ? null : Math.max(0, to - p), next: top ? null : r + 1 };
+  }
+  const rank = id => { if (id == null) return null; const n = Number(id); return Number.isInteger(n) && RANKS[n] ? { name: RANKS[n][0], img: RANKS[n][3] } : null; };
 
   // ---------- 見本の数字（通信しないで見た目を確かめられる） ----------
   function rnd(seed) { let s = seed >>> 0 || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
@@ -20,15 +28,17 @@
   function demo(id) {
     const r = rnd(hash(id || "demo")), now = Math.floor(Date.now() / 1000), my = 8;
     const opps = [0, 1, 2, 6, 11, 14, 15, 21, 22, 32, 33, 34, 40, 44, 47];
-    const matches = []; let power = 152340, t = now - 150;
+    const matches = []; let power = 339400, t = now - 150;
     for (let i = 0; i < 400; i++) {
       const win = r() < 0.56, opp = opps[Math.floor(r() * opps.length)];
-      matches.push({ t, win, my, opp, rank: 25, power, oppName: "OPPONENT", rounds: [win ? 3 : Math.floor(r() * 3), win ? Math.floor(r() * 3) : 3] });
+      matches.push({ t, win, my, opp, rank: 33, power, oppName: "OPPONENT", rounds: [win ? 3 : Math.floor(r() * 3), win ? Math.floor(r() * 3) : 3] });
       power -= win ? 540 : -180; t -= 240 + Math.floor(r() * 600); if (i === 30 || i === 120) t -= 3600 * 9;
     }
     const seasons = { "1": [210, 231], "2": [540, 501], "3": [312, 268] };
-    const totals = { ready: true, progress: 1, seasons, all: [1062, 1000], ready_seasons: ["1", "2", "3"], current_season: seasonNow() };
-    return { player: { name: "PLAYER_NAME", my, rank: 25, power: matches[0].power }, matches, totals, source: "demo", error: null };
+    const totals = { ready: true, progress: 1, seasons, all: [1062, 1000], ready_seasons: ["1", "2", "3"], current_season: seasonNow(),
+      chara: { "1": { [my]: [120, 130] }, "2": { [my]: [300, 280] }, "3": { [my]: [180, 150] } } };
+    const byc = { [my]: { t: matches[0].t, rank: 33, power: matches[0].power }, "33": { t: now - 86400, rank: 30, power: 281200 }, "1": { t: now - 3 * 86400, rank: 36, power: 399800 } };
+    return { player: { name: "PLAYER_NAME", my, rank: 33, power: matches[0].power }, matches, byc, totals, source: "demo", error: null };
   }
 
   // ---------- シーズン（公式の発表。日本時間 0 時で区切る。新しいシーズンの前に 1 行足す） ----------
@@ -36,6 +46,17 @@
   const seasonStart = n => Date.parse(SEASONS.find(x => x[0] === String(n))[1] + "T00:00:00+09:00") / 1000;
   function seasonNow() { const now = Date.now() / 1000; let c = SEASONS[0][0]; for (const x of SEASONS) if (now >= seasonStart(x[0])) c = x[0]; return Number(c); }
   const pair = v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x) && x >= 0) ? [v[0], v[1]] : null;
+  // キャラ別：{ シーズン: { キャラ番号: [勝, 負] } }
+  function cleanByc(b) {   // キャラごとの最後の試合の段位と鉄拳力（サーバーが登録済みの ID に添える）
+    const o = {}; if (!b || typeof b !== "object") return o;
+    for (const k of Object.keys(b)) { const v = b[k]; if (/^\d{1,3}$/.test(k) && v && typeof v.t === "number") o[k] = { t: v.t, rank: Number.isInteger(v.rank) ? v.rank : null, power: Number.isFinite(v.power) ? v.power : null }; }
+    return o;
+  }
+  function cleanChara(c) {
+    const o = {}; if (!c || typeof c !== "object") return o;
+    for (const sea of Object.keys(c)) { const v = c[sea]; if (!v || typeof v !== "object") continue; o[sea] = {}; for (const ch of Object.keys(v)) { const p = pair(v[ch]); if (p) o[sea][ch] = p; } }
+    return o;
+  }
   function cleanTotals(t) {
     if (!t || typeof t !== "object") return null;
     const seasons = {}; for (const x of SEASONS) seasons[x[0]] = pair(t.seasons && t.seasons[x[0]]) || [0, 0];
@@ -43,10 +64,10 @@
     let partial = null;
     if (t.partial && typeof t.partial === "object" && pair(t.partial.all)) {
       const ps = {}; for (const x of SEASONS) ps[x[0]] = pair(t.partial.seasons && t.partial.seasons[x[0]]) || [0, 0];
-      partial = { seasons: ps, all: pair(t.partial.all), since: Number(t.partial.since) || 0 };
+      partial = { seasons: ps, all: pair(t.partial.all), since: Number(t.partial.since) || 0, chara: cleanChara(t.partial.chara) };
     }
     return { ready: !!t.ready, progress: Math.max(0, Math.min(1, Number(t.progress) || 0)), seasons, all: pair(t.all) || [0, 0],
-      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow(), partial, season_progress: t.season_progress && typeof t.season_progress === "object" ? t.season_progress : null };
+      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow(), partial, chara: cleanChara(t.chara), season_progress: t.season_progress && typeof t.season_progress === "object" ? t.season_progress : null };
   }
   const pairStats = p => { const w = p[0], l = p[1], n = w + l; return { w, l, n, rate: n ? w * 100 / n : null }; };
 
@@ -55,7 +76,7 @@
   const sleep = ms => new Promise(res => setTimeout(res, ms));
   const WHY = { bad_id: "TEKKEN IDの形式が正しくありません。入力内容をご確認ください。", busy: "現在アクセスが集中しています。自動で再試行します。", unavailable: "対戦記録を取得できませんでした。自動で再試行します。", limit: "本日の取得上限に達しました。新しい試合の表示は継続します。" };
   function live(id) {
-    const st = { list: [], totals: null, error: null, scanning: true, last: 0 };
+    const st = { list: [], byc: {}, totals: null, error: null, scanning: true, last: 0 };
     async function load() {
       try {
         const res = await fetch(API + encodeURIComponent(id), { credentials: "omit", referrerPolicy: "no-referrer" });
@@ -63,7 +84,7 @@
         if (!res.ok) { st.error = WHY[j && j.error] || (res.status === 429 || res.status === 503 ? WHY.busy : WHY.unavailable); if (res.status === 400) st.scanning = false; return; }
         if (!j || !Array.isArray(j.matches)) throw new Error("form");
         st.list = j.matches.filter(m => m && typeof m.t === "number").map(m => ({ t: m.t, win: !!m.win, my: m.my, opp: m.opp, rank: m.rank, power: m.power, name: m.name, oppName: m.oppName, rounds: Array.isArray(m.rounds) ? m.rounds : [] }));
-        st.totals = cleanTotals(j.totals);
+        st.totals = cleanTotals(j.totals); st.byc = cleanByc(j.by_chara);
         st.scanning = !!j.scanning; st.error = j.error ? (WHY[j.error] || WHY.unavailable) : null;
       } catch (_) { st.error = WHY.unavailable; }
       finally { st.last = Date.now(); }
@@ -74,7 +95,7 @@
       async tick() { await load(); },
       data() {
         const top = st.list[0];
-        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, totals: st.totals, source: "live",
+        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, byc: st.byc, totals: st.totals, source: "live",
           error: st.error, scanning: st.scanning, last: st.last };
       }
     };
@@ -92,8 +113,8 @@
 
   // ---------- URL の設定（作成画面と表示ページで共通） ----------
   const ITEMS = [
-    ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["pdelta", "本日の鉄拳力増減"],
-    ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
+    ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["gauge", "段位ポイント（ゲージ）"], ["pdelta", "本日の鉄拳力増減"],
+    ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["chara", "キャラ別戦績（表示中のキャラ）"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
     ["recent", "直近の対戦履歴"], ["opp", "対戦相手キャラの表示"], ["matchup", "直近の相手キャラに対する勝率"], ["upd", "最終確認時刻"]
   ];
   const RANGES = [["today", "本日"], ["stream", "表示開始後"], ["last", "直近の試合"], ["season", "シーズン"], ["all", "全期間"]];
@@ -133,6 +154,6 @@
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, PW, gauge, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
     SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);

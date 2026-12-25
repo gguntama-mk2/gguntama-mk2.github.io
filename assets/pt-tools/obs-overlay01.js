@@ -37,14 +37,38 @@
       if (tot.ready || tot.ready_seasons.includes(sea)) return T.pairStats(tot.seasons[sea] || [0, 0]);
       return p ? T.pairStats(p.seasons[sea] || [0, 0]) : null;
     };
+    const myCh = S.ch !== "" ? Number(S.ch) : pl.my;   // 表示中の使用キャラ（手動設定があればそれ、なければ直近の試合のキャラ）
+    // キャラ別のシーズン・全期間：サーバーの集計（tot.chara）。数え終わる前は「保存済み分」（tot.partial.chara）。なければ null（集計中）
+    const wholeC = k => {
+      if (!tot || myCh == null) return null;
+      const ch = String(myCh), pick = (src, sea2) => (src && src[sea2] && src[sea2][ch]) || [0, 0];
+      const sum = src => { let w = 0, l = 0; for (const x of Object.keys(src || {})) { const p = (src[x] || {})[ch]; if (p) { w += p[0]; l += p[1]; } } return [w, l]; };
+      const pc = tot.partial && tot.partial.chara;
+      if (k === "all") return tot.ready ? T.pairStats(sum(tot.chara)) : (pc ? T.pairStats(sum(pc)) : null);
+      if (tot.ready || tot.ready_seasons.includes(sea)) return T.pairStats(pick(tot.chara, sea));
+      return pc ? T.pairStats(pick(pc, sea)) : null;
+    };
     const R = {
       today: ["本日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["表示開始後", m.filter(x => x.t >= S.start)],
       last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + sea, null], all: ["全期間", null]
     };
     const out = [];
-    if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(S.ch !== "" ? Number(S.ch) : pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
-    if (has("rank")) { const r = T.rank(pl.rank); out.push(["rank", blk("段位", r ? `<span class="rk"><img src="${esc(r.img)}" alt="">${esc(r.name)}</span>` : "—")]); }
-    if (has("power")) out.push(["power", blk("鉄拳力", num(pl.power))]);
+    if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(myCh, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
+    // 表示中のキャラの段位と鉄拳力：そのキャラの最後のランクマッチ（直近の試合か、サーバーが DB から調べた値のうち新しい方）。
+    // 手動で別のキャラを選んだときは、そのキャラの値に変わる。値が見つからないキャラは「—」。
+    const cr = (() => {
+      if (myCh == null) return { rank: pl.rank, power: pl.power };
+      const a = m.find(x => x.my === myCh), b = d.byc && d.byc[String(myCh)];
+      const c = a && (!b || a.t >= b.t) ? a : b;
+      if (c) return { rank: c.rank, power: c.power };
+      return S.ch === "" || myCh === pl.my ? { rank: pl.rank, power: pl.power } : { rank: null, power: null };
+    })();
+    if (has("rank")) { const r = T.rank(cr.rank); out.push(["rank", blk("段位", r ? `<span class="rk"><img src="${esc(r.img)}" alt="">${esc(r.name)}</span>` : "—")]); }
+    if (has("power")) out.push(["power", blk("鉄拳力", num(cr.power))]);
+    if (has("gauge")) {
+      const g = T.gauge(cr.rank, cr.power), a = g && T.rank(g.r), n = g && g.next != null ? T.rank(g.next) : null;
+      out.push(["gauge", !g || !a ? blk("段位ポイント", "—") : `<div class="b gg"><span class="k">段位ポイント</span><div class="gr"><span class="rk"><img src="${esc(a.img)}" alt="${esc(a.name)}" title="${esc(a.name)}"></span><span class="gb"><i style="width:${(g.frac * 100).toFixed(1)}%"></i></span>${n ? `<span class="rk"><img src="${esc(n.img)}" alt="${esc(n.name)}" title="${esc(n.name)}"></span>` : '<span class="s">最高段位</span>'}</div><span class="gn">${num(g.p)}<span class="s"> / ${num(g.to)}${g.remain != null ? "（あと " + num(g.remain) + "）" : ""}</span></span></div>`]);
+    }
     if (has("pdelta")) {
       const td = R.today[1]; let v = null;
       if (td.length && td[0].power != null && td[td.length - 1].power != null) v = td[0].power - td[td.length - 1].power;
@@ -56,6 +80,14 @@
       if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
       if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
+    }
+    if (has("chara") && myCh != null) for (const k of S.rng) {
+      const nm = T.charaJp(myCh), st = R[k][1] ? T.stats(k === "last" ? m.filter(x => x.my === myCh).slice(0, S.n) : R[k][1].filter(x => x.my === myCh)) : wholeC(k), parts = [];
+      const lab = nm + "　" + R[k][0];
+      if (!st) { const p = tot ? pg(k) : null; out.push(["c_" + k, blk(lab, `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
+      if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
+      if (!parts.length) parts.push(wl(st), `<span>${pct(st.rate)}</span>`);
+      out.push(["c_" + k, blk(lab, parts.join(" "))]);
     }
     if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }
     if (has("best")) out.push(["best", blk("本日の最多連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
