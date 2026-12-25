@@ -1616,7 +1616,14 @@
         var data = await api(path, {fresh:true});
         list.replaceChildren();
         data.blocks.forEach(function (row) {
-          list.appendChild(h("div", {class:"row"}, h("span", {text:row.tekken_id+" / "+row.created_at+" / "+row.note}),
+          var n = row.attempt_count || 0, hist = row.attempts || [];
+          var att = h("div", {class:"muted", "data-pt-block-attempts":row.tekken_id,
+            text: n ? "入力された回数：" + n + "回　最後：" + fmtAt(row.last_attempt_at) : "入力された記録：まだありません"});
+          var more = hist.length ? h("details", null, h("summary", {text:"入力の日時（新しい順・最大" + hist.length + "件）"}),
+            h("ul", null, hist.map(function (x) {
+              return h("li", null, fmtAt(x.at) + "　" + x.via + "　", h("code", {text:x.project_t_id || "不明"}), x.display_name ? "　" + x.display_name : "");
+            }))) : null;
+          list.appendChild(h("div", {class:"row"}, h("div", null, h("span", {text:row.tekken_id+" / "+fmtAt(row.created_at)+" / "+row.note}), att, more),
             h("button", {type:"button", text:"解除", onclick:function () {
               if (confirm("このIDの登録制限を解除しますか？")) run("/delete", {tekken_id:row.tekken_id});
             }})));
