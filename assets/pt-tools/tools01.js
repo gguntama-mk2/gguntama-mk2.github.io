@@ -74,7 +74,7 @@
   // 使用キャラクター（自動：直近の試合のキャラ／手動：選んだキャラを固定で表示）
   const chSel = h("select", { class: "ptt-in", "aria-label": "使用キャラクター" },
     h("option", { value: "", text: "自動（直近の試合の使用キャラ）" }),
-    ...T.ROWS.map(r => h("option", { value: String(r[0]), text: "手動：" + r[3] })));
+    ...T.ROWS.slice().sort((x, y) => String(x[1]).localeCompare(String(y[1]), "en")).map(r => h("option", { value: String(r[0]), text: "手動：" + r[1] + "（" + r[3] + "）" })));   // 英語名の a→z 順
   chSel.value = S.ch; chSel.addEventListener("change", () => { S.ch = chSel.value; changed(); });
   // 7. 集計・表示設定
   const nSel = h("select", { class: "ptt-in", "aria-label": "直近の対象試合数" }, ...[5, 10, 15, 20].map(n => h("option", { value: String(n), text: n + " 試合" })));
