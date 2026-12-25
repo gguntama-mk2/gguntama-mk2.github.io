@@ -43,6 +43,12 @@
 html:not([data-ver="sp"]) body[data-pt-compact-header][data-pt-compact-header] > .wrap > :is(.vsgo,.lead,#status,#login,main#pt-tools,small.foot){max-width:min(1880px,100%)}
 @media (min-width:1200px){
   .ptt-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
-  .ptt-grid>div:last-child{position:sticky;top:12px}
+}
+/* 2 列のとき（981px 以上）：左だけがスクロールし、右（プレビューと URL）は画面に固定する。
+   外側の枠（.box）の overflow:hidden が固定を効かなくしていたので、角丸の切り抜きはそのままに、固定が効く clip にする。
+   右の列が画面より高いときは、右の列の中だけをスクロールできる */
+@media (min-width:981px){
+  .box:has(.ptt-grid){overflow:clip}
+  .ptt-grid>div:last-child{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
 }
 .ptt-in[hidden]{display:none!important}
