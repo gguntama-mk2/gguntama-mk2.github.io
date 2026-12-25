@@ -1,67 +1,69 @@
 {
- "exclude_dirs": [
-  ".github/",
-  "tests/",
-  "scripts/",
-  "release/"
- ],
- "exclude_files": [
-  ".nojekyll",
-  "README.md",
-  "assets/t02-sheet.css",
-  "assets/t02-sheet.js",
-  "js/14-model38.js",
-  "js/combo-style39.js",
-  "js/lazy-calendar40.js",
-  "js/lazy-split41.js",
-  "js/lazy-split42.js",
-  "js/lazy-split43.js",
-  "jsp/combo-style39.js",
-  "jsp/lazy-calendar40.js",
-  "jsp/lazy-split41.js",
-  "jsp/lazy-split42.js",
-  "jsp/lazy-split43.js",
-  "m-statistics-ui05-preview.html",
-  "pt-combo-runtime-security14.js",
-  "pt-combo-runtime39.js",
-  "pt-design-pc-base32.css",
-  "pt-login-runtime42.js",
-  "pt-login-style42.js",
-  "statistics-ui05-preview-eyes.js",
-  "statistics-ui05-preview-m.css",
-  "statistics-ui05-preview.css",
-  "statistics-ui05-preview.html",
-  "statistics-ui05-preview.js"
- ],
- "verbatim_dirs": [
-  "pt-ocr/",
-  "wavu/",
-  "backfill-history/",
-  "recorder-data/"
- ],
- "verbatim_files": [
-  "js/26.js"
- ],
- "module_files": [],
- "no_guard": [
-  "404.html",
-  "admin-polls.html"
- ],
- "notice_js": "/*! (c) PROJECT T. 無断転載・改変・再配布禁止 / All rights reserved. */\n",
- "must_exist": [
-  "index.html",
-  "CNAME",
-  "pc.html",
-  "sp.html",
-  "m.html",
-  "admin.html",
-  "404.html",
-  "ads.txt",
-  "robots.txt",
-  "sitemap.xml",
-  "checksheet-base.json",
-  "combos-live.json",
-  "wavu/stats-snapshot.json",
-  "wavu/periods/index.json"
- ]
+  "exclude_dirs": [
+    ".github/",
+    "tests/",
+    "scripts/",
+    "release/"
+  ],
+  "exclude_files": [
+    ".nojekyll",
+    "README.md",
+    "assets/t02-sheet.css",
+    "assets/t02-sheet.js",
+    "js/14-model38.js",
+    "js/combo-style39.js",
+    "js/lazy-calendar40.js",
+    "js/lazy-split41.js",
+    "js/lazy-split42.js",
+    "js/lazy-split43.js",
+    "jsp/combo-style39.js",
+    "jsp/lazy-calendar40.js",
+    "jsp/lazy-split41.js",
+    "jsp/lazy-split42.js",
+    "jsp/lazy-split43.js",
+    "m-statistics-ui05-preview.html",
+    "pt-combo-runtime-security14.js",
+    "pt-combo-runtime39.js",
+    "pt-design-pc-base32.css",
+    "pt-login-runtime42.js",
+    "pt-login-style42.js",
+    "statistics-ui05-preview-eyes.js",
+    "statistics-ui05-preview-m.css",
+    "statistics-ui05-preview.css",
+    "statistics-ui05-preview.html",
+    "statistics-ui05-preview.js",
+    "admin.html",
+    "admin-polls.html",
+    "admin-startgg.html"
+  ],
+  "verbatim_dirs": [
+    "pt-ocr/",
+    "wavu/",
+    "backfill-history/",
+    "recorder-data/"
+  ],
+  "verbatim_files": [
+    "js/26.js"
+  ],
+  "module_files": [],
+  "no_guard": [
+    "404.html",
+    "admin-polls.html"
+  ],
+  "notice_js": "/*! (c) PROJECT T. 無断転載・改変・再配布禁止 / All rights reserved. */\n",
+  "must_exist": [
+    "index.html",
+    "CNAME",
+    "pc.html",
+    "sp.html",
+    "m.html",
+    "404.html",
+    "ads.txt",
+    "robots.txt",
+    "sitemap.xml",
+    "checksheet-base.json",
+    "combos-live.json",
+    "wavu/stats-snapshot.json",
+    "wavu/periods/index.json"
+  ]
 }
