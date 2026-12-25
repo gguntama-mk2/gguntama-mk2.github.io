@@ -39,8 +39,14 @@
   function cleanTotals(t) {
     if (!t || typeof t !== "object") return null;
     const seasons = {}; for (const x of SEASONS) seasons[x[0]] = pair(t.seasons && t.seasons[x[0]]) || [0, 0];
+    // partial：全員ぶんの集計が終わる前に、登録された ID だけサーバーが添える「登録後の試合」から数えた値（なければ null）
+    let partial = null;
+    if (t.partial && typeof t.partial === "object" && pair(t.partial.all)) {
+      const ps = {}; for (const x of SEASONS) ps[x[0]] = pair(t.partial.seasons && t.partial.seasons[x[0]]) || [0, 0];
+      partial = { seasons: ps, all: pair(t.partial.all), since: Number(t.partial.since) || 0 };
+    }
     return { ready: !!t.ready, progress: Math.max(0, Math.min(1, Number(t.progress) || 0)), seasons, all: pair(t.all) || [0, 0],
-      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow() };
+      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow(), partial };
   }
   const pairStats = p => { const w = p[0], l = p[1], n = w + l; return { w, l, n, rate: n ? w * 100 / n : null }; };
 

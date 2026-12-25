@@ -160,7 +160,7 @@
       sec("4. 見た目", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "大きい数字"]])),
       sec("5. 戦績の範囲", "複数選べます", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近N戦" : r[1]]), true),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズン：" }), seaSel),
-        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズンと全期間は、公開されている対戦記録の最初（2024年3月27日）から数えます。数え終わるまでは「集計中」と出ます。" })),
+        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズンと全期間は、公開されている対戦記録の最初（2024年3月27日）から数えます。数え終わるまでは「集計中」と出ます（サーバーに登録した TEKKEN ID は、登録後の分だけ先に出て「登録後・集計中」と付きます）。" })),
       sec("6. 表示項目", null, checks),
       sec("7. 細かい設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の試合数" }), nSel, h("span", { class: "ptt-note", text: "日の区切り" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
       sec("8. 行の分け方", "印を押すと、そこで次の行へ", chips),
