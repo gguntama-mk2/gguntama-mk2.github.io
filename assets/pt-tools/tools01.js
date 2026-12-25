@@ -44,7 +44,7 @@
   }
   preSel.addEventListener("change", () => {
     const p = load(KEY, {})[preSel.value]; if (!p) return;
-    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n);
+    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; chSel.value = S.ch; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n);
     mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); changed(); say("「" + preSel.value + "」を読み込みました。");
   });
   const savePre = h("button", { type: "button", class: "ptt-btn", text: "名前を付けて保存", on: { click: () => {
@@ -71,6 +71,11 @@
   }
   function syncChecks() { checks.querySelectorAll("input").forEach(cb => { cb.checked = S.items.includes(cb.value); }); }
   syncChecks();
+  // 使用キャラクター（自動：直近の試合のキャラ／手動：選んだキャラを固定で表示）
+  const chSel = h("select", { class: "ptt-in", "aria-label": "使用キャラクター" },
+    h("option", { value: "", text: "自動（直近の試合の使用キャラ）" }),
+    ...T.ROWS.map(r => h("option", { value: String(r[0]), text: "手動：" + r[3] })));
+  chSel.value = S.ch; chSel.addEventListener("change", () => { S.ch = chSel.value; changed(); });
   // 7. 集計・表示設定
   const nSel = h("select", { class: "ptt-in", "aria-label": "直近の対象試合数" }, ...[5, 10, 15, 20].map(n => h("option", { value: String(n), text: n + " 試合" })));
   nSel.value = String(S.n); nSel.addEventListener("change", () => { S.n = Number(nSel.value); changed(); });
@@ -161,7 +166,9 @@
       sec("5. 集計期間", "複数選択可", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近の試合" : r[1]]), true),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズン：" }), seaSel),
         h("p", { class: "ptt-note", text: "集計対象はランクマッチのみです。シーズン別・全期間の戦績は、2024年3月27日以降の公開対戦記録を基に集計します。取得はシーズン3を先に進め、シーズン2・1を並行して進めます。集計完了までは「集計中（進捗率）」と表示します。登録済みのTEKKEN IDでは、保存済みの戦績を暫定表示し、集計完了後に確定値へ切り替えます（保存済みの戦績がある場合）。本日・直近の試合・表示開始後の戦績は、取得済みの対戦記録を対象とします。" })),
-      sec("6. 表示項目", null, checks),
+      sec("6. 表示項目", null, checks,
+        h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "使用キャラクター（顔の表示）：" }), chSel),
+        h("p", { class: "ptt-note", text: "「自動」は直近の試合で使ったキャラを表示します。「手動」を選ぶと、選んだキャラを固定で表示します（「使用キャラの顔」にチェックが入っているとき）。" })),
       sec("7. 集計・表示設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の対象試合数" }), nSel, h("span", { class: "ptt-note", text: "日付の切り替え時刻（日本時間）" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
       sec("8. 改行設定", "項目間のボタンで改行を切り替え", chips),
       sec("9. フォント・背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "ダーク"], ["light", "ライト"], ["none", "なし"]])),

@@ -108,7 +108,7 @@
     const f = FONTS.find(x => x[0] === s.ff); return f && f[2] ? f[2] + "," + base : base;
   }
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
-    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "" };
+    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "" };
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
@@ -120,7 +120,8 @@
       items: o.items.split(",").filter(x => ITEMS.some(i => i[0] === x)), br: o.br.split(",").filter(Boolean).slice(0, 20),
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
       day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
-      ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0
+      ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0,
+      ch: one(String(o.ch), ROWS.map(r => String(r[0])), "")   // 使用キャラの手動設定（空＝自動：直近の試合のキャラ）
     };
   }
   function build(s) {
@@ -128,7 +129,7 @@
     p.set("id", s.id); p.set("src", s.src); p.set("f", s.f); p.set("look", s.look); p.set("rng", s.rng.join(",")); p.set("n", String(s.n));
     p.set("items", s.items.join(",")); p.set("br", s.br.join(",")); p.set("fs", String(s.fs)); p.set("bg", s.bg); p.set("tr", s.tr ? "1" : "0");
     p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("sea", s.sea);
-    if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
+    if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
     return p.toString();
   }
 

@@ -42,7 +42,7 @@
       last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + sea, null], all: ["全期間", null]
     };
     const out = [];
-    if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
+    if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(S.ch !== "" ? Number(S.ch) : pl.my, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
     if (has("rank")) { const r = T.rank(pl.rank); out.push(["rank", blk("段位", r ? `<span class="rk"><img src="${esc(r.img)}" alt="">${esc(r.name)}</span>` : "—")]); }
     if (has("power")) out.push(["power", blk("鉄拳力", num(pl.power))]);
     if (has("pdelta")) {
