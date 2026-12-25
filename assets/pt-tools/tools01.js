@@ -153,7 +153,7 @@
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
   const pvBox = h("div", { class: "ptt-pv" }, frame);
-  const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS用URL" });
+  const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "表示用URL" });
   const copyBtn = h("button", { type: "button", class: "ptt-btn primary", text: "URLをコピー", on: { click: async () => {
     try { await navigator.clipboard.writeText(urlIn.value); say("URLをコピーしました。"); } catch (_) { urlIn.select(); say("URLを選択しました。コピー操作（Ctrl+Cなど）を行ってください。"); }
   } } });
@@ -223,8 +223,8 @@
         h("div", { class: "ptt-crow" }, h("span", { class: "ptt-clab", text: "背景の透明度" }), boIn, boTx),
         h("p", { class: "ptt-note", text: "背景の色と透明度は、背景があるスタイル（枠あり）のときに使われます。「勝ちの色」「負けの色」は、「勝敗を色分けする」がオンのときに使われます。縁取りの色は、縁取り文字のスタイルで使われます。" }),
         h("div", { class: "ptt-row" }, clrAll)),
-      sec("10. カスタムCSS（上級者向け）", "OBSのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy)),
-      sec("OBS用URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
+      sec("10. カスタムCSS（上級者向け）", "配信ソフトのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy)),
+      sec("表示用URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
         h("ol", { class: "ptt-steps" }, h("li", { text: "作成されたURLをコピーします。" }), h("li", { text: "OBSの「ソース」から「＋」→「ブラウザ」を選択します。" }), h("li", { text: "「URL」欄に貼り付け、推奨サイズを「幅」と「高さ」に入力します。" }), h("li", { text: "このページで設定を変更した場合は、OBSのURLも更新してください。" })),
         h("p", { class: "ptt-note", text: "URLにパスワードや認証情報は含まれません。公開対戦記録を基に表示するため、最新の戦績が反映されるまで数分かかる場合があります。" }))
     ),
