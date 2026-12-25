@@ -15,8 +15,12 @@ concurrency:
 jobs:
   merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
+      # 毎日の集計は、公開から約1分半のあいだ main が動かないことを確かめる。終わるまで待ってから合流する。
+      - name: Wait until the daily publisher has finished its readback
+        if: github.event_name == 'push'
+        run: sleep 420
       - uses: actions/checkout@v4
         with:
           persist-credentials: true
