@@ -27,15 +27,15 @@
     const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, tot = d.totals;
     const sea = S.sea === "cur" ? String(tot ? tot.current_season : T.seasonNow()) : S.sea;
     // シーズン・全期間：記録の最初から数えた値。数え終わっていなければ null（「集計中」と出す）
-    // 数え終わる前でも、登録された ID は「登録後」の値（tot.partial）を出す。値に lab を付けて、表示で見分ける。
-    // サーバーが全員ぶんの取得をシーズン 3 だけに限っている間（tot.limited）は、全期間とシーズン 2 以前は「登録後」だけ出す。
+    // 数え終わる前でも、登録された ID は「保存済み分」の値（tot.partial）を出す。値に lab を付けて、表示で見分ける。
+    // 集計中の割合は、シーズンごと（tot.season_progress）。全期間は全体の割合（tot.progress）。
+    const pg = k => Math.floor(100 * ((k === "all" || !tot.season_progress || tot.season_progress[sea] == null) ? tot.progress : tot.season_progress[sea]));
     const whole = k => {
       if (!tot) return null;
-      const old = k === "all" || Number(sea) < 3, p = tot.partial;
-      if (tot.limited && old) return p ? Object.assign(T.pairStats(k === "all" ? p.all : (p.seasons[sea] || [0, 0])), { lab: "（保存済み分のみ）" }) : { none: true };
-      if (k === "all") { if (tot.ready) return T.pairStats(tot.all); return p ? Object.assign(T.pairStats(p.all), { lab: "（保存済み分・集計中 " + Math.floor(tot.progress * 100) + "%）" }) : null; }
+      const p = tot.partial;
+      if (k === "all") { if (tot.ready) return T.pairStats(tot.all); return p ? Object.assign(T.pairStats(p.all), { lab: "（保存済み分・集計中 " + pg(k) + "%）" }) : null; }
       if (tot.ready || tot.ready_seasons.includes(sea)) return T.pairStats(tot.seasons[sea] || [0, 0]);
-      return p ? Object.assign(T.pairStats(p.seasons[sea] || [0, 0]), { lab: "（保存済み分・集計中 " + Math.floor(tot.progress * 100) + "%）" }) : null;
+      return p ? Object.assign(T.pairStats(p.seasons[sea] || [0, 0]), { lab: "（保存済み分・集計中 " + pg(k) + "%）" }) : null;
     };
     const R = {
       today: ["本日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["表示開始後", m.filter(x => x.t >= S.start)],
@@ -52,8 +52,7 @@
     }
     if (has("wl") || has("rate") || has("games")) for (const k of S.rng) {
       const st = R[k][1] ? T.stats(R[k][1]) : whole(k), parts = [];
-      if (st && st.none) { out.push(["r_" + k, blk(R[k][0], '<span class="s">—（登録済みIDのみ表示）</span>')]); continue; }
-      if (!st) { const p = tot ? Math.floor(tot.progress * 100) : null; out.push(["r_" + k, blk(R[k][0], `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
+      if (!st) { const p = tot ? pg(k) : null; out.push(["r_" + k, blk(R[k][0], `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
       if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
       if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);

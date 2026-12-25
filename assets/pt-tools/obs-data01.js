@@ -46,7 +46,7 @@
       partial = { seasons: ps, all: pair(t.partial.all), since: Number(t.partial.since) || 0 };
     }
     return { ready: !!t.ready, progress: Math.max(0, Math.min(1, Number(t.progress) || 0)), seasons, all: pair(t.all) || [0, 0],
-      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow(), partial, limited: !!t.limited };
+      ready_seasons: Array.isArray(t.ready_seasons) ? t.ready_seasons.map(String) : [], current_season: Number(t.current_season) || seasonNow(), partial, season_progress: t.season_progress && typeof t.season_progress === "object" ? t.season_progress : null };
   }
   const pairStats = p => { const w = p[0], l = p[1], n = w + l; return { w, l, n, rate: n ? w * 100 / n : null }; };
 
