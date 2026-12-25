@@ -187,6 +187,8 @@
     buildSheetSkeleton();
     if (window.PTCurrentNet) window.PTCurrentNet.enable(sec.net, S.me, API);
     setTab(location.hash === "#live" ? "live" : location.hash === "#poll" ? "poll" : location.hash === "#tools" ? "tools" : "sheet");
+    openUserFromHash();
+    window.addEventListener("hashchange", openUserFromHash);
   }
   function showMsg(title, text) { app.replaceChildren(h("div", { class: "center card" }, h("h2", { text: title }), h("p", { text: text }), h("p", null, h("a", { href: "pc.html#home", text: "サイトに戻る" })))); }
   function showLogin() {
@@ -1603,6 +1605,31 @@
       h("td", null, h("span", { class: u.is_admin ? "badge pub" : "badge", text: u.is_admin ? "管理者" : "一般" })),
       h("td", null, h("div", { class: "pt-row-actions" }, detailButton(u), roleAction(u, mine))));
   }
+  // ブロックしたIDを入力した人の連携アカウント（Google・Discord・YouTube）。押すと、その人の PROJECT T ID の詳細（ユーザー管理）へ飛ぶ
+  function jumpToUser(pid) { setTab("users"); return openUserDetail(pid); }
+  function userHash(pid) { return "#user=" + encodeURIComponent(pid); }
+  function accountLinks(people) {
+    if (!people.length) return [h("span", {class:"muted", text:"—"})];
+    return people.map(function (p) {
+      var accts = p.accounts && p.accounts.length ? p.accounts : [{kind:"連携なし", name:""}];
+      var box = h("div", {class:"pt-block-person"});
+      accts.forEach(function (a) {
+        var label = a.kind + (a.name ? "：" + a.name : "");
+        if (!p.exists) { box.appendChild(h("span", {class:"muted", text:label + "（ユーザー削除済み）"})); box.appendChild(document.createTextNode(" ")); return; }
+        box.appendChild(h("a", {href:userHash(p.project_t_id), class:"pt-block-acct", "data-pt-user":p.project_t_id,
+          title:"PROJECT T ID " + p.project_t_id + (p.display_name ? "（" + p.display_name + "）" : "") + " の詳細を開く", text:label,
+          onclick:function (ev) { ev.preventDefault(); history.replaceState(null, "", userHash(p.project_t_id)); jumpToUser(p.project_t_id); }}));
+        box.appendChild(document.createTextNode(" "));
+      });
+      return box;
+    });
+  }
+  function openUserFromHash() {
+    var m = /^#user=([A-Za-z0-9_-]{1,64})$/.exec(location.hash);
+    if (m) jumpToUser(decodeURIComponent(m[1]));
+    return !!m;
+  }
+
   function buildTekkenBlocks() {
     var id = h("input", {type:"text", maxlength:"80", "aria-label":"TEKKEN ID", placeholder:"TEKKEN ID"});
     var memo = h("textarea", {maxlength:"1000", "aria-label":"非公開メモ", placeholder:"非公開メモ（任意）"});
@@ -1621,13 +1648,13 @@
         });
         if (blocks.length) {
           var cols = 0; blocks.forEach(function (r) { cols = Math.max(cols, (r.attempts || []).length); });
-          var head = [h("th", {text:"TEKKEN ID"}), h("th", {text:"名前（メモ）"}), h("th", {text:"ブロックした日"}), h("th", {text:"入力回数"})];
+          var head = [h("th", {text:"TEKKEN ID"}), h("th", {text:"名前（メモ）"}), h("th", {text:"ブロックした日"}), h("th", {text:"入力回数"}), h("th", {text:"連携しようとしたアカウント"})];
           for (var k = 0; k < cols; k++) head.push(h("th", {text:"入力日時" + String.fromCharCode(0x2460 + k)}));
           head.push(h("th", {text:""}));
           var body = blocks.map(function (row) {
             var hist = row.attempts || [];
             var tds = [h("td", null, h("code", {text:row.tekken_id})), h("td", {text:row.note || ""}), h("td", {text:fmtAt(row.created_at)}),
-              h("td", {text:String(row.attempt_count || 0), "data-pt-block-attempts":row.tekken_id})];
+              h("td", {text:String(row.attempt_count || 0), "data-pt-block-attempts":row.tekken_id}), h("td", {"data-pt-block-accounts":row.tekken_id}, accountLinks(row.people || []))];
             for (var k = 0; k < cols; k++) {
               var x = hist[k];
               tds.push(x ? h("td", {title:x.via + "　" + (x.display_name || "名前なし") + "　" + (x.project_t_id || "不明")},
