@@ -111,7 +111,7 @@
   // ---------- URL の設定（作成画面と表示ページで共通） ----------
   const ITEMS = [
     ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["pdelta", "本日の鉄拳力増減"],
-    ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["chara", "キャラ別戦績（表示中のキャラ）"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
+    ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["c_today", "キャラ別戦績：本日"], ["c_stream", "キャラ別戦績：表示開始後"], ["c_last", "キャラ別戦績：直近の試合"], ["c_season", "キャラ別戦績：シーズン"], ["c_all", "キャラ別戦績：全期間"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
     ["recent", "直近の対戦履歴"], ["opp", "対戦相手キャラの表示"], ["matchup", "直近の相手キャラに対する勝率"], ["upd", "最終確認時刻"]
   ];
   const RANGES = [["today", "本日"], ["stream", "表示開始後"], ["last", "直近の試合"], ["season", "シーズン"], ["all", "全期間"]];
@@ -127,6 +127,12 @@
   }
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
     br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l" };
+  // 項目の一覧。以前の URL にある「chara」（キャラ別戦績）は、選ばれていた集計期間ぶんの「キャラ別戦績：◯◯」に置き換える
+  function itemList(raw, rng) {
+    const l = String(raw).split(","), rs = String(rng).split(",");
+    if (l.includes("chara")) for (const r of RANGES) if (rs.includes(r[0]) && !l.includes("c_" + r[0])) l.push("c_" + r[0]);
+    return ITEMS.map(i => i[0]).filter(x => l.includes(x));
+  }
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
@@ -135,7 +141,7 @@
       id: String(o.id).trim().slice(0, 40), src: one(o.src, ["live", "demo"], "live"), f: one(o.f, ["wide", "tall", "bar", "text"], "wide"),
       look: one(o.look, ["std", "outline", "mini", "big"], "std"),
       rng: o.rng.split(",").filter(x => RANGES.some(r => r[0] === x)), n: Math.min(30, Math.max(1, parseInt(o.n, 10) || 10)),
-      items: o.items.split(",").filter(x => ITEMS.some(i => i[0] === x)), br: o.br.split(",").filter(Boolean).slice(0, 20),
+      items: itemList(o.items, o.rng), br: o.br.split(",").filter(Boolean).slice(0, 20),
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
       day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
       ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0,

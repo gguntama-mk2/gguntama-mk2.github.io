@@ -78,12 +78,13 @@
       if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
     }
-    if (has("chara") && myCh != null) for (const k of S.rng) {
-      const nm = T.charaJp(myCh), st = R[k][1] ? T.stats(k === "last" ? m.filter(x => x.my === myCh).slice(0, S.n) : R[k][1].filter(x => x.my === myCh)) : wholeC(k), parts = [];
-      const lab = nm + "　" + R[k][0];
+    // キャラ別戦績：表示中のキャラだけの勝ち負け。シーズン・全期間の戦績（上）とは別の項目として、単体で出せる
+    if (myCh != null) for (const [k] of T.RANGES) {
+      if (!has("c_" + k)) continue;
+      const nm = T.charaJp(myCh), st = R[k][1] ? T.stats(k === "last" ? m.filter(x => x.my === myCh).slice(0, S.n) : R[k][1].filter(x => x.my === myCh)) : wholeC(k), lab = nm + "　" + R[k][0];
       if (!st) { const p = tot ? pg(k) : null; out.push(["c_" + k, blk(lab, `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
-      if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
-      if (!parts.length) parts.push(wl(st), `<span>${pct(st.rate)}</span>`);
+      const parts = [wl(st), `<span>${pct(st.rate)}</span>`, `<span class="s">${num(st.n)}戦</span>`];
+      if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["c_" + k, blk(lab, parts.join(" "))]);
     }
     if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }

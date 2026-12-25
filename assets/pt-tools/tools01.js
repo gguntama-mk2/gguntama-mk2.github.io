@@ -86,7 +86,7 @@
     if (has("name") || has("face")) out.push(["name", has("name") ? "プレイヤー名" : "使用キャラ"]);
     for (const k of ["rank", "power", "pdelta"]) if (has(k)) out.push([k, T.ITEMS.find(i => i[0] === k)[1].replace("本日の鉄拳力増減", "鉄拳力増減")]);
     if (has("wl") || has("rate") || has("games")) for (const r of S.rng) out.push(["r_" + r, T.RANGES.find(x => x[0] === r)[1] + "の戦績"]);
-    if (has("chara")) for (const r of S.rng) out.push(["c_" + r, "キャラ別・" + T.RANGES.find(x => x[0] === r)[1]]);
+    for (const r of T.RANGES) if (has("c_" + r[0])) out.push(["c_" + r[0], "キャラ別・" + r[1]]);
     for (const k of ["streak", "best", "matchup", "recent", "upd"]) if (has(k)) out.push([k, { streak: "連勝・連敗", best: "最多連勝", matchup: "対キャラ勝率", recent: "対戦履歴", upd: "最終確認時刻" }[k]]);
     return out;
   }
