@@ -32,15 +32,15 @@
   }
   const sec = (title, note, ...body) => h("div", { class: "ptt-sec" }, h("h3", null, title, note ? h("small", { text: note }) : null), ...body);
 
-  // 1. プレイヤー
+  // 1. プレイヤー設定
   const idIn = h("input", { class: "ptt-in", type: "text", inputmode: "latin", autocomplete: "off", spellcheck: "false", placeholder: "例：2nej-JmmR-jqe4", "aria-label": "TEKKEN ID", maxlength: "40" });
   idIn.value = S.id;
   idIn.addEventListener("input", () => { S.id = normId(idIn.value); changed(); });
-  const srcSeg = seg("src", [["live", "あなたの戦績"], ["demo", "見本の数字"]]);
+  const srcSeg = seg("src", [["live", "実際の戦績"], ["demo", "サンプルデータ"]]);
   // 2. プリセット
   const preSel = h("select", { class: "ptt-in", "aria-label": "プリセット" });
   function fillPresets() {
-    const p = load(KEY, {}); preSel.replaceChildren(h("option", { value: "", text: "（保存した設定を選ぶ）" }), ...Object.keys(p).sort().map(n => h("option", { value: n, text: n })));
+    const p = load(KEY, {}); preSel.replaceChildren(h("option", { value: "", text: "保存済みの設定を選択" }), ...Object.keys(p).sort().map(n => h("option", { value: n, text: n })));
   }
   preSel.addEventListener("change", () => {
     const p = load(KEY, {})[preSel.value]; if (!p) return;
@@ -48,18 +48,18 @@
     mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); changed(); say("「" + preSel.value + "」を読み込みました。");
   });
   const savePre = h("button", { type: "button", class: "ptt-btn", text: "名前を付けて保存", on: { click: () => {
-    const name = (window.prompt("設定の名前（例：ランクマ配信用）", preSel.value || "") || "").trim().slice(0, 40); if (!name) return;
-    const p = load(KEY, {}); p[name] = { q: T.build(S), css }; if (Object.keys(p).length > 30) { say("保存できるのは30件までです。"); return; }
-    say(save(KEY, p) ? "「" + name + "」を保存しました（このブラウザだけ）。" : "保存できませんでした。"); fillPresets(); preSel.value = name;
+    const name = (window.prompt("プリセット名を入力してください（例：ランクマ配信用）", preSel.value || "") || "").trim().slice(0, 40); if (!name) return;
+    const p = load(KEY, {}); p[name] = { q: T.build(S), css }; if (Object.keys(p).length > 30) { say("プリセットは最大30件まで保存できます。"); return; }
+    say(save(KEY, p) ? "「" + name + "」をこのブラウザに保存しました。" : "設定を保存できませんでした。"); fillPresets(); preSel.value = name;
   } } });
-  const delPre = h("button", { type: "button", class: "ptt-btn", text: "選んだ設定を削除", on: { click: () => {
-    const n = preSel.value; if (!n) return; if (!window.confirm("「" + n + "」を削除しますか。")) return;
+  const delPre = h("button", { type: "button", class: "ptt-btn", text: "選択した設定を削除", on: { click: () => {
+    const n = preSel.value; if (!n) return; if (!window.confirm("「" + n + "」を削除しますか？")) return;
     const p = load(KEY, {}); delete p[n]; save(KEY, p); fillPresets(); say("「" + n + "」を削除しました。");
   } } });
   // 5. 範囲
   const fmt = d => d ? d.replace(/-/g, "/").replace(/\/0/g, "/") : "";
   const seaSel = h("select", { class: "ptt-in", "aria-label": "シーズン" },
-    h("option", { value: "cur", text: "今のシーズン（今はシーズン" + T.seasonNow() + "）" }),
+    h("option", { value: "cur", text: "現在のシーズン（シーズン" + T.seasonNow() + "）" }),
     ...T.SEASONS.map(x => h("option", { value: x[0], text: "シーズン" + x[0] + "（" + fmt(x[1]) + "〜" + fmt(x[2]) + "）" })));
   seaSel.value = S.sea; seaSel.addEventListener("change", () => { S.sea = seaSel.value; changed(); });
   // 6. 表示項目
@@ -71,34 +71,34 @@
   }
   function syncChecks() { checks.querySelectorAll("input").forEach(cb => { cb.checked = S.items.includes(cb.value); }); }
   syncChecks();
-  // 7. 細かい設定
-  const nSel = h("select", { class: "ptt-in", "aria-label": "直近の試合数" }, ...[5, 10, 15, 20].map(n => h("option", { value: String(n), text: n + " 試合" })));
+  // 7. 集計・表示設定
+  const nSel = h("select", { class: "ptt-in", "aria-label": "直近の対象試合数" }, ...[5, 10, 15, 20].map(n => h("option", { value: String(n), text: n + " 試合" })));
   nSel.value = String(S.n); nSel.addEventListener("change", () => { S.n = Number(nSel.value); changed(); });
-  // 8. 行の分け方
-  const chips = h("div", { class: "ptt-chips", "aria-label": "表示の並びと改行" });
+  // 8. 改行設定
+  const chips = h("div", { class: "ptt-chips", "aria-label": "表示項目の改行設定" });
   function blockKeys() {
     const has = k => S.items.includes(k), out = [];
-    if (has("name") || has("face")) out.push(["name", has("name") ? "名前" : "顔"]);
-    for (const k of ["rank", "power", "pdelta"]) if (has(k)) out.push([k, T.ITEMS.find(i => i[0] === k)[1].replace("鉄拳力の今日の増減", "今日の増減")]);
+    if (has("name") || has("face")) out.push(["name", has("name") ? "プレイヤー名" : "使用キャラ"]);
+    for (const k of ["rank", "power", "pdelta"]) if (has(k)) out.push([k, T.ITEMS.find(i => i[0] === k)[1].replace("本日の鉄拳力増減", "鉄拳力増減")]);
     if (has("wl") || has("rate") || has("games")) for (const r of S.rng) out.push(["r_" + r, T.RANGES.find(x => x[0] === r)[1] + "の戦績"]);
-    for (const k of ["streak", "best", "matchup", "recent", "upd"]) if (has(k)) out.push([k, { streak: "連勝・連敗", best: "最大連勝", matchup: "相性", recent: "直近の試合", upd: "更新時刻" }[k]]);
+    for (const k of ["streak", "best", "matchup", "recent", "upd"]) if (has(k)) out.push([k, { streak: "連勝・連敗", best: "最多連勝", matchup: "対キャラ勝率", recent: "対戦履歴", upd: "最終確認時刻" }[k]]);
     return out;
   }
   function drawChips() {
     const keys = blockKeys(); chips.replaceChildren();
-    if (S.f === "tall" || S.f === "bar") { chips.append(h("span", { class: "ptt-note", text: S.f === "tall" ? "縦長は1項目ずつ改行します。" : "横帯は1行で表示します。" })); return; }
+    if (S.f === "tall" || S.f === "bar") { chips.append(h("span", { class: "ptt-note", text: S.f === "tall" ? "縦長レイアウトでは、項目ごとに改行されます。" : "横帯レイアウトでは、すべての項目を1行で表示します。" })); return; }
     keys.forEach(([k, label], i) => {
       chips.append(h("span", { class: "ptt-chip", text: label }));
       if (i < keys.length - 1) {
         const on = S.br.includes(k);
-        chips.append(h("button", { type: "button", class: "ptt-brk", "aria-pressed": String(on), title: on ? "ここで改行中（押すと戻す）" : "ここで改行する", text: on ? "↵" : "・", on: { click: () => {
+        chips.append(h("button", { type: "button", class: "ptt-brk", "aria-pressed": String(on), title: on ? "この位置の改行を解除" : "この位置で改行", text: on ? "↵" : "・", on: { click: () => {
           const s = new Set(S.br); s.has(k) ? s.delete(k) : s.add(k); S.br = [...s]; changed();
         } } }));
         if (on) chips.append(h("span", { class: "ptt-nl" }));
       }
     });
   }
-  // 9. 文字と背景
+  // 9. フォント・背景
   const fsIn = h("input", { class: "ptt-in", type: "number", min: "10", max: "60", step: "1", "aria-label": "文字サイズ" }); fsIn.value = S.fs;
   fsIn.addEventListener("change", () => { S.fs = Math.min(60, Math.max(10, parseInt(fsIn.value, 10) || 20)); fsIn.value = S.fs; changed(); });
   const chk = (key, label) => { const cb = h("input", { type: "checkbox" }); cb.checked = S[key]; cb.addEventListener("change", () => { S[key] = cb.checked; changed(); }); return h("label", { class: "ptt-chk" }, cb, label); };
@@ -108,26 +108,26 @@
   ffSel.value = S.ff; fnIn.value = S.fn; syncFont();
   ffSel.addEventListener("change", () => { S.ff = ffSel.value; syncFont(); changed(); });
   fnIn.addEventListener("input", () => { S.fn = T.cleanFont(fnIn.value); changed(); });
-  // 10. カスタム CSS
-  const cssIn = h("textarea", { class: "ptt-in ptt-css", spellcheck: "false", "aria-label": "カスタム CSS", placeholder: "例：.nm{ color:#ffd27a; }" });
+  // 10. カスタムCSS
+  const cssIn = h("textarea", { class: "ptt-in ptt-css", spellcheck: "false", "aria-label": "カスタムCSS", placeholder: "例：.nm{ color:#ffd27a; }" });
   cssIn.addEventListener("input", () => { css = cssIn.value.slice(0, 20000); sendCss(); });
 
   // プレビューと URL
-  const frame = h("iframe", { title: "表示のプレビュー", loading: "lazy", referrerpolicy: "no-referrer" });
+  const frame = h("iframe", { title: "戦績表示プレビュー", loading: "lazy", referrerpolicy: "no-referrer" });
   let realPreview = false;
-  const pvNote = h("small", { text: "数字は見本です" });
-  const realBtn = h("button", { type: "button", class: "ptt-btn", text: "あなたの戦績で確かめる", on: { click: () => {
-    if (realPreview) { realPreview = false; changed(); say("プレビューを見本の数字に戻しました。"); return; }
-    if (!S.id) { say("先に TEKKEN ID を入れてください。"); idIn.focus(); return; }
-    realPreview = true; changed(); say("あなたの戦績を読み込んでいます。初めての ID は、表示まで2〜3分かかります。");
+  const pvNote = h("small", { text: "サンプル表示" });
+  const realBtn = h("button", { type: "button", class: "ptt-btn", text: "実際の戦績でプレビュー", on: { click: () => {
+    if (realPreview) { realPreview = false; changed(); say("サンプル表示に切り替えました。"); return; }
+    if (!S.id) { say("TEKKEN IDを入力してください。"); idIn.focus(); return; }
+    realPreview = true; changed(); say("戦績を取得しています。初回は表示まで数分かかる場合があります。");
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
-  const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS 用 URL" });
-  const copyBtn = h("button", { type: "button", class: "ptt-btn primary", text: "コピー", on: { click: async () => {
-    try { await navigator.clipboard.writeText(urlIn.value); say("URL をコピーしました。"); } catch (_) { urlIn.select(); say("URL を選びました。Ctrl＋C でコピーしてください。"); }
+  const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS用URL" });
+  const copyBtn = h("button", { type: "button", class: "ptt-btn primary", text: "URLをコピー", on: { click: async () => {
+    try { await navigator.clipboard.writeText(urlIn.value); say("URLをコピーしました。"); } catch (_) { urlIn.select(); say("URLを選択しました。コピー操作（Ctrl+Cなど）を行ってください。"); }
   } } });
   const openLink = h("a", { class: "ptt-btn", target: "_blank", rel: "noopener noreferrer", text: "新しいタブで開く" });
-  const cssCopy = h("button", { type: "button", class: "ptt-btn", text: "CSS をコピー", on: { click: async () => { try { await navigator.clipboard.writeText(css); say("CSS をコピーしました。"); } catch (_) { cssIn.select(); } } } });
+  const cssCopy = h("button", { type: "button", class: "ptt-btn", text: "CSSをコピー", on: { click: async () => { try { await navigator.clipboard.writeText(css); say("CSSをコピーしました。"); } catch (_) { cssIn.select(); } } } });
 
   function overlayUrl(preview) {
     const s = Object.assign({}, S, { id: S.id });
@@ -138,7 +138,7 @@
   function sendCss() { try { frame.contentWindow && frame.contentWindow.postMessage({ type: "ptobs-css", css }, location.origin); } catch (_) {} }
   frame.addEventListener("load", () => {
     sendCss();
-    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) { const w = Math.ceil(el.offsetWidth) + 8, hh = Math.ceil(el.offsetHeight) + 8; sizeNote.textContent = "OBS のソースに入れる大きさの目安：幅 " + w + " × 高さ " + hh; frame.style.width = w + "px"; frame.style.height = Math.max(160, hh + 16) + "px"; } } catch (_) {} }, 400);
+    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) { const w = Math.ceil(el.offsetWidth) + 8, hh = Math.ceil(el.offsetHeight) + 8; sizeNote.textContent = "推奨サイズ：幅 " + w + " × 高さ " + hh + " px"; frame.style.width = w + "px"; frame.style.height = Math.max(160, hh + 16) + "px"; } } catch (_) {} }, 400);
   });
   let timer = 0;
   function changed() {
@@ -147,34 +147,34 @@
       const url = overlayUrl(false); urlIn.value = url; openLink.href = url;
       const pv = overlayUrl(true); if (frame.src !== pv) frame.src = pv;
       drawChips(); save(LAST, T.build(S));
-      const real = realPreview && !!S.id; pvNote.textContent = real ? "あなたの戦績です" : "数字は見本です"; realBtn.textContent = real ? "見本の数字に戻す" : "あなたの戦績で確かめる";
-      if (!S.id) say("TEKKEN ID を入れると、あなたの戦績の URL になります（今は見本の数字です）。");
+      const real = realPreview && !!S.id; pvNote.textContent = real ? "実際の戦績" : "サンプル表示"; realBtn.textContent = real ? "サンプル表示に戻す" : "実際の戦績でプレビュー";
+      if (!S.id) say("TEKKEN IDが未入力のため、サンプル表示用URLを作成しています。");
     }, 250);
   }
 
   mount.replaceChildren(h("div", { class: "ptt-grid" },
     h("div", null,
-      sec("1. プレイヤー", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に出る ID です。ハイフンはあってもなくても大丈夫です。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "数字の出どころ：" }), srcSeg), h("p", { class: "ptt-note", text: "PROJECT T にログインして TEKKEN ID を登録していれば、ここに自動で入ります。" })),
+      sec("1. プレイヤー設定", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に表示されるTEKKEN IDを入力してください。ハイフンの有無は問いません。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "表示データ：" }), srcSeg), h("p", { class: "ptt-note", text: "PROJECT Tにログイン済みで、TEKKEN IDを登録している場合は自動入力されます。" })),
       sec("2. プリセット", "このブラウザに保存", h("div", { class: "ptt-row" }, preSel, savePre, delPre)),
-      sec("3. 形", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "文字だけ"]])),
-      sec("4. 見た目", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "大きい数字"]])),
-      sec("5. 戦績の範囲", "複数選べます", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近N戦" : r[1]]), true),
+      sec("3. レイアウト", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "テキストのみ"]])),
+      sec("4. 表示スタイル", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "数値を大きく表示"]])),
+      sec("5. 集計期間", "複数選択可", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近の試合" : r[1]]), true),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズン：" }), seaSel),
-        h("p", { class: "ptt-note", text: "数えるのはランクマッチだけです。シーズンと全期間は、公開されている対戦記録の最初（2024年3月27日）から数えます。数え終わるまでは「集計中」と出ます（サーバーに登録した TEKKEN ID は、登録後の分だけ先に出て「登録後・集計中」と付きます）。" })),
+        h("p", { class: "ptt-note", text: "集計対象はランクマッチのみです。シーズン別・全期間の戦績は、2024年3月27日以降の公開対戦記録を基に集計します。集計完了までは「集計中」と表示します。登録済みのTEKKEN IDでは、保存済みの戦績を暫定表示し、集計完了後に確定値へ切り替えます（保存済みの戦績がある場合）。本日・直近の試合・表示開始後の戦績は、取得済みの対戦記録を対象とします。" })),
       sec("6. 表示項目", null, checks),
-      sec("7. 細かい設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の試合数" }), nSel, h("span", { class: "ptt-note", text: "日の区切り" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
-      sec("8. 行の分け方", "印を押すと、そこで次の行へ", chips),
-      sec("9. 文字と背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "暗い"], ["light", "明るい"], ["none", "なし"]])),
+      sec("7. 集計・表示設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の対象試合数" }), nSel, h("span", { class: "ptt-note", text: "日付の切り替え時刻（日本時間）" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
+      sec("8. 改行設定", "項目間のボタンで改行を切り替え", chips),
+      sec("9. フォント・背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "ダーク"], ["light", "ライト"], ["none", "なし"]])),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "フォント" }), ffSel, fnIn),
-        h("p", { class: "ptt-note", text: "配信する PC に入っているフォントで表示されます。入っていないときは標準のフォントになります。" }),
-        h("div", { class: "ptt-row" }, chk("tr", "背景を半透明にする"), chk("col", "勝ち＝青・負け＝赤で色分けする"))),
-      sec("10. 上級者向け：見た目の書き換え（カスタム CSS）", "OBS のソースの「カスタム CSS」に貼ります", cssIn, h("div", { class: "ptt-row" }, cssCopy))
+        h("p", { class: "ptt-note", text: "配信に使用するPCにインストール済みのフォントが適用されます。指定したフォントがない場合は標準フォントで表示されます。" }),
+        h("div", { class: "ptt-row" }, chk("tr", "背景を半透明にする"), chk("col", "勝敗を色分けする（勝：青／敗：赤）"))),
+      sec("10. カスタムCSS（上級者向け）", "OBSのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy))
     ),
     h("div", null,
-      h("div", { class: "ptt-sec" }, h("h3", null, "見え方（プレビュー）", pvNote), h("div", { class: "ptt-pv" }, frame), sizeNote, h("div", { class: "ptt-row" }, realBtn)),
-      sec("OBS 用 URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
-        h("ol", { class: "ptt-steps" }, h("li", { text: "上の URL をコピーします。" }), h("li", { text: "OBS の「ソース」で「＋」→「ブラウザ」を選びます。" }), h("li", { text: "URL 欄に貼り、幅と高さに上の目安を入れます。" }), h("li", { text: "設定を変えたら、URL を貼り直します。" })),
-        h("p", { class: "ptt-note", text: "URL に合言葉や鍵は入りません。戦績は公開されている対戦記録から数え、数分遅れることがあります。" }))
+      h("div", { class: "ptt-sec" }, h("h3", null, "プレビュー", pvNote), h("div", { class: "ptt-pv" }, frame), sizeNote, h("div", { class: "ptt-row" }, realBtn)),
+      sec("OBS用URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
+        h("ol", { class: "ptt-steps" }, h("li", { text: "作成されたURLをコピーします。" }), h("li", { text: "OBSの「ソース」から「＋」→「ブラウザ」を選択します。" }), h("li", { text: "「URL」欄に貼り付け、推奨サイズを「幅」と「高さ」に入力します。" }), h("li", { text: "このページで設定を変更した場合は、OBSのURLも更新してください。" })),
+        h("p", { class: "ptt-note", text: "URLにパスワードや認証情報は含まれません。公開対戦記録を基に表示するため、最新の戦績が反映されるまで数分かかる場合があります。" }))
     )));
   // ログインページで登録した TEKKEN ID：入力欄が空のときだけ入れる（二度手間にしない）
   async function fromLogin() {
@@ -185,7 +185,7 @@
       const j = await res.json(), shown = j && j.registered && typeof j.tekken_id === "string" ? j.tekken_id.trim().slice(0, 40) : "";
       if (!shown || S.id || idIn.value.trim()) return;
       S.id = normId(shown); idIn.value = shown; S.src = "live"; srcSeg._sync(); changed();
-      say("ログイン中の TEKKEN ID を入れました。");
+      say("登録済みのTEKKEN IDを自動入力しました。");
     } catch (_) {}
   }
   fillPresets(); changed(); fromLogin();

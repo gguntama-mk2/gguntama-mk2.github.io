@@ -35,7 +35,7 @@
       return tot.partial ? Object.assign(T.pairStats(tot.partial.seasons[sea] || [0, 0]), { part: true }) : null;
     };
     const R = {
-      today: ["今日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["この配信", m.filter(x => x.t >= S.start)],
+      today: ["本日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["表示開始後", m.filter(x => x.t >= S.start)],
       last: ["直近" + S.n + "戦", m.slice(0, S.n)], season: ["シーズン" + sea, null], all: ["全期間", null]
     };
     const out = [];
@@ -45,25 +45,25 @@
     if (has("pdelta")) {
       const td = R.today[1]; let v = null;
       if (td.length && td[0].power != null && td[td.length - 1].power != null) v = td[0].power - td[td.length - 1].power;
-      out.push(["pdelta", blk("今日の増減", v == null ? "—" : `<span class="${v >= 0 ? "w" : "l"}">${v >= 0 ? "+" : ""}${num(v)}</span>`)]);
+      out.push(["pdelta", blk("本日の鉄拳力増減", v == null ? "—" : `<span class="${v >= 0 ? "w" : "l"}">${v >= 0 ? "+" : ""}${num(v)}</span>`)]);
     }
     if (has("wl") || has("rate") || has("games")) for (const k of S.rng) {
       const st = R[k][1] ? T.stats(R[k][1]) : whole(k), parts = [];
       if (!st) { const p = tot ? Math.floor(tot.progress * 100) : null; out.push(["r_" + k, blk(R[k][0], `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
       if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
-      if (st.part) parts.push('<span class="s">（登録後・集計中' + (tot ? " " + Math.floor(tot.progress * 100) + "%" : "") + "）</span>");
+      if (st.part) parts.push('<span class="s">（保存済み分・集計中' + (tot ? " " + Math.floor(tot.progress * 100) + "%" : "") + "）</span>");
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
     }
     if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }
-    if (has("best")) out.push(["best", blk("今日の最大連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
-    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対 " + T.charaJp(o), `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
+    if (has("best")) out.push(["best", blk("本日の最多連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
+    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対" + T.charaJp(o), `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
     if (has("recent")) {
       const r = m.slice(0, S.n).map(x => `<span class="m">${eye(x.my, x.win ? "w" : "l")}${has("opp") ? `<span class="op">${eye(x.opp)}</span>` : ""}<span class="tg ${x.win ? "w" : "l"}">${x.win ? "勝" : "負"}</span></span>`).join("");
-      out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左が最新）</span><div class="rec">${r || (d.scanning ? '<span class="s">読み込み中です（初めての ID は2〜3分かかります）</span>' : '<span class="s">直近6時間にランクマッチの記録がありません</span>')}</div></div>`]);
+      out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左から新しい順）</span><div class="rec">${r || (d.scanning ? '<span class="s">戦績を取得中（初回は数分かかる場合があります）</span>' : '<span class="s">取得済みのランクマッチ記録がありません</span>')}</div></div>`]);
     }
     if (has("upd")) {
-      let t = "見本の数字です";
-      if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "更新 " + (a > 0 ? a + "分前" : "たった今")) + "（数分遅れることがあります）"; }
+      let t = "サンプル表示";
+      if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "最終確認：" + (a > 0 ? a + "分前" : "たった今")) + "（反映まで数分かかる場合があります）"; }
       out.push(["upd", `<span class="note">${esc(t)}</span>`]);
     }
     return out;
