@@ -126,5 +126,13 @@
     } else { data = T.demo(S.id); render(); }
     setInterval(render, 30000);
   }
+  // 作成画面のプレビューに入っているときは、表示の大きさが変わるたびに、親の画面へ知らせる（プレビューの枠を、スクロールなしで収まる大きさにするため）
+  if (window.parent !== window && typeof ResizeObserver === "function") {
+    let last = "";
+    new ResizeObserver(() => {
+      const w = Math.ceil(root.offsetWidth) + 8, h = Math.ceil(root.offsetHeight) + 8, k = w + "x" + h;
+      if (k !== last && w > 8 && h > 8) { last = k; try { window.parent.postMessage({ type: "ptobs-size", w, h }, location.origin); } catch (_) {} }
+    }).observe(root);
+  }
   boot();
 })();

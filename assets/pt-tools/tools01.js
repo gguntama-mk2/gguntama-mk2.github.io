@@ -134,6 +134,7 @@
     realPreview = true; changed(); say("戦績を取得しています。初回は表示まで数分かかる場合があります。");
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
+  const pvBox = h("div", { class: "ptt-pv" }, frame);
   const urlIn = h("input", { class: "ptt-in", type: "text", readonly: true, "aria-label": "OBS用URL" });
   const copyBtn = h("button", { type: "button", class: "ptt-btn primary", text: "URLをコピー", on: { click: async () => {
     try { await navigator.clipboard.writeText(urlIn.value); say("URLをコピーしました。"); } catch (_) { urlIn.select(); say("URLを選択しました。コピー操作（Ctrl+Cなど）を行ってください。"); }
@@ -147,10 +148,27 @@
     if (!s.id) s.src = "demo";
     return new URL("obs-overlay.html?" + T.build(s), location.href).href;
   }
+  // プレビューの大きさ：表示の大きさに合わせる。2 列のときは、右の列が画面に収まるように、必要なら縮小して表示する（スクロールしなくてよいように）
+  let size = null;
+  function fit() {
+    if (!size) return;
+    const [w, hh] = size, fh = Math.max(160, hh + 16), col = frame.closest(".ptt-grid > div");
+    frame.style.zoom = "1"; frame.style.width = w + "px"; frame.style.height = fh + "px";
+    let z = 1;
+    if (col && window.matchMedia("(min-width: 981px)").matches) {
+      const other = col.offsetHeight - pvBox.offsetHeight;      // プレビューの枠以外の高さ
+      z = Math.max(0.4, Math.min(1, (window.innerHeight - 24 - other) / (fh + 2)));
+    }
+    frame.style.zoom = String(z);
+    sizeNote.textContent = "推奨サイズ：幅 " + w + " × 高さ " + hh + " px" + (z < 1 ? "（画面に収めるため " + Math.round(z * 100) + "% に縮小して表示しています）" : "");
+  }
+  function applySize(w, hh) { size = [w, hh]; fit(); }
+  window.addEventListener("resize", fit);
+  window.addEventListener("message", e => { if (e.source === frame.contentWindow && e.origin === location.origin && e.data && e.data.type === "ptobs-size" && e.data.w > 0 && e.data.h > 0) applySize(Math.min(4000, e.data.w), Math.min(4000, e.data.h)); });
   function sendCss() { try { frame.contentWindow && frame.contentWindow.postMessage({ type: "ptobs-css", css }, location.origin); } catch (_) {} }
   frame.addEventListener("load", () => {
     sendCss();
-    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) { const w = Math.ceil(el.offsetWidth) + 8, hh = Math.ceil(el.offsetHeight) + 8; sizeNote.textContent = "推奨サイズ：幅 " + w + " × 高さ " + hh + " px"; frame.style.width = w + "px"; frame.style.height = Math.max(160, hh + 16) + "px"; } } catch (_) {} }, 400);
+    setTimeout(() => { try { const el = frame.contentDocument.getElementById("ptObs"); if (el) applySize(Math.ceil(el.offsetWidth) + 8, Math.ceil(el.offsetHeight) + 8); } catch (_) {} }, 400);
   });
   let timer = 0;
   function changed() {
@@ -183,13 +201,13 @@
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "フォント" }), ffSel, fnIn),
         h("p", { class: "ptt-note", text: "配信に使用するPCにインストール済みのフォントが適用されます。指定したフォントがない場合は標準フォントで表示されます。" }),
         h("div", { class: "ptt-row" }, chk("tr", "背景を半透明にする"), chk("col", "勝敗を色分けする（勝：青／敗：赤）"))),
-      sec("10. カスタムCSS（上級者向け）", "OBSのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy))
-    ),
-    h("div", null,
-      h("div", { class: "ptt-sec" }, h("h3", null, "プレビュー", pvNote), h("div", { class: "ptt-pv" }, frame), sizeNote, h("div", { class: "ptt-row" }, realBtn)),
+      sec("10. カスタムCSS（上級者向け）", "OBSのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy)),
       sec("OBS用URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
         h("ol", { class: "ptt-steps" }, h("li", { text: "作成されたURLをコピーします。" }), h("li", { text: "OBSの「ソース」から「＋」→「ブラウザ」を選択します。" }), h("li", { text: "「URL」欄に貼り付け、推奨サイズを「幅」と「高さ」に入力します。" }), h("li", { text: "このページで設定を変更した場合は、OBSのURLも更新してください。" })),
         h("p", { class: "ptt-note", text: "URLにパスワードや認証情報は含まれません。公開対戦記録を基に表示するため、最新の戦績が反映されるまで数分かかる場合があります。" }))
+    ),
+    h("div", null,
+      h("div", { class: "ptt-sec" }, h("h3", null, "プレビュー", pvNote), pvBox, sizeNote, h("div", { class: "ptt-row" }, realBtn, h("button", { type: "button", class: "ptt-btn primary", text: "URLをコピー", on: { click: () => copyBtn.click() } })))
     )));
   // ログインページで登録した TEKKEN ID：入力欄が空のときだけ入れる（二度手間にしない）
   async function fromLogin() {

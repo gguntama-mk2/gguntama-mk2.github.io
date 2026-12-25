@@ -49,6 +49,6 @@ html:not([data-ver="sp"]) body[data-pt-compact-header][data-pt-compact-header] >
    右の列が画面より高いときは、右の列の中だけをスクロールできる */
 @media (min-width:981px){
   .box:has(.ptt-grid){overflow:clip}
-  .ptt-grid>div:last-child{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+  .ptt-grid>div:last-child{position:sticky;top:12px;align-self:start}   /* プレビューは、画面に収まる大きさに合わせて縮小するので、中でスクロールしない */
 }
 .ptt-in[hidden]{display:none!important}
