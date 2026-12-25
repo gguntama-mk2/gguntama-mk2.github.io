@@ -35,5 +35,6 @@ function installUntestedModules() {
   window.PTAdminCommunity = {mountPlayers(){},mountTournaments(){}};
   window.PTAdminCommunityPublish = {mount(){},refresh(){}};
   window.PTAdminPxImages = {mount(){},updateCharacters(){}};
+  window.PTAdminKaitai = {mount(){}};
 }
 module.exports = {sheetFixture,installUntestedModules};

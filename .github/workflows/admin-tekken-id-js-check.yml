@@ -9,6 +9,7 @@ on:
       - 'admin-cloud-analysis.js'
       - 'tests/admin-all-tabs-mobile.cjs'
       - 'tests/admin-mobile-layout.cjs'
+      - 'tests/admin-test-fixtures.cjs'
       - '.github/workflows/admin-tekken-id-js-check.yml'
   workflow_dispatch:
 permissions:
