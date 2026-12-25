@@ -1615,19 +1615,33 @@
         if (action) await api(path + action, {method:"POST", body:body});
         var data = await api(path, {fresh:true});
         list.replaceChildren();
-        data.blocks.forEach(function (row) {
-          var n = row.attempt_count || 0, hist = row.attempts || [];
-          var att = h("div", {class:"muted", "data-pt-block-attempts":row.tekken_id,
-            text: n ? "入力された回数：" + n + "回　最後：" + fmtAt(row.last_attempt_at) : "入力された記録：まだありません"});
-          var more = hist.length ? h("details", null, h("summary", {text:"入力の日時（新しい順・最大" + hist.length + "件）"}),
-            h("ul", null, hist.map(function (x) {
-              return h("li", null, fmtAt(x.at) + "　" + x.via + "　", h("code", {text:x.project_t_id || "不明"}), x.display_name ? "　" + x.display_name : "");
-            }))) : null;
-          list.appendChild(h("div", {class:"row"}, h("div", null, h("span", {text:row.tekken_id+" / "+fmtAt(row.created_at)+" / "+row.note}), att, more),
-            h("button", {type:"button", text:"解除", onclick:function () {
+        // 表にする：TEKKEN ID｜名前（メモ）｜ブロックした日｜入力回数｜入力日時①②…（新しい順。①が最新）｜解除。入力のあるIDを上に、最後の入力が新しい順
+        var blocks = data.blocks.slice().sort(function (a, b) {
+          return (b.last_attempt_at || "").localeCompare(a.last_attempt_at || "") || (a.tekken_id < b.tekken_id ? -1 : 1);
+        });
+        if (blocks.length) {
+          var cols = 0; blocks.forEach(function (r) { cols = Math.max(cols, (r.attempts || []).length); });
+          var head = [h("th", {text:"TEKKEN ID"}), h("th", {text:"名前（メモ）"}), h("th", {text:"ブロックした日"}), h("th", {text:"入力回数"})];
+          for (var k = 0; k < cols; k++) head.push(h("th", {text:"入力日時" + String.fromCharCode(0x2460 + k)}));
+          head.push(h("th", {text:""}));
+          var body = blocks.map(function (row) {
+            var hist = row.attempts || [];
+            var tds = [h("td", null, h("code", {text:row.tekken_id})), h("td", {text:row.note || ""}), h("td", {text:fmtAt(row.created_at)}),
+              h("td", {text:String(row.attempt_count || 0), "data-pt-block-attempts":row.tekken_id})];
+            for (var k = 0; k < cols; k++) {
+              var x = hist[k];
+              tds.push(x ? h("td", {title:x.via + "　" + (x.display_name || "名前なし") + "　" + (x.project_t_id || "不明")},
+                fmtAt(x.at), h("div", {class:"muted", text:x.via + (x.display_name ? "・" + x.display_name : "")})) : h("td", {text:""}));
+            }
+            tds.push(h("td", null, h("button", {type:"button", text:"解除", onclick:function () {
               if (confirm("このIDの登録制限を解除しますか？")) run("/delete", {tekken_id:row.tekken_id});
             }})));
-        });
+            return h("tr", null, tds);
+          });
+          var shown = cols < 10 ? "" : "（入力日時は、新しい10件まで）";
+          list.appendChild(h("p", {class:"muted", text:"入力日時は新しい順で、①が最新です。入力のあるIDを上に並べています。" + shown}));
+          list.appendChild(h("div", {class:"tw"}, h("table", {"data-pt-block-table":"1"}, h("thead", null, h("tr", null, head)), h("tbody", null, body))));
+        }
         if (!data.blocks.length) list.textContent = "登録なし";
         if (action === "") return;
         if (action === "/add") { id.value = ""; memo.value = ""; }

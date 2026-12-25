@@ -45,15 +45,21 @@ const server = http.createServer(async (req, res) => {
       await page.locator("#tabs:not([hidden])").waitFor();
       await page.locator('button[data-tab="users"]').click();
       await page.locator("summary", { hasText: "TEKKEN ID登録ブロック" }).click();
-      const a = page.locator('[data-pt-block-attempts="Blocked123456"]');
-      await a.waitFor();
-      const t = await a.innerText();
-      assert.match(t, /入力された回数：2回/); assert.match(t, /2026\/12\/25 12:04:05/, "last time shown in Japan time: " + t);   // 03:04:05 UTC = 12:04:05 JST
-      assert.match(await page.locator('[data-pt-block-attempts="Quiet1234567"]').innerText(), /まだありません/);
-      await page.locator("summary", { hasText: "入力の日時" }).click();
-      const hist = await page.locator("details:has(> summary:text('入力の日時')) li").allInnerTexts();
-      assert.equal(hist.length, 2);
-      assert(/Recorder/.test(hist[0]) && /Bravo/.test(hist[0]) && /サイト/.test(hist[1]) && /000000000001/.test(hist[1]), hist.join("|"));
+      const tbl = page.locator("table[data-pt-block-table]");
+      await tbl.waitFor();
+      const heads = await tbl.locator("thead th").allInnerTexts();
+      assert.deepEqual(heads, ["TEKKEN ID", "名前（メモ）", "ブロックした日", "入力回数", "入力日時①", "入力日時②", ""], heads.join("|"));
+      const rows = tbl.locator("tbody tr");
+      assert.equal(await rows.count(), 2);
+      const r0 = await rows.nth(0).locator("td").allInnerTexts();   // 入力のあるIDが上
+      assert.equal(r0[0], "Blocked123456"); assert.equal(r0[1], "memo-a"); assert.equal(r0[3], "2");
+      assert.match(r0[2], /2026\/12\/1 9:00:00/, "registered time in Japan time: " + r0[2]);
+      assert.match(r0[4], /2026\/12\/25 12:04:05/, "latest first, Japan time: " + r0[4]); assert(/Recorder/.test(r0[4]) && /Bravo/.test(r0[4]), r0[4]);
+      assert.match(r0[5], /2026\/12\/24 10:02:03/); assert(/サイト/.test(r0[5]), r0[5]);
+      const r1 = await rows.nth(1).locator("td").allInnerTexts();
+      assert.equal(r1[0], "Quiet1234567"); assert.equal(r1[3], "0"); assert.equal(r1[4], ""); assert.equal(r1[5], "");
+      assert.equal(await rows.nth(0).locator("button", { hasText: "解除" }).count(), 1);
+      assert.match(await rows.nth(0).locator("td").nth(4).getAttribute("title"), /000000000002/);
       assert.deepEqual(errors, [], errors.join("\n"));
       await page.close();
     }
