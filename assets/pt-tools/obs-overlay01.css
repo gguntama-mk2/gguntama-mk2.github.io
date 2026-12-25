@@ -45,7 +45,7 @@ body.f-bar .b.recb{align-items:center}
 body.f-text .p,body.nf .p{background:transparent!important;border-color:transparent;box-shadow:none;backdrop-filter:none}
 /* 縁取り文字（枠ありでも枠なしでも、文字に黒い縁取り） */
 body.f-text,body.look-outline{--sub:#e6e8eb}
-body.f-text :is(.v,.k,.nm,.note,.s,.ng),body.look-outline :is(.v,.k,.nm,.note,.s,.ng){-webkit-text-stroke:.16em #000;paint-order:stroke fill}
+body.f-text :is(.v,.k,.nm,.note,.s,.ng),body.look-outline :is(.v,.k,.nm,.note,.s,.ng){-webkit-text-stroke:.16em var(--stroke,#000);paint-order:stroke fill}
 /* 影つき文字：縁取りの代わりに、濃い影で読みやすくする */
 body.look-shadow{--sub:#e6e8eb}
 body.look-shadow :is(.v,.k,.nm,.note,.s,.ng,.tg){text-shadow:0 0 .2em #000,0 .05em .15em #000,0 0 .5em rgba(0,0,0,.85)}

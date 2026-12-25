@@ -52,3 +52,10 @@ html:not([data-ver="sp"]) body[data-pt-compact-header][data-pt-compact-header] >
   .ptt-grid>div:last-child{position:sticky;top:12px;align-self:start}   /* プレビューは、画面に収まる大きさに合わせて縮小するので、中でスクロールしない */
 }
 .ptt-in[hidden]{display:none!important}
+
+/* 色の設定 */
+.ptt-crow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.ptt-clab{min-width:12em;font-size:.9em}
+.ptt-clr{width:44px;height:30px;padding:0;border:1px solid var(--line,#666);border-radius:6px;background:transparent;cursor:pointer}
+.ptt-sw{display:inline-flex;flex-wrap:wrap;gap:3px}
+.ptt-swb{width:20px;height:20px;padding:0;border:1px solid var(--line,#888);border-radius:4px;cursor:pointer}

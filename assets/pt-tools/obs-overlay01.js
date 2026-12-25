@@ -7,6 +7,21 @@
   document.documentElement.style.setProperty("--fs", S.fs + "px");
   document.documentElement.style.setProperty("--ff", T.fontStack(S));
   document.body.className = ["f-" + S.f, "look-" + S.look.replace(/^n/, ""), S.look[0] === "n" ? "nf" : "", "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol", "al-" + S.al].join(" ").trim();
+  // 色の設定：色を決めた項目だけ、標準の色の代わりに使う（body に直接指定するので、ダーク／ライトの標準の色より優先される）
+  (function () {
+    const bs = document.body && document.body.style; if (!bs) return;
+    const cv = (k, v) => { if (v) bs.setProperty(k, "#" + v); };
+    cv("--txt", S.tc); cv("--sub", S.sc); cv("--line", S.lc); cv("--stroke", S.oc); cv("--bg", S.bc);
+    if (S.col) { cv("--win", S.wc); cv("--lose", S.xc); }
+    // 背景の色・透明度：背景があるスタイルのときだけ使う（枠なし・テキストのみ・ガラス風は背景を出さない）
+    if (S.bc || S.bo !== "") {
+      const c = S.bc || (S.bg === "light" ? "eceef1" : "121214"), a = S.bo !== "" ? S.bo / 100 : (S.tr ? 0.74 : 1);
+      const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+      const st = document.createElement("style");
+      st.textContent = `body:not(.nf):not(.f-text):not(.bg-none):not(.look-glass) .p{background:rgba(${r},${g},${b},${a})!important}`;
+      document.head.appendChild(st);
+    }
+  })();
   // カスタム CSS は作成画面のプレビューからだけ受け取る（OBS ではソースの「カスタム CSS」に貼る）
   window.addEventListener("message", e => {
     if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== "ptobs-css") return;

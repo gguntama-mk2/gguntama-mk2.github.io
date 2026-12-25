@@ -45,7 +45,7 @@
   preSel.addEventListener("change", () => {
     const p = load(KEY, {})[preSel.value]; if (!p) return;
     S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; chSel.value = S.ch; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n);
-    mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); changed(); say("「" + preSel.value + "」を読み込みました。");
+    mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); syncColors(); changed(); say("「" + preSel.value + "」を読み込みました。");
   });
   const savePre = h("button", { type: "button", class: "ptt-btn", text: "名前を付けて保存", on: { click: () => {
     const name = (window.prompt("プリセット名を入力してください（例：ランクマ配信用）", preSel.value || "") || "").trim().slice(0, 40); if (!name) return;
@@ -120,6 +120,24 @@
   ffSel.value = S.ff; fnIn.value = S.fn; syncFont();
   ffSel.addEventListener("change", () => { S.ff = ffSel.value; syncFont(); changed(); });
   fnIn.addEventListener("input", () => { S.fn = T.cleanFont(fnIn.value); changed(); });
+  // 色の設定：カラーパレットで自由に選ぶ（空＝標準の色）。よく使う色は、ボタン 1 回で選べる
+  const SWATCH = ["#ffffff", "#eef0f2", "#a3a7ad", "#000000", "#ffd27a", "#ffe14d", "#ff8a3d", "#ff4f7b", "#d73737", "#b57bff", "#3478e6", "#5ad1e6", "#7dff8a"];
+  const clrSyncs = [];
+  const colorRow = ([key, label, def]) => {
+    const inp = h("input", { type: "color", class: "ptt-clr", "aria-label": label });
+    const state = h("span", { class: "ptt-note" });
+    const sync = () => { inp.value = S[key] ? "#" + S[key] : def; state.textContent = S[key] ? "" : "（標準）"; };
+    const setC = v => { S[key] = v; sync(); changed(); };
+    inp.addEventListener("input", () => setC(inp.value.slice(1).toLowerCase()));
+    const sw = h("span", { class: "ptt-sw" }, ...SWATCH.map(c => h("button", { type: "button", class: "ptt-swb", title: c, "aria-label": label + "を" + c + "にする", style: "background:" + c, on: { click: () => setC(c.slice(1)) } })));
+    clrSyncs.push(sync); sync();
+    return h("div", { class: "ptt-crow" }, h("span", { class: "ptt-clab", text: label }), inp, sw, h("button", { type: "button", class: "ptt-btn", text: "標準に戻す", on: { click: () => setC("") } }), state);
+  };
+  const boIn = h("input", { type: "range", min: "0", max: "100", step: "5", "aria-label": "背景の透明度" }), boTx = h("span", { class: "ptt-note" });
+  const boSync = () => { const v = S.bo === "" ? (S.tr ? 74 : 100) : S.bo; boIn.value = String(v); boTx.textContent = S.bo === "" ? v + "%（標準）" : v + "%"; };
+  boIn.addEventListener("input", () => { S.bo = Number(boIn.value); boSync(); changed(); }); boSync();
+  const clrAll = h("button", { type: "button", class: "ptt-btn", text: "すべての色を標準に戻す", on: { click: () => { for (const c of T.COLORS) S[c[0]] = ""; S.bo = ""; clrSyncs.forEach(f => f()); boSync(); changed(); } } });
+  const syncColors = () => { clrSyncs.forEach(f => f()); boSync(); };
   // 10. カスタムCSS
   const cssIn = h("textarea", { class: "ptt-in ptt-css", spellcheck: "false", "aria-label": "カスタムCSS", placeholder: "例：.nm{ color:#ffd27a; }" });
   cssIn.addEventListener("input", () => { css = cssIn.value.slice(0, 20000); sendCss(); });
@@ -201,6 +219,10 @@
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "フォント" }), ffSel, fnIn),
         h("p", { class: "ptt-note", text: "配信に使用するPCにインストール済みのフォントが適用されます。指定したフォントがない場合は標準フォントで表示されます。" }),
         h("div", { class: "ptt-row" }, chk("tr", "背景を半透明にする"), chk("col", "勝敗を色分けする（勝：青／敗：赤）"))),
+      sec("色の設定", "文字・背景などを、カラーパレットから自由に選べます", ...T.COLORS.map(colorRow),
+        h("div", { class: "ptt-crow" }, h("span", { class: "ptt-clab", text: "背景の透明度" }), boIn, boTx),
+        h("p", { class: "ptt-note", text: "背景の色と透明度は、背景があるスタイル（枠あり）のときに使われます。「勝ちの色」「負けの色」は、「勝敗を色分けする」がオンのときに使われます。縁取りの色は、縁取り文字のスタイルで使われます。" }),
+        h("div", { class: "ptt-row" }, clrAll)),
       sec("10. カスタムCSS（上級者向け）", "OBSのブラウザソースにある「カスタムCSS」欄に貼り付けます", cssIn, h("div", { class: "ptt-row" }, cssCopy)),
       sec("OBS用URL", null, h("div", { class: "ptt-url" }, urlIn, copyBtn), h("div", { class: "ptt-row" }, openLink), msg,
         h("ol", { class: "ptt-steps" }, h("li", { text: "作成されたURLをコピーします。" }), h("li", { text: "OBSの「ソース」から「＋」→「ブラウザ」を選択します。" }), h("li", { text: "「URL」欄に貼り付け、推奨サイズを「幅」と「高さ」に入力します。" }), h("li", { text: "このページで設定を変更した場合は、OBSのURLも更新してください。" })),

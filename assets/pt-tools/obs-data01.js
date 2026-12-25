@@ -129,13 +129,17 @@
   const LOOKS = [["std", "標準", 1], ["outline", "縁取り文字", 1], ["shadow", "影つき文字", 1], ["mini", "ミニ", 1], ["big", "数値を大きく表示", 1], ["glass", "ガラス風", 1],
     ["nstd", "枠なし標準", 0], ["noutline", "枠なし縁取り文字", 0], ["nshadow", "枠なし影つき文字", 0], ["nmini", "枠なしミニ", 0], ["nbig", "枠なし数値を大きく表示", 0]];
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
-    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l" };
+    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l", tc: "", sc: "", bc: "", lc: "", wc: "", xc: "", oc: "", bo: "" };
   // 項目の一覧。以前の URL にある「chara」（キャラ別戦績）は、選ばれていた集計期間ぶんの「キャラ別戦績：◯◯」に置き換える
   function itemList(raw, rng) {
     const l = String(raw).split(","), rs = String(rng).split(",");
     if (l.includes("chara")) for (const r of RANGES) if (rs.includes(r[0]) && !l.includes("c_" + r[0])) l.push("c_" + r[0]);
     return ITEMS.map(i => i[0]).filter(x => l.includes(x));
   }
+  // 色の設定（URL には「#」なしの 6 桁で入れる）。空＝標準の色
+  const COLORS = [["tc", "文字の色", "#eef0f2"], ["sc", "項目名など小さい文字の色", "#a3a7ad"], ["bc", "背景の色", "#121214"], ["lc", "枠線・区切り線の色", "#7c8086"],
+    ["wc", "勝ちの色", "#3478e6"], ["xc", "負けの色", "#d73737"], ["oc", "縁取り文字の縁の色", "#000000"]];
+  const cleanColor = v => { const m = /^#?([0-9a-fA-F]{6})$/.exec(String(v || "").trim()); return m ? m[1].toLowerCase() : ""; };
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
@@ -148,6 +152,8 @@
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
       day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
       ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0,
+      tc: cleanColor(o.tc), sc: cleanColor(o.sc), bc: cleanColor(o.bc), lc: cleanColor(o.lc), wc: cleanColor(o.wc), xc: cleanColor(o.xc), oc: cleanColor(o.oc),
+      bo: o.bo === "" || o.bo == null || isNaN(parseInt(o.bo, 10)) ? "" : Math.min(100, Math.max(0, parseInt(o.bo, 10))),
       ord: o.ord.split(",").filter(x => /^[a-z]{1,10}(_[a-z]{1,10})?$/.test(x)).slice(0, 40), al: one(o.al, ["l", "c", "r"], "l"),
       ch: one(String(o.ch), ROWS.map(r => String(r[0])), "")   // 使用キャラの手動設定（空＝自動：直近の試合のキャラ）
     };
@@ -157,10 +163,11 @@
     p.set("id", s.id); p.set("src", s.src); p.set("f", s.f); p.set("look", s.look); p.set("rng", s.rng.join(",")); p.set("n", String(s.n));
     p.set("items", s.items.join(",")); p.set("br", s.br.join(",")); p.set("fs", String(s.fs)); p.set("bg", s.bg); p.set("tr", s.tr ? "1" : "0");
     p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("sea", s.sea);
-    if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ord && s.ord.length) p.set("ord", s.ord.join(",")); if (s.al && s.al !== "l") p.set("al", s.al); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
+    if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ord && s.ord.length) p.set("ord", s.ord.join(","));
+    for (const c of COLORS) if (s[c[0]]) p.set(c[0], s[c[0]]); if (s.bo !== "" && s.bo != null) p.set("bo", String(s.bo)); if (s.al && s.al !== "l") p.set("al", s.al); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, LOOKS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, LOOKS, COLORS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
     SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);
