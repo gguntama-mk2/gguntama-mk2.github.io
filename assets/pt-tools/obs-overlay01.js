@@ -6,7 +6,7 @@
   const has = k => S.items.includes(k);
   document.documentElement.style.setProperty("--fs", S.fs + "px");
   document.documentElement.style.setProperty("--ff", T.fontStack(S));
-  document.body.className = ["f-" + S.f, "look-" + S.look, "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol"].join(" ").trim();
+  document.body.className = ["f-" + S.f, "look-" + S.look, "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol", "al-" + S.al].join(" ").trim();
   // カスタム CSS は作成画面のプレビューからだけ受け取る（OBS ではソースの「カスタム CSS」に貼る）
   window.addEventListener("message", e => {
     if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== "ptobs-css") return;
@@ -54,21 +54,18 @@
     };
     const out = [];
     if (has("name") || has("face")) out.push(["name", `<div class="r">${has("face") ? eye(myCh, "me") : ""}${has("name") ? `<span class="nm">${esc(pl.name || "—")}</span>` : ""}</div>`]);
-    // 表示中のキャラの段位と鉄拳力：そのキャラの最後のランクマッチ（直近の試合か、サーバーが DB から調べた値のうち新しい方）。
-    // 手動で別のキャラを選んだときは、そのキャラの値に変わる。値が見つからないキャラは「—」。
+    // 表示中のキャラの段位：そのキャラの最後のランクマッチ（直近の試合と、サーバーが DB から調べた値のうち、新しい方）。
+    // 手動で別のキャラを選んだときは、そのキャラの段位に変わる。見つからないキャラは「—」。
+    // 鉄拳力は全キャラ合計の値なので、キャラを変えても変わらない。
     const cr = (() => {
-      if (myCh == null) return { rank: pl.rank, power: pl.power };
+      if (myCh == null) return { rank: pl.rank };
       const a = m.find(x => x.my === myCh), b = d.byc && d.byc[String(myCh)];
-      const c = a && (!b || a.t >= b.t) ? a : b;
-      if (c) return { rank: c.rank, power: c.power };
-      return S.ch === "" || myCh === pl.my ? { rank: pl.rank, power: pl.power } : { rank: null, power: null };
+      let c = a && (!b || a.t >= b.t) ? a : b;
+      if (c) return { rank: c.rank };
+      return S.ch === "" || myCh === pl.my ? { rank: pl.rank } : { rank: null };
     })();
     if (has("rank")) { const r = T.rank(cr.rank); out.push(["rank", blk("段位", r ? `<span class="rk"><img src="${esc(r.img)}" alt="">${esc(r.name)}</span>` : "—")]); }
-    if (has("power")) out.push(["power", blk("鉄拳力", num(cr.power))]);
-    if (has("gauge")) {
-      const g = T.gauge(cr.rank, cr.power), a = g && T.rank(g.r), n = g && g.next != null ? T.rank(g.next) : null;
-      out.push(["gauge", !g || !a ? blk("段位ポイント", "—") : `<div class="b gg"><span class="k">段位ポイント</span><div class="gr"><span class="rk"><img src="${esc(a.img)}" alt="${esc(a.name)}" title="${esc(a.name)}"></span><span class="gb"><i style="width:${(g.frac * 100).toFixed(1)}%"></i></span>${n ? `<span class="rk"><img src="${esc(n.img)}" alt="${esc(n.name)}" title="${esc(n.name)}"></span>` : '<span class="s">最高段位</span>'}</div><span class="gn">${num(g.p)}<span class="s"> / ${num(g.to)}${g.remain != null ? "（あと " + num(g.remain) + "）" : ""}</span></span></div>`]);
-    }
+    if (has("power")) out.push(["power", blk("鉄拳力", num(pl.power))]);
     if (has("pdelta")) {
       const td = R.today[1]; let v = null;
       if (td.length && td[0].power != null && td[td.length - 1].power != null) v = td[0].power - td[td.length - 1].power;
@@ -101,7 +98,8 @@
       if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "最終確認：" + (a > 0 ? a + "分前" : "たった今")) + "（反映まで数分かかる場合があります）"; }
       out.push(["upd", `<span class="note">${esc(t)}</span>`]);
     }
-    return out;
+    const ord = T.orderKeys(out.map(x => x[0]), S.ord), pos = new Map(ord.map((k, i) => [k, i]));
+    return out.slice().sort((x, y) => pos.get(x[0]) - pos.get(y[0]));   // 並び順の設定（ord）があれば、その順に並べ替える
   }
   function render() {
     if (!data) { root.innerHTML = '<div class="p"><span class="note">読み込み中…</span></div>'; return; }

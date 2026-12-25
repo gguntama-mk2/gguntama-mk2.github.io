@@ -12,13 +12,10 @@
   const chara = id => by.get(Number(id)) || null;
   const charaJp = id => { const c = chara(id); return c ? c.jp : "不明"; };
   const eyeUrl = id => { const c = chara(id); return c && EYES[c.eyeKey] ? EYES[c.eyeKey] : ""; };
-  // 段位ごとの鉄拳力の下限（段位 0〜37）。次の段位に必要な鉄拳力は、次の段位の下限。最後の段位は +30,000 までを一目盛りとして見せる
-  const PW = [0, 4000, 8000, 12000, 17000, 22000, 27000, 33000, 39000, 45000, 51000, 57000, 63000, 70000, 77000, 84000, 94000, 104000, 114000, 125000, 136000, 147000, 159000, 171000, 183000, 195000, 208000, 222000, 237000, 253000, 275000, 295000, 315000, 335000, 355000, 375000, 400000, 430000];
-  function gauge(rk, pw) {
-    const r = Number(rk), p = Number(pw);
-    if (!Number.isInteger(r) || r < 0 || r >= PW.length || !Number.isFinite(p) || pw == null) return null;
-    const top = r === PW.length - 1, from = PW[r], to = top ? from + 30000 : PW[r + 1];
-    return { r, p, from, to, top, frac: Math.max(0, Math.min(1, (p - from) / (to - from))), remain: top ? null : Math.max(0, to - p), next: top ? null : r + 1 };
+  // 並び順：保存された順（ord）にある項目を先に、残りは標準の順のまま後ろへ
+  function orderKeys(keys, ord) {
+    const o = Array.isArray(ord) ? ord : [], first = o.filter(k => keys.includes(k)).filter((k, i, a) => a.indexOf(k) === i);
+    return first.concat(keys.filter(k => !first.includes(k)));
   }
   const rank = id => { if (id == null) return null; const n = Number(id); return Number.isInteger(n) && RANKS[n] ? { name: RANKS[n][0], img: RANKS[n][3] } : null; };
 
@@ -28,17 +25,17 @@
   function demo(id) {
     const r = rnd(hash(id || "demo")), now = Math.floor(Date.now() / 1000), my = 8;
     const opps = [0, 1, 2, 6, 11, 14, 15, 21, 22, 32, 33, 34, 40, 44, 47];
-    const matches = []; let power = 339400, t = now - 150;
+    const matches = []; let power = 560800, t = now - 150;
     for (let i = 0; i < 400; i++) {
       const win = r() < 0.56, opp = opps[Math.floor(r() * opps.length)];
-      matches.push({ t, win, my, opp, rank: 33, power, oppName: "OPPONENT", rounds: [win ? 3 : Math.floor(r() * 3), win ? Math.floor(r() * 3) : 3] });
+      matches.push({ t, win, my, opp, rank: 34, power, oppName: "OPPONENT", rounds: [win ? 3 : Math.floor(r() * 3), win ? Math.floor(r() * 3) : 3] });
       power -= win ? 540 : -180; t -= 240 + Math.floor(r() * 600); if (i === 30 || i === 120) t -= 3600 * 9;
     }
     const seasons = { "1": [210, 231], "2": [540, 501], "3": [312, 268] };
     const totals = { ready: true, progress: 1, seasons, all: [1062, 1000], ready_seasons: ["1", "2", "3"], current_season: seasonNow(),
       chara: { "1": { [my]: [120, 130] }, "2": { [my]: [300, 280] }, "3": { [my]: [180, 150] } } };
-    const byc = { [my]: { t: matches[0].t, rank: 33, power: matches[0].power }, "33": { t: now - 86400, rank: 30, power: 281200 }, "1": { t: now - 3 * 86400, rank: 36, power: 399800 } };
-    return { player: { name: "PLAYER_NAME", my, rank: 33, power: matches[0].power }, matches, byc, totals, source: "demo", error: null };
+    const byc = { [my]: { t: matches[0].t, rank: 34, power: matches[0].power }, "33": { t: now - 86400, rank: 31, power: 560100 }, "1": { t: now - 3 * 86400, rank: 36, power: 559000 } };
+    return { player: { name: "PLAYER_NAME", my, rank: 34, power: matches[0].power }, matches, byc, totals, source: "demo", error: null };
   }
 
   // ---------- シーズン（公式の発表。日本時間 0 時で区切る。新しいシーズンの前に 1 行足す） ----------
@@ -113,7 +110,7 @@
 
   // ---------- URL の設定（作成画面と表示ページで共通） ----------
   const ITEMS = [
-    ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["gauge", "段位ポイント（ゲージ）"], ["pdelta", "本日の鉄拳力増減"],
+    ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["pdelta", "本日の鉄拳力増減"],
     ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["chara", "キャラ別戦績（表示中のキャラ）"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
     ["recent", "直近の対戦履歴"], ["opp", "対戦相手キャラの表示"], ["matchup", "直近の相手キャラに対する勝率"], ["upd", "最終確認時刻"]
   ];
@@ -129,7 +126,7 @@
     const f = FONTS.find(x => x[0] === s.ff); return f && f[2] ? f[2] + "," + base : base;
   }
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
-    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "" };
+    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l" };
   function parse(search) {
     const p = new URLSearchParams(search), o = {};
     for (const k of Object.keys(DEF)) o[k] = p.has(k) ? p.get(k) : DEF[k];
@@ -142,6 +139,7 @@
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
       day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
       ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0,
+      ord: o.ord.split(",").filter(x => /^[a-z]{1,10}(_[a-z]{1,10})?$/.test(x)).slice(0, 40), al: one(o.al, ["l", "c", "r"], "l"),
       ch: one(String(o.ch), ROWS.map(r => String(r[0])), "")   // 使用キャラの手動設定（空＝自動：直近の試合のキャラ）
     };
   }
@@ -150,10 +148,10 @@
     p.set("id", s.id); p.set("src", s.src); p.set("f", s.f); p.set("look", s.look); p.set("rng", s.rng.join(",")); p.set("n", String(s.n));
     p.set("items", s.items.join(",")); p.set("br", s.br.join(",")); p.set("fs", String(s.fs)); p.set("bg", s.bg); p.set("tr", s.tr ? "1" : "0");
     p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("sea", s.sea);
-    if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
+    if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ord && s.ord.length) p.set("ord", s.ord.join(",")); if (s.al && s.al !== "l") p.set("al", s.al); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, PW, gauge, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
     SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);

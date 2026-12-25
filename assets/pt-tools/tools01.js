@@ -84,18 +84,23 @@
   function blockKeys() {
     const has = k => S.items.includes(k), out = [];
     if (has("name") || has("face")) out.push(["name", has("name") ? "プレイヤー名" : "使用キャラ"]);
-    for (const k of ["rank", "power", "gauge", "pdelta"]) if (has(k)) out.push([k, T.ITEMS.find(i => i[0] === k)[1].replace("本日の鉄拳力増減", "鉄拳力増減")]);
+    for (const k of ["rank", "power", "pdelta"]) if (has(k)) out.push([k, T.ITEMS.find(i => i[0] === k)[1].replace("本日の鉄拳力増減", "鉄拳力増減")]);
     if (has("wl") || has("rate") || has("games")) for (const r of S.rng) out.push(["r_" + r, T.RANGES.find(x => x[0] === r)[1] + "の戦績"]);
     if (has("chara")) for (const r of S.rng) out.push(["c_" + r, "キャラ別・" + T.RANGES.find(x => x[0] === r)[1]]);
     for (const k of ["streak", "best", "matchup", "recent", "upd"]) if (has(k)) out.push([k, { streak: "連勝・連敗", best: "最多連勝", matchup: "対キャラ勝率", recent: "対戦履歴", upd: "最終確認時刻" }[k]]);
     return out;
   }
   function drawChips() {
-    const keys = blockKeys(); chips.replaceChildren();
-    if (S.f === "tall" || S.f === "bar") { chips.append(h("span", { class: "ptt-note", text: S.f === "tall" ? "縦長レイアウトでは、項目ごとに改行されます。" : "横帯レイアウトでは、すべての項目を1行で表示します。" })); return; }
-    keys.forEach(([k, label], i) => {
-      chips.append(h("span", { class: "ptt-chip", text: label }));
-      if (i < keys.length - 1) {
+    const all = blockKeys(), lab = new Map(all), ks = T.orderKeys(all.map(x => x[0]), S.ord), brk = S.f === "wide" || S.f === "text";
+    chips.replaceChildren();
+    if (!brk) chips.append(h("span", { class: "ptt-note ptt-nl", text: S.f === "tall" ? "縦長レイアウトでは、項目ごとに改行されます。" : "横帯レイアウトでは、すべての項目を1行で表示します。" }));
+    const move = (i, d) => { const a = ks.slice(), j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; S.ord = a; changed(); };
+    ks.forEach((k, i) => {
+      chips.append(h("span", { class: "ptt-cg" },
+        h("button", { type: "button", class: "ptt-mv", title: "この項目を前へ", "aria-label": lab.get(k) + "を前へ", text: "◀", disabled: i === 0, on: { click: () => move(i, -1) } }),
+        h("span", { class: "ptt-chip", text: lab.get(k) }),
+        h("button", { type: "button", class: "ptt-mv", title: "この項目を後ろへ", "aria-label": lab.get(k) + "を後ろへ", text: "▶", disabled: i === ks.length - 1, on: { click: () => move(i, 1) } })));
+      if (brk && i < ks.length - 1) {
         const on = S.br.includes(k);
         chips.append(h("button", { type: "button", class: "ptt-brk", "aria-pressed": String(on), title: on ? "この位置の改行を解除" : "この位置で改行", text: on ? "↵" : "・", on: { click: () => {
           const s = new Set(S.br); s.has(k) ? s.delete(k) : s.add(k); S.br = [...s]; changed();
@@ -103,6 +108,7 @@
         if (on) chips.append(h("span", { class: "ptt-nl" }));
       }
     });
+    if (S.ord.length) chips.append(h("span", { class: "ptt-nl" }), h("button", { type: "button", class: "ptt-btn", text: "並び順をもとに戻す", on: { click: () => { S.ord = []; changed(); } } }));
   }
   // 9. フォント・背景
   const fsIn = h("input", { class: "ptt-in", type: "number", min: "10", max: "60", step: "1", "aria-label": "文字サイズ" }); fsIn.value = S.fs;
@@ -171,7 +177,8 @@
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "使用キャラクター（顔の表示）：" }), chSel),
         h("p", { class: "ptt-note", text: "「自動」は直近の試合で使ったキャラを表示します。「手動」を選ぶと、選んだキャラを固定で表示します（「使用キャラの顔」にチェックが入っているとき）。" })),
       sec("7. 集計・表示設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の対象試合数" }), nSel, h("span", { class: "ptt-note", text: "日付の切り替え時刻（日本時間）" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
-      sec("8. 改行設定", "項目間のボタンで改行を切り替え", chips),
+      sec("8. 配置・改行設定", "◀▶で項目の並び順を入れ替え／項目間のボタンで改行を切り替え", chips,
+        h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "行の寄せ方：" }), seg("al", [["l", "左寄せ"], ["c", "中央"], ["r", "右寄せ"]]))),
       sec("9. フォント・背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "ダーク"], ["light", "ライト"], ["none", "なし"]])),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "フォント" }), ffSel, fnIn),
         h("p", { class: "ptt-note", text: "配信に使用するPCにインストール済みのフォントが適用されます。指定したフォントがない場合は標準フォントで表示されます。" }),
