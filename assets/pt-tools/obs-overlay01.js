@@ -27,15 +27,15 @@
     const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, tot = d.totals;
     const sea = S.sea === "cur" ? String(tot ? tot.current_season : T.seasonNow()) : S.sea;
     // シーズン・全期間：記録の最初から数えた値。数え終わっていなければ null（「集計中」と出す）
-    // 数え終わる前でも、登録された ID は「保存済み分」の値（tot.partial）を出す。値に lab を付けて、表示で見分ける。
+    // 数え終わる前でも、登録された ID は「保存済み分」の値（tot.partial）を出す。表示には「保存済み・集計中」などの注記を付けない（文字が多くなるため）。
     // 集計中の割合は、シーズンごと（tot.season_progress）。全期間は全体の割合（tot.progress）。
     const pg = k => Math.floor(100 * ((k === "all" || !tot.season_progress || tot.season_progress[sea] == null) ? tot.progress : tot.season_progress[sea]));
     const whole = k => {
       if (!tot) return null;
       const p = tot.partial;
-      if (k === "all") { if (tot.ready) return T.pairStats(tot.all); return p ? Object.assign(T.pairStats(p.all), { lab: "（保存済み分・集計中 " + pg(k) + "%）" }) : null; }
+      if (k === "all") { if (tot.ready) return T.pairStats(tot.all); return p ? T.pairStats(p.all) : null; }
       if (tot.ready || tot.ready_seasons.includes(sea)) return T.pairStats(tot.seasons[sea] || [0, 0]);
-      return p ? Object.assign(T.pairStats(p.seasons[sea] || [0, 0]), { lab: "（保存済み分・集計中 " + pg(k) + "%）" }) : null;
+      return p ? T.pairStats(p.seasons[sea] || [0, 0]) : null;
     };
     const R = {
       today: ["本日", m.filter(x => x.t >= T.dayStart(now, S.day))], stream: ["表示開始後", m.filter(x => x.t >= S.start)],
