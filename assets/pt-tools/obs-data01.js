@@ -125,6 +125,9 @@
     if (s.ff === "custom") return s.fn ? '"' + s.fn + '",' + base : base;
     const f = FONTS.find(x => x[0] === s.ff); return f && f[2] ? f[2] + "," + base : base;
   }
+  // 表示スタイル：枠あり（戦績表示の枠つき）と、枠なし（枠・背景をなくして文字だけ）。先頭の「n」が枠なし
+  const LOOKS = [["std", "標準", 1], ["outline", "縁取り文字", 1], ["shadow", "影つき文字", 1], ["mini", "ミニ", 1], ["big", "数値を大きく表示", 1], ["glass", "ガラス風", 1],
+    ["nstd", "枠なし標準", 0], ["noutline", "枠なし縁取り文字", 0], ["nshadow", "枠なし影つき文字", 0], ["nmini", "枠なしミニ", 0], ["nbig", "枠なし数値を大きく表示", 0]];
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
     br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l" };
   // 項目の一覧。以前の URL にある「chara」（キャラ別戦績）は、選ばれていた集計期間ぶんの「キャラ別戦績：◯◯」に置き換える
@@ -139,7 +142,7 @@
     const one = (v, list, d) => list.includes(v) ? v : d;
     return {
       id: String(o.id).trim().slice(0, 40), src: one(o.src, ["live", "demo"], "live"), f: one(o.f, ["wide", "tall", "bar", "text"], "wide"),
-      look: one(o.look, ["std", "outline", "mini", "big"], "std"),
+      look: one(o.look, LOOKS.map(x => x[0]), "std"),
       rng: o.rng.split(",").filter(x => RANGES.some(r => r[0] === x)), n: Math.min(30, Math.max(1, parseInt(o.n, 10) || 10)),
       items: itemList(o.items, o.rng), br: o.br.split(",").filter(Boolean).slice(0, 20),
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
@@ -158,6 +161,6 @@
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, LOOKS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
     SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);

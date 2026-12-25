@@ -6,7 +6,7 @@
   const has = k => S.items.includes(k);
   document.documentElement.style.setProperty("--fs", S.fs + "px");
   document.documentElement.style.setProperty("--ff", T.fontStack(S));
-  document.body.className = ["f-" + S.f, "look-" + S.look, "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol", "al-" + S.al].join(" ").trim();
+  document.body.className = ["f-" + S.f, "look-" + S.look.replace(/^n/, ""), S.look[0] === "n" ? "nf" : "", "bg-" + S.bg, S.tr ? "tr" : "", S.col ? "" : "nocol", "al-" + S.al].join(" ").trim();
   // カスタム CSS は作成画面のプレビューからだけ受け取る（OBS ではソースの「カスタム CSS」に貼る）
   window.addEventListener("message", e => {
     if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== "ptobs-css") return;
@@ -74,7 +74,7 @@
     if (has("wl") || has("rate") || has("games")) for (const k of S.rng) {
       const st = R[k][1] ? T.stats(R[k][1]) : whole(k), parts = [];
       if (!st) { const p = tot ? pg(k) : null; out.push(["r_" + k, blk(R[k][0], `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
-      if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="s">${num(st.n)}戦</span>`);
+      if (has("wl")) parts.push(wl(st)); if (has("rate")) parts.push(`<span>${pct(st.rate)}</span>`); if (has("games")) parts.push(`<span class="ng">${num(st.n)}戦</span>`);
       if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["r_" + k, blk(R[k][0], parts.join(" "))]);
     }
@@ -83,13 +83,13 @@
       if (!has("c_" + k)) continue;
       const nm = T.charaJp(myCh), st = R[k][1] ? T.stats(k === "last" ? m.filter(x => x.my === myCh).slice(0, S.n) : R[k][1].filter(x => x.my === myCh)) : wholeC(k), lab = nm + "　" + R[k][0];
       if (!st) { const p = tot ? pg(k) : null; out.push(["c_" + k, blk(lab, `<span class="s">集計中${p != null ? " " + p + "%" : ""}</span>`)]); continue; }
-      const parts = [wl(st), `<span>${pct(st.rate)}</span>`, `<span class="s">${num(st.n)}戦</span>`];
+      const parts = [wl(st), `<span>${pct(st.rate)}</span>`, `<span class="ng">${num(st.n)}戦</span>`];
       if (st.lab) parts.push('<span class="s">' + st.lab + "</span>");
       out.push(["c_" + k, blk(lab, parts.join(" "))]);
     }
     if (has("streak")) { const s = T.streak(m); out.push(["streak", blk("連勝・連敗", s.kind ? `<span class="${s.kind === "win" ? "w" : "l"}">${s.n}${s.kind === "win" ? "連勝中" : "連敗中"}</span>` : "—")]); }
     if (has("best")) out.push(["best", blk("本日の最多連勝", `<span class="w">${T.bestWin(R.today[1])}</span>`)]);
-    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対" + T.charaJp(o), `${pct(st.rate)} <span class="s">${num(st.n)}戦</span>`)]); }
+    if (has("matchup") && m[0]) { const o = m[0].opp, st = T.stats(m.filter(x => x.opp === o)); out.push(["matchup", blk("対" + T.charaJp(o), `${pct(st.rate)} <span class="ng">${num(st.n)}戦</span>`)]); }
     if (has("recent")) {
       const r = m.slice(0, S.n).map(x => `<span class="m">${eye(x.my, x.win ? "w" : "l")}${has("opp") ? `<span class="op">${eye(x.opp)}</span>` : ""}<span class="tg ${x.win ? "w" : "l"}">${x.win ? "勝" : "負"}</span></span>`).join("");
       out.push(["recent", `<div class="b recb"><span class="k">直近${S.n}試合（左から新しい順）</span><div class="rec">${r || (d.scanning ? '<span class="s">戦績を取得中（初回は数分かかる場合があります）</span>' : '<span class="s">取得済みのランクマッチ記録がありません</span>')}</div></div>`]);

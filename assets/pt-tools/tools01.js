@@ -187,7 +187,7 @@
       sec("1. プレイヤー設定", "TEKKEN ID（Polaris ID）", h("div", { class: "ptt-row" }, idIn), h("p", { class: "ptt-note", text: "ゲーム内の「プレイヤー情報」に表示されるTEKKEN IDを入力してください。ハイフンの有無は問いません。" }), h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "表示データ：" }), srcSeg), h("p", { class: "ptt-note", text: "PROJECT Tにログイン済みで、TEKKEN IDを登録している場合は自動入力されます。" })),
       sec("2. プリセット", "このブラウザに保存", h("div", { class: "ptt-row" }, preSel, savePre, delPre)),
       sec("3. レイアウト", null, seg("f", [["wide", "横長"], ["tall", "縦長"], ["bar", "横帯（1行）"], ["text", "テキストのみ"]])),
-      sec("4. 表示スタイル", null, seg("look", [["std", "標準"], ["outline", "縁取り文字"], ["mini", "ミニ"], ["big", "数値を大きく表示"]])),
+      sec("4. 表示スタイル", null, h("p", { class: "ptt-note", text: "枠あり（戦績表示に枠と背景がつきます）" }), seg("look", T.LOOKS.filter(x => x[2]).map(x => [x[0], x[1]])), h("p", { class: "ptt-note", text: "枠なし（枠と背景をなくして、文字だけを表示します）" }), seg("look", T.LOOKS.filter(x => !x[2]).map(x => [x[0], x[1]]))),
       sec("5. 集計期間", "複数選択可", seg("rng", T.RANGES.map(r => [r[0], r[0] === "last" ? "直近の試合" : r[1]]), true),
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "シーズン：" }), seaSel),
         h("p", { class: "ptt-note", text: "集計対象はランクマッチのみです。シーズン別・全期間の戦績は、2024年3月27日以降の公開対戦記録を基に集計します。取得はシーズン3を先に進め、シーズン2・1を並行して進めます。集計完了までは「集計中（進捗率）」と表示します。登録済みのTEKKEN IDでは、保存済みの戦績を暫定表示し、集計完了後に確定値へ切り替えます（保存済みの戦績がある場合）。本日・直近の試合・表示開始後の戦績は、取得済みの対戦記録を対象とします。" })),
