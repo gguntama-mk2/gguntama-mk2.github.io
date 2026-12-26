@@ -138,7 +138,10 @@
    const body=$('live-past-rows');body.replaceChildren();
    // Day headings (JST) by the last confirmed time, which is how the server orders the list.
    const today=Math.floor((Date.now()/1000+9*3600)/86400);let shownDay=null;
-   for(const r of d.items){
+   // All services in one time order. The server lists rows whose end is not fixed first,
+   // which left an older YouTube row apart at the top.
+   const items=[...d.items].sort((a,b)=>(b.end??b.last_seen)-(a.end??a.last_seen)||b.start-a.start);
+   for(const r of items){
     const at=r.end??r.last_seen,n=Math.floor((at+9*3600)/86400);
     if(n!==shownDay){
      shownDay=n;const row=el('tr',null,'ptl-past-day'),cell=el('th',(n===today?'今日　':n===today-1?'昨日　':'')+day(at));
