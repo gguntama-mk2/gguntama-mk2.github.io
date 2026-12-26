@@ -5,6 +5,7 @@
  const V1='https://api.project-t-god.com/api/live/v1/history',API='https://api.project-t-god.com/api/live/v2/history',MAX=512*1024,REFRESH=600000;
  const W=['日','月','火','水','木','金','土'];
  let page=1,channel='',provider='all',busy=false,last=null,timer=null,epoch=0,active=null,pending=null,lastNote='';
+ let drawnChannels=null,drawnRows=null,drawnPager=null;
  const cache=new Map(),views=new Map(),CACHE_MAX=16;
  const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
  const current=()=>({provider,channel,page});
@@ -89,35 +90,45 @@
   svg.append(path);return svg;
  }
  function draw(){
-  const d=last,s=d.summary;
+  const d=last,s=d.summary,scope=scopeKey(current());
   const sel=$('live-past-channel'),keep=channel;
-  sel.replaceChildren(el('option','配信者：すべて'));sel.firstChild.value='';
-  for(const c of d.channels){const o=el('option',(provider==='all'?label(c.provider)+'：':'')+c.name+'（'+c.streams+'回・'+dur(c.seconds)+'）');o.value=c.login;sel.append(o);}
-  sel.value=keep;if(sel.value!==keep){const o=el('option','選択した配信者（履歴なし）');o.value=keep;sel.append(o);sel.value=keep;}
+  const channelsKey=JSON.stringify([scope,d.channels]);
+  if(channelsKey!==drawnChannels){
+   sel.replaceChildren(el('option','配信者：すべて'));sel.firstChild.value='';
+   for(const c of d.channels){const o=el('option',(provider==='all'?label(c.provider)+'：':'')+c.name+'（'+c.streams+'回・'+dur(c.seconds)+'）');o.value=c.login;sel.append(o);}
+   sel.value=keep;if(sel.value!==keep){const o=el('option','選択した配信者（履歴なし）');o.value=keep;sel.append(o);sel.value=keep;}
+   drawnChannels=channelsKey;
+  }
   const who=channel?(d.channels.find(c=>c.login===channel)?.name||channel)+'　':'';
   const sum=$('live-past-summary');sum.replaceChildren();
   const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
   fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
   if(ok(d.observed_at))fact('履歴の最終確認',day(d.observed_at)+' '+hm(d.observed_at));
   $('live-past-all').hidden=!channel;
-  const body=$('live-past-rows');body.replaceChildren();
-  for(const r of d.items){
-   const tr=el('tr');
-   const name=el('td','','ptl-past-name'),b=el('a',r.name);b.href=r.provider==='youtube'?'https://www.youtube.com/channel/'+r.login:'https://www.twitch.tv/'+r.login;b.target='_blank';b.rel='noopener noreferrer';b.title=r.name+' のチャンネルを開く';name.append(b);
-   const title=el('td','','ptl-past-title'),icon=r.provider==='twitch'?twitchIcon():el('span',label(r.provider),'ptl-past-service');icon.dataset.provider=r.provider;
-   const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href=r.provider==='youtube'?r.archive:'https://www.twitch.tv/'+r.login+'/videos?filter=archives&sort=time';a.target='_blank';a.rel='noopener noreferrer';a.title='アーカイブ（過去の配信）を開く';
-   title.append(icon,a);if(r.titles.length>1)title.append(el('small','ほか'+(r.titles.length-1)+'件のタイトル','ptl-past-more'));
-   const when=el('td','','ptl-past-when');
-   // This separate, ten-minute history response cannot certify a current stream.
-   const until=r.last_seen,dn=t=>Math.floor((t+9*3600)/86400),gap=dn(until)-dn(r.start);
-   const lastTxt=(gap===0?'':gap===1?'翌':day(until)+' ')+hm(until);
-   when.textContent=day(r.start)+' '+hm(r.start)+' 〜 '+lastTxt;
-   const len=el('td',dur(r.seconds),'ptl-past-len');
-   if(r.end===null)len.append(el('small','（最終確認時点）'));
-   tr.append(name,title,when,len);body.append(tr);
+  const rowsKey=JSON.stringify([scope,d.items]);
+  if(rowsKey!==drawnRows){
+   const body=$('live-past-rows');body.replaceChildren();
+   for(const r of d.items){
+    const tr=el('tr');
+    const name=el('td','','ptl-past-name'),b=el('a',r.name);b.href=r.provider==='youtube'?'https://www.youtube.com/channel/'+r.login:'https://www.twitch.tv/'+r.login;b.target='_blank';b.rel='noopener noreferrer';b.title=r.name+' のチャンネルを開く';name.append(b);
+    const title=el('td','','ptl-past-title'),icon=r.provider==='twitch'?twitchIcon():el('span',label(r.provider),'ptl-past-service');icon.dataset.provider=r.provider;
+    const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href=r.provider==='youtube'?r.archive:'https://www.twitch.tv/'+r.login+'/videos?filter=archives&sort=time';a.target='_blank';a.rel='noopener noreferrer';a.title='アーカイブ（過去の配信）を開く';
+    title.append(icon,a);if(r.titles.length>1)title.append(el('small','ほか'+(r.titles.length-1)+'件のタイトル','ptl-past-more'));
+    const when=el('td','','ptl-past-when');
+    // This separate, ten-minute history response cannot certify a current stream.
+    const until=r.last_seen,dn=t=>Math.floor((t+9*3600)/86400),gap=dn(until)-dn(r.start);
+    const lastTxt=(gap===0?'':gap===1?'翌':day(until)+' ')+hm(until);
+    when.textContent=day(r.start)+' '+hm(r.start)+' 〜 '+lastTxt;
+    const len=el('td',dur(r.seconds),'ptl-past-len');
+    if(r.end===null)len.append(el('small','（最終確認時点）'));
+    tr.append(name,title,when,len);body.append(tr);
+   }
+   drawnRows=rowsKey;
   }
   $('live-past-empty').hidden=d.items.length>0;
-  pager(d);
+  // Same scope and page count: retain focused controls and the page-entry draft.
+  const pagerKey=JSON.stringify([scope,d.pages]);
+  if(pagerKey!==drawnPager){pager(d);drawnPager=pagerKey;}
  }
  function pager(d){
   const nav=$('live-past-pages');nav.replaceChildren();nav.hidden=d.pages<=1;
