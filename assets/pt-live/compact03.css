@@ -26,13 +26,6 @@
 #pt-live .ptl-viewers strong{font-size:16px;line-height:20px;white-space:nowrap}
 #pt-live .ptl-row-elapsed{font-size:13px;line-height:20px;color:var(--ptl-sub);white-space:nowrap}
 #pt-live #live-status:not(:empty){display:block!important}
-#pt-live #live-recent-preview{margin:12px 0}
-#pt-live #live-recent-preview[hidden]{display:none}
-#pt-live #live-recent-title{font-size:15px;margin:0}
-#pt-live .ptl-recent-rows{display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--ptl-frame);background:var(--ptl-panel)}
-#pt-live .ptl-recent-entry{min-width:0;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--ptl-frame);font-size:13px;line-height:20px}
-#pt-live .ptl-recent-entry>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pt-live .ptl-recent-entry small{color:var(--ptl-sub);font-size:11px}
 @container ptlive (max-width:700px){
  #pt-live .ptl-streams{--ptl-thumb:104px}
  #pt-live .ptl-stream{gap:8px;padding-right:4px}
@@ -43,7 +36,5 @@
  #pt-live .ptl-viewers{grid-template-columns:auto;gap:0}
  #pt-live .ptl-viewers strong{font-size:14px}
  #pt-live .ptl-row-elapsed{font-size:11px}
- #pt-live .ptl-recent-entry{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:4px 6px}
- #pt-live .ptl-recent-entry span{grid-column:1/-1;grid-row:2}
 }
 @container ptlive (max-width:340px){#pt-live .ptl-streams{--ptl-thumb:88px}#pt-live .ptl-stream{gap:6px}}
