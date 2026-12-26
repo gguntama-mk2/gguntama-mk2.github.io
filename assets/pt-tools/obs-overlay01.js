@@ -36,7 +36,13 @@
   }
   const blk = (k, v, extra) => `<div class="b ${extra || ""}"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
   const wl = st => `<span class="w">${num(st.w)}<span class="u">勝</span></span> <span class="l">${num(st.l)}<span class="u">敗</span></span>`;
-  let data = null;
+  let data = null, lastMarkup = null;
+  // Keep rendered nodes (including images) when the visible output is unchanged.
+  function paint(markup) {
+    if (markup === lastMarkup) return;
+    root.innerHTML = markup;
+    lastMarkup = markup;
+  }
 
   function blocks(d) {
     const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, tot = d.totals;
@@ -118,7 +124,7 @@
     return out.slice().sort((x, y) => pos.get(x[0]) - pos.get(y[0]));   // 並び順の設定（ord）があれば、その順に並べ替える
   }
   function render() {
-    if (!data) { root.innerHTML = '<div class="p"><span class="note">読み込み中…</span></div>'; return; }
+    if (!data) { paint('<div class="p"><span class="note">読み込み中…</span></div>'); return; }
     const b = blocks(data); let h;
     if (S.f === "tall") h = b.map(x => x[1]).join('<div class="hr"></div>');
     else if (S.f === "bar") h = `<div class="r">${b.map(x => x[1]).join('<span class="sep"></span>')}</div>`;
@@ -128,7 +134,7 @@
       h = rows.filter(r => r.length).map(r => `<div class="r">${r.map(x => x[1]).join(sep)}</div>`).join(S.f === "text" ? "" : '<div class="hr"></div>');
     }
     if (data.error) h += `<span class="err">${esc(data.error)}</span>`;
-    root.innerHTML = `<div class="p">${h}</div>`;
+    paint(`<div class="p">${h}</div>`);
   }
   async function boot() {
     if (S.src === "live" && S.id) {
