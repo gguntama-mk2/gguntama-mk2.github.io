@@ -83,10 +83,16 @@
    }
   }finally{clearTimeout(t);if(id===epoch){busy=false;active=null;pending=null;box.removeAttribute('aria-busy');}}
  }
- function twitchIcon(){
+ // 上の「サービスで絞り込む」と同じ図柄。履歴の行はどのサービスも文字を使わず、同じ大きさのアイコンだけにする。
+ const ICONS={
+  youtube:'M21.58 6.19a2.75 2.75 0 0 0-1.94-1.95C17.93 3.78 12 3.78 12 3.78s-5.93 0-7.64.46a2.75 2.75 0 0 0-1.94 1.95A28.7 28.7 0 0 0 2 12a28.7 28.7 0 0 0 .42 5.81 2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95A28.7 28.7 0 0 0 22 12a28.7 28.7 0 0 0-.42-5.81ZM10 15.5v-7l6 3.5Z',
+  twitch:'M4 2h18v13l-5 5h-4l-4 4v-4H4V2Zm2 2v14h4v2l2-2h4l4-4V4H6Zm4 3h2v6h-2Zm5 0h2v6h-2Z',
+  chzzk:'M13.5 1 3 13h8l-1 10L21 10h-8l.5-9Z'
+ };
+ function serviceIcon(p){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','ptl-past-icon');svg.setAttribute('role','img');svg.setAttribute('aria-label','Twitch');
-  path.setAttribute('d','M4 2h18v13l-5 5h-4l-4 4v-4H4V2Zm2 2v14h4v2l2-2h4l4-4V4H6Zm4 3h2v6h-2Zm5 0h2v6h-2Z');path.setAttribute('fill-rule','evenodd');path.setAttribute('fill','currentColor');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','ptl-past-icon');svg.setAttribute('role','img');svg.setAttribute('aria-label',label(p));svg.dataset.provider=p;
+  path.setAttribute('d',ICONS[p]);path.setAttribute('fill-rule','evenodd');path.setAttribute('fill','currentColor');
   svg.append(path);return svg;
  }
  function draw(){
@@ -111,7 +117,7 @@
    for(const r of d.items){
     const tr=el('tr');
     const name=el('td','','ptl-past-name'),b=el('a',r.name);b.href=r.provider==='youtube'?'https://www.youtube.com/channel/'+r.login:'https://www.twitch.tv/'+r.login;b.target='_blank';b.rel='noopener noreferrer';b.title=r.name+' のチャンネルを開く';name.append(b);
-    const title=el('td','','ptl-past-title'),icon=r.provider==='twitch'?twitchIcon():el('span',label(r.provider),'ptl-past-service');icon.dataset.provider=r.provider;
+    const title=el('td','','ptl-past-title'),icon=serviceIcon(r.provider);
     const a=el('a','「'+(r.titles[r.titles.length-1]||'タイトル不明')+'」');a.href=r.provider==='youtube'?r.archive:'https://www.twitch.tv/'+r.login+'/videos?filter=archives&sort=time';a.target='_blank';a.rel='noopener noreferrer';a.title='アーカイブ（過去の配信）を開く';
     title.append(icon,a);if(r.titles.length>1)title.append(el('small','ほか'+(r.titles.length-1)+'件のタイトル','ptl-past-more'));
     const when=el('td','','ptl-past-when');
