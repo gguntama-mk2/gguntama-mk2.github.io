@@ -25,16 +25,25 @@
     sel.append(new Option("すべてのキャラクター", "__all"));
     Object.keys(chars).sort(function (a, b) { return charName(a).localeCompare(charName(b), "ja"); }).forEach(function (c) { sel.append(new Option(charName(c), c)); });
     bar.append(sel, q);
+    var cards = new Map();
     function draw() {
       var cv = sel.value, kw = q.value.trim().toLowerCase();
       var rows = items.filter(function (a) {
         if (cv !== "__all" && (a.character_id || "") !== cv) return false;
         return !kw || (a.title + " " + (a.summary || "") + " " + (a.tags || []).join(" ")).toLowerCase().indexOf(kw) >= 0;
       });
-      grid.replaceChildren();
-      if (!rows.length) { grid.replaceWith(grid = make("div", "kt-empty", items.length ? "条件に合う記事がありません。" : "まだ記事がありません。")); bar.after(grid); return; }
-      if (!grid.classList.contains("kt-grid")) { var g = make("div", "kt-grid"); grid.replaceWith(g); grid = g; }
+      if (!rows.length) {
+        grid.className = "kt-empty";
+        grid.textContent = items.length ? "条件に合う記事がありません。" : "まだ記事がありません。";
+        return;
+      }
+      grid.className = "kt-grid";
+      var fragment = document.createDocumentFragment();
       rows.forEach(function (a) {
+        if (cards.has(a)) {
+          fragment.append(cards.get(a));
+          return;
+        }
         var c = make("a", "kt-card"); c.href = "kaitai.html?a=" + encodeURIComponent(a.id);
         var cv2 = make("div", "kt-cv");
         if (a.cover && /^[0-9a-f]{64}$/.test(a.cover)) { var im = make("img"); im.src = API + "/api/v1/kaitai/file/" + a.cover; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.referrerPolicy = "no-referrer"; cv2.append(im); } else cv2.textContent = "📖";
@@ -43,8 +52,11 @@
         (a.tags || []).slice(0, 3).forEach(function (t) { meta.append(make("span", "kt-tag", t)); });
         b.append(meta, make("h3", "", a.title)); if (a.summary) b.append(make("p", "", a.summary));
         b.append(make("div", "kt-meta", "更新 " + dateJa(a.updated_at)));
-        c.append(cv2, b); grid.append(c);
+        c.append(cv2, b);
+        cards.set(a, c);
+        fragment.append(c);
       });
+      grid.replaceChildren(fragment);
     }
     main.replaceChildren(hero, bar, grid); draw(); sel.addEventListener("change", draw); q.addEventListener("input", draw);
   }
