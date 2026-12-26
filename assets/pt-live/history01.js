@@ -4,7 +4,10 @@
  const $=id=>document.getElementById(id),box=$('live-past');if(!box)return;
  const V1='https://api.project-t-god.com/api/live/v1/history',API='https://api.project-t-god.com/api/live/v2/history',MAX=512*1024,REFRESH=600000;
  const W=['日','月','火','水','木','金','土'];
- let page=1,channel='',provider='all',busy=false,last=null,timer=null,epoch=0,active=null;
+ let page=1,channel='',provider='all',busy=false,last=null,timer=null,epoch=0,active=null,pending=null,lastNote='';
+ const cache=new Map(),views=new Map(),CACHE_MAX=16;
+ const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
+ const current=()=>({provider,channel,page});
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;};
  const ok=v=>Number.isSafeInteger(v)&&v>=0;
  const jst=t=>{const d=new Date((t+9*3600)*1000);return {m:d.getUTCMonth()+1,d:d.getUTCDate(),w:W[d.getUTCDay()],h:String(d.getUTCHours()).padStart(2,'0'),i:String(d.getUTCMinutes()).padStart(2,'0')};};
@@ -24,31 +27,60 @@
   try{for(;;){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error('size');s+=dec.decode(value,{stream:true});}return JSON.parse(s+dec.decode());}
   finally{try{await rd.cancel();}catch(_){}rd.releaseLock();}
  }
- async function load(p,replace=false){
-  if(busy&&!replace)return;if(active)active.abort();const id=++epoch;busy=true;
-  $('live-past-status').textContent='読み込み中…';
+ function remember(q,d,note){
+  const key=scopeKey(q);cache.delete(key);cache.set(key,{d,note,at:performance.now()});
+  while(cache.size>CACHE_MAX)cache.delete(cache.keys().next().value);
+ }
+ function saved(q){
+  const key=scopeKey(q),v=cache.get(key);if(!v)return null;
+  if(performance.now()-v.at>=REFRESH){cache.delete(key);return null;}
+  cache.delete(key);cache.set(key,v);return v;
+ }
+ function stopPending(){
+  ++epoch;if(active)active.abort();active=null;pending=null;busy=false;box.removeAttribute('aria-busy');
+ }
+ function commit(q,d,note){
+  provider=q.provider;channel=q.channel;page=d.page;last=d;lastNote=note;
+  views.set(provider,{channel,page});
+  for(const x of box.querySelectorAll('[data-history-provider]'))x.setAttribute('aria-pressed',String(x.dataset.historyProvider===provider));
+  $('live-past-status').textContent=note;draw();
+ }
+ async function load(p,replace=false,scope=null,force=false){
+  const q=scope||{provider,channel,page:p};const key=scopeKey(q);
+  if(busy&&!replace)return;if(pending&&scopeKey(pending)===key&&!force)return;
+  if(last&&key===scopeKey(current())&&!force){
+   if(busy){stopPending();$('live-past-status').textContent=lastNote;}
+   return;
+  }
+  const prior=saved(q);
+  if(prior&&!force){stopPending();commit(q,prior.d,prior.note);return;}
+  stopPending();const id=epoch;pending=q;busy=true;box.setAttribute('aria-busy','true');
+  $('live-past-status').textContent=last?'履歴を確認中…（現在の表示を保持）':'読み込み中…';
   const c=new AbortController();active=c;const t=setTimeout(()=>c.abort(),10000);
   const request=async url=>read(await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal}));
   try{
    let d,note='';
-   if(provider==='chzzk'){
+   if(q.provider==='chzzk'){
     d={schema:'pt-live-history/2',page:1,pages:1,items:[],channels:[],summary:{streams:0,seconds:0,channels:0},available:{chzzk:false}};
     note='CHZZKの配信履歴はまだ取得されていません。';
-   }else if(provider==='twitch'){
-    d=legacy(await request(V1+'?page='+p+(channel?'&channel='+encodeURIComponent(channel.replace(/^twitch:/,'')):'')));
+   }else if(q.provider==='twitch'){
+    d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));
    }else{
-    const q='?page='+p+'&provider='+provider+(channel?'&channel='+encodeURIComponent(channel):'');
-    try{d=await request(API+q);}
-    catch(e){if(provider!=='all'||c.signal.aborted||channel.startsWith('youtube:'))throw e;d=legacy(await request(V1+'?page='+p+(channel?'&channel='+encodeURIComponent(channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
+    const query='?page='+q.page+'&provider='+q.provider+(q.channel?'&channel='+encodeURIComponent(q.channel):'');
+    try{d=await request(API+query);}
+    catch(e){if(q.provider!=='all'||c.signal.aborted||q.channel.startsWith('youtube:'))throw e;d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
    }
    if(id!==epoch)return;
    if(!valid(d))throw Error('data');
-   if(provider==='youtube'&&d.available?.youtube!==true)note='YouTubeの履歴を確認できません。';
-   if(provider==='all'&&!note&&d.available?.youtube!==true)note='YouTubeの履歴は未取得または確認待ちです。';
-   last=d;page=d.page;$('live-past-status').textContent=note;draw();
+   if(q.provider==='youtube'&&d.available?.youtube!==true)note='YouTubeの履歴を確認できません。';
+   if(q.provider==='all'&&!note&&d.available?.youtube!==true)note='YouTubeの履歴は未取得または確認待ちです。';
+   remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);
+   commit(q,d,note);
   }catch(_){
-   if(id===epoch)$('live-past-status').textContent='配信履歴を読み込めませんでした。時間をおいて自動で再確認します。';
-  }finally{clearTimeout(t);if(id===epoch){busy=false;active=null;}}
+   if(id===epoch){
+    $('live-past-status').textContent=last?'履歴の切替・更新ができませんでした。直前の表示を保持しています。':'配信履歴を読み込めませんでした。時間をおいて自動で再確認します。';
+   }
+  }finally{clearTimeout(t);if(id===epoch){busy=false;active=null;pending=null;box.removeAttribute('aria-busy');}}
  }
  function twitchIcon(){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -61,7 +93,7 @@
   const sel=$('live-past-channel'),keep=channel;
   sel.replaceChildren(el('option','配信者：すべて'));sel.firstChild.value='';
   for(const c of d.channels){const o=el('option',(provider==='all'?label(c.provider)+'：':'')+c.name+'（'+c.streams+'回・'+dur(c.seconds)+'）');o.value=c.login;sel.append(o);}
-  sel.value=keep;if(sel.value!==keep){channel='';sel.value='';}
+  sel.value=keep;if(sel.value!==keep){const o=el('option','選択した配信者（履歴なし）');o.value=keep;sel.append(o);sel.value=keep;}
   const who=channel?(d.channels.find(c=>c.login===channel)?.name||channel)+'　':'';
   const sum=$('live-past-summary');sum.replaceChildren();
   const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
@@ -89,7 +121,7 @@
  }
  function pager(d){
   const nav=$('live-past-pages');nav.replaceChildren();nav.hidden=d.pages<=1;
-  const go=(label,p,cur,aria)=>{const b=el('button',label);b.type='button';b.disabled=cur||p<1||p>d.pages;if(aria)b.setAttribute('aria-label',aria);if(cur)b.setAttribute('aria-current','page');b.addEventListener('click',()=>load(p));nav.append(b);};
+  const go=(label,p,cur,aria)=>{const b=el('button',label);b.type='button';b.disabled=cur||p<1||p>d.pages;if(aria)b.setAttribute('aria-label',aria);if(cur)b.setAttribute('aria-current','page');b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();load(p,true);});nav.append(b);};
   go('«',1,d.page===1,'最初のページ');go('‹',d.page-1,d.page===1,'前のページ');
   const from=Math.max(1,Math.min(d.page-2,d.pages-4)),to=Math.min(d.pages,from+4);
   if(from>1)nav.append(el('span','…','ptl-past-gap'));
@@ -99,12 +131,19 @@
   const jump=el('form','','ptl-past-jump'),inp=el('input');inp.type='number';inp.min='1';inp.max=String(d.pages);inp.value=String(d.page);inp.setAttribute('aria-label','移動するページ番号');
   const btn=el('button','移動');btn.type='submit';
   jump.append(inp,el('span','/ '+d.pages+'ページ'),btn);
-  jump.addEventListener('submit',e=>{e.preventDefault();const n=Number(inp.value);if(Number.isInteger(n)&&n>=1&&n<=d.pages)load(n);});
+  jump.addEventListener('submit',e=>{e.preventDefault();const n=Number(inp.value);if(Number.isInteger(n)&&n>=1&&n<=d.pages)load(n,true);});
   nav.append(jump);
  }
- $('live-past-channel').addEventListener('change',e=>{channel=e.target.value;load(1,true);});
- $('live-past-all').addEventListener('click',()=>{channel='';load(1,true);});
- for(const b of box.querySelectorAll('[data-history-provider]'))b.addEventListener('click',()=>{const p=b.dataset.historyProvider;if(!['all','youtube','twitch','chzzk'].includes(p)||p===provider)return;provider=p;channel='';page=1;last=null;for(const x of box.querySelectorAll('[data-history-provider]'))x.setAttribute('aria-pressed',String(x===b));$('live-past-rows').replaceChildren();$('live-past-summary').replaceChildren();$('live-past-pages').hidden=true;$('live-past-empty').hidden=true;load(1,true);});
+ $('live-past-channel').addEventListener('change',e=>{
+  const selected=e.target.value;e.target.value=channel;load(1,true,{provider,channel:selected,page:1});
+ });
+ $('live-past-all').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();load(1,true,{provider,channel:'',page:1});});
+ for(const b of box.querySelectorAll('[data-history-provider]'))b.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  const p=b.dataset.historyProvider;if(!['all','youtube','twitch','chzzk'].includes(p))return;
+  if(p===provider&&last){if(busy){stopPending();$('live-past-status').textContent=lastNote;}return;}
+  const v=views.get(p)||{channel:'',page:1};load(v.page,true,{provider:p,channel:v.channel,page:v.page});
+ });
  box.hidden=false;load(1);
- timer=setInterval(()=>{if(!document.hidden)load(page);},REFRESH);
+ timer=setInterval(()=>{if(!document.hidden&&!busy)load(page,false,null,true);},REFRESH);
 })();
