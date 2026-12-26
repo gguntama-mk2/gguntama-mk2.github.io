@@ -5,7 +5,7 @@
  const V1='https://api.project-t-god.com/api/live/v1/history',API='https://api.project-t-god.com/api/live/v2/history',MAX=512*1024,REFRESH=600000;
  const W=['日','月','火','水','木','金','土'];
  let page=1,channel='',provider='all',busy=false,last=null,timer=null,epoch=0,active=null,pending=null,lastNote='';
- let drawnChannels=null,drawnRows=null,drawnPager=null;
+ let drawnChannels=null,drawnRows=null,drawnPager=null,drawnSummary=null;
  const cache=new Map(),views=new Map(),CACHE_MAX=16;
  const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
  const current=()=>({provider,channel,page});
@@ -75,6 +75,24 @@
    if(!valid(d))throw Error('data');
    if(q.provider==='youtube'&&d.available?.youtube!==true)note='YouTubeの履歴を確認できません。';
    if(q.provider==='all'&&!note&&d.available?.youtube!==true)note='YouTubeの履歴は未取得または確認待ちです。';
+   // Only fresh, validated, unfiltered first-page public history; no additional request.
+   if(q.page===1&&!q.channel&&q.provider!=='chzzk'){
+    const scopes=q.provider==='all'?['twitch','youtube']:[q.provider];
+    for(const service of scopes){
+     // Unavailable provider is not an authoritative zero. Keep its previously
+     // verified public history only; preview has its own 24h expiry and never LIVE.
+     if(d.available?.[service]!==true)continue;
+     const rows=d.items.filter(r=>r.provider===service).map(r=>({name:r.name,login:r.login,provider:r.provider,last_seen:r.last_seen,title:r.titles.at(-1)||'タイトル不明'}));
+     document.dispatchEvent(new CustomEvent('pt-live-recent-history',{detail:{service,rows}}));
+    }
+   }
+   // A partial outage cannot replace an already verified same-scope table.
+   // Keep its old counts and rows together; do not mix incomplete totals.
+   const lost=last&&scopeKey(q)===scopeKey(current())&&['twitch','youtube'].some(x=>last.available?.[x]===true&&d.available?.[x]!==true);
+   if(lost){
+    lastNote='一部の履歴を確認できません。直前の確認済み履歴を表示しています。';
+    $('live-past-status').textContent=lastNote;return;
+   }
    remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);
    commit(q,d,note);
   }catch(_){
@@ -106,10 +124,14 @@
    drawnChannels=channelsKey;
   }
   const who=channel?(d.channels.find(c=>c.login===channel)?.name||channel)+'　':'';
-  const sum=$('live-past-summary');sum.replaceChildren();
-  const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
-  fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
-  if(ok(d.observed_at))fact('履歴の最終確認',day(d.observed_at)+' '+hm(d.observed_at));
+  const summaryKey=JSON.stringify([scope,who,s.streams,s.channels,ok(d.observed_at)?d.observed_at:null]);
+  if(summaryKey!==drawnSummary){
+   const sum=$('live-past-summary');sum.replaceChildren();
+   const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
+   fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
+   if(ok(d.observed_at))fact('履歴の最終確認',day(d.observed_at)+' '+hm(d.observed_at));
+   drawnSummary=summaryKey;
+  }
   $('live-past-all').hidden=!channel;
   const rowsKey=JSON.stringify([scope,d.items]);
   if(rowsKey!==drawnRows){

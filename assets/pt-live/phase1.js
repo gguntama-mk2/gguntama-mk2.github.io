@@ -7,27 +7,61 @@
  // These are scheduling hints only. A hint can never extend the 600s lease.
  const STEP=COOLDOWN/1000,INITIAL_GAP=556,SETTLE=4,WAIT_CAP=300;
  let expectedGap=INITIAL_GAP,confirmed=null,problem=false,plannedAge=AUTO;
- let retryAt=0,waitStarted=null;
+ let retryAt=0,waitStarted=null,failures=0;
  const monotonic=()=>performance.now();
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
  const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
  const labels={'':'全配信一覧',youtube:'YouTube',twitch:'Twitch',chzzk:'CHZZK'};
  let provider='',snapshot=null,loading=false,lastAttempt=-Infinity,composing=false;
- let imageGeneration=null;const images=new Map();
+ let imageGeneration=null;const images=new Map(),cards=new Map(),cardParts=new WeakMap();
  const activeProvider=()=>provider===''||provider==='twitch';
  const yt=window.PTYoutubeLive02?.create({enabled:enabled&&root.dataset.youtubeLiveEnabled==='true',onChange:()=>render()});
  const ytActive=()=>!!yt?.enabled&&(provider===''||provider==='youtube');
  let ytImageGeneration=-1;
+ const recentHistory=new Map();let recentKey='',recentExpiry=Infinity;
+ // Memory-only prior verified observation; never a current LIVE card.
+ let lastTwitchObservation=null;
+ function renderRecent(missing,q,lang){
+  const box=$('live-recent-preview'),target=$('live-recent-rows');if(!box||!target)return;
+  const cutoff=now()-86400, selected=[];
+  if(enabled&&!lang)for(const service of missing){
+   const seen=new Set();
+   const local=service==='twitch'&&waitStarted!==null&&waiting()&&confirmed&&age()<TTL+WAIT_CAP
+    &&lastTwitchObservation?.stamp===confirmed.stamp?lastTwitchObservation.rows:[];
+   const rows=[...local,...(recentHistory.get(service)||[])].filter(r=>r.last_seen>=cutoff&&r.last_seen<=now()+60).sort((a,b)=>b.last_seen-a.last_seen);
+   for(const r of rows){
+    if(seen.has(r.login)||q&&!(r.name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))continue;
+    seen.add(r.login);selected.push(r);if(seen.size>=4)break;
+   }
+  }
+  selected.sort((a,b)=>b.last_seen-a.last_seen);
+  recentExpiry=selected.length?Math.min(...selected.map(r=>r.last_seen+86401)):Infinity;
+  const key=JSON.stringify(selected);
+  if(key!==recentKey){recentKey=key;target.replaceChildren();
+   for(const r of selected){
+    const node=text('article','','ptl-recent-entry'),name=text('strong',r.name);
+    name.title=r.name;const title=text('span',r.title);title.title=r.title;
+    node.append(name,title,text('small',(r.provider==='youtube'?'YouTube':'Twitch')+' · '+clockLabel(r.last_seen)));
+    target.append(node);
+   }
+  }
+  box.hidden=selected.length===0;
+ }
+ document.addEventListener('pt-live-recent-history',e=>{
+  const d=e.detail;if(!d||!['twitch','youtube'].includes(d.service)||!Array.isArray(d.rows))return;
+  recentHistory.set(d.service,d.rows);render();
+ });
  const now=()=>Math.floor(Date.now()/1000);
  const validTime=v=>Number.isSafeInteger(v)&&v>=0;
  // Record the complete response before any UI filter. Keep only the minimum
  // required to reconstruct an observation. No background work or storage.
  const historyPanel=$('live-history'),historyFind=$('live-history-search');
  const journal=[],historyLimit=120;
- let truncated=false;
+ let truncated=false,journalAllGames=false;
  const loginOf=r=>r.official_url.split('/').pop().toLowerCase();
  const identity=r=>JSON.stringify([loginOf(r),r.provider_stream_id,r.started_at,typeof r.player_profile_hash==='string']);
- function remember({stamp,rows,served}){
+ function remember({stamp,rows,served,allGames}){
+  if(allGames===true)journalAllGames=true;
   if(journal.length===historyLimit){journal.shift();truncated=true;}
   journal.push({observed_at:stamp,served_at:served,items:rows.map(r=>({
    login:loginOf(r),stream:r.provider_stream_id,started_at:r.started_at,
@@ -88,7 +122,7 @@
   historyFind.addEventListener('input',refreshHistory);
   $('live-history-save').addEventListener('click',()=>{
    if(!journal.length)return;
-   const output={schema:'pt-live-journal/5',scope:'twitch_tekken8_public',truncated,observations:journal};
+   const output={schema:'pt-live-journal/5',scope:journalAllGames?'twitch_registered_public_all_games':'twitch_tekken8_public',truncated,observations:journal};
    const blob=new Blob([JSON.stringify(output,null,2)],{type:'application/json'});
    const a=document.createElement('a'),u=URL.createObjectURL(blob);
    a.href=u;a.download='PT_LIVE_'+journal.at(-1).observed_at+'.json';
@@ -111,7 +145,7 @@
    if(channels.has(login))throw Error('duplicate channel');
    channels.add(login);seen.add(r.provider_stream_id);return r;
   });
-  return {stamp,rows,served:d.checked_at,serverAge:d.checked_at-stamp};
+  return {stamp,rows,served:d.checked_at,serverAge:d.checked_at-stamp,allGames:d.registered_all_games===true};
  }
  // Provider time identifies the observation. HTTP time never renews its lease.
  function age(){
@@ -190,10 +224,13 @@
   if(next)confirmed={stamp,origin,retired:false,members:rows.map(identity)};
   confirmed.served=served;confirmed.received=received;
   snapshot={stamp,rows};
-  problem=false;retryAt=0;waitStarted=null;
+  problem=false;retryAt=0;waitStarted=null;failures=0;
   // Cooldown starts at request dispatch. Do not count transfer time twice.
   plannedAge=plan(Math.max(0,age()-Math.floor((monotonic()-lastAttempt)/1000)));
-  if(next)remember(data);
+  if(next){
+   lastTwitchObservation={stamp,rows:rows.map(r=>({provider:'twitch',login:loginOf(r),name:r.display_name,title:r.title,last_seen:stamp}))};
+   remember(data);
+  }
  }
  function clockLabel(stamp){
   const d=new Date((stamp+9*3600)*1000),pad=n=>String(n).padStart(2,'0');
@@ -202,11 +239,22 @@
  function updateControls(){
   refresh.disabled=!enabled||(!(activeProvider()&&!loading&&monotonic()-lastAttempt>=COOLDOWN&&monotonic()>=retryAt)&&!(ytActive()&&yt.canRefresh()));
  }
- function showStatus(available,count,filtered){
+ function availability(twitchExpected,youtubeExpected,twitchAvailable,youtubeAvailable,twitchWaiting,youtubeBusy){
+  const partial=(twitchExpected&&!twitchAvailable)||(youtubeExpected&&!youtubeAvailable);
+  const notices=[];
+  if(twitchExpected&&!twitchAvailable)notices.push(twitchWaiting?'Twitch：次の確認待ち':'Twitch：現在確認できません');
+  if(youtubeExpected&&!youtubeAvailable)notices.push('YouTube：現在確認できません');
+  else if(youtubeExpected&&youtubeBusy)notices.push('YouTube：前回確認済み・再確認中');
+  return {partial,notice:notices.join(' / ')};
+ }
+ function showStatus(available,count,filtered,partial){
   const active=enabled&&(activeProvider()||ytActive()),box=$('live-empty');
   const pending=activeProvider()&&active&&!available&&waiting();
   let state='inactive',title='現在表示できる配信情報はありません',detail='';
-  if(available){
+  if(available&&!count&&partial){
+   state='partial';title='一部の配信状況を確認中';
+   detail='確認済みの範囲では掲載対象がありません。未確認のサービスは終了と判断していません。';
+  }else if(available){
    state=count?'listed':filtered?'filtered':'empty';
    title=count?'':filtered?'条件に合う配信はありません':'現在、掲載中の配信はありません';
    if(filtered)detail='検索条件を変更するか、クリアしてください。';
@@ -219,7 +267,7 @@
    state='unavailable';title='配信情報を確認できません';
    detail='時間をおいて自動で再確認します。';
   }
-  const label=[activeProvider()&&active&&confirmed?(yt?.enabled?'Twitch ':'')+'最終確認　'+clockLabel(confirmed.stamp):'',ytActive()&&yt.stamp()!==null?'YouTube 最終確認　'+clockLabel(yt.stamp()):''].filter(Boolean).join(' / ');
+  const label=[activeProvider()&&active&&confirmed?(yt?.enabled?'Twitch ':'')+'最終確認　'+clockLabel(confirmed.stamp):'',ytActive()&&yt.stamp()!==null?'YouTube 最終確認　'+clockLabel(yt.stamp())+(yt.busy?.()?'（再確認中）':''):''].filter(Boolean).join(' / ');
   const hint=$('live-recheck');
   if(hint){
    const seconds=Math.ceil((retryAt-monotonic())/1000);
@@ -242,7 +290,7 @@
   const expected='https://static-cdn.jtvnw.net/previews-ttv/live_user_'+login+'-320x180.jpg';
   return r.thumbnail_source==='twitch_preview'&&typeof u==='string'&&u.toLowerCase()===expected.toLowerCase()&&r.thumbnail_updated_at===r.checked_at?u+'?v='+r.checked_at:null;
  }
- function imageKey(r){return JSON.stringify([r.provider,r.provider_stream_id,r.checked_at,r.display_name,previewURL(r)]);}
+ function imageKey(r){return JSON.stringify([r.provider,r.provider_stream_id,r.official_url,r.display_name,previewURL(r)]);}
  function thumbnail(r){
   const key=imageKey(r);if(images.has(key))return images.get(key);
   const frame=text('a','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.href=r.official_url;frame.target='_blank';frame.rel='noopener noreferrer';frame.setAttribute('aria-label',r.display_name+' の配信ページを開く');frame.append(fallback);
@@ -254,6 +302,24 @@
   }
   images.set(key,frame);return frame;
  }
+ // Presentation identity excludes observation clock, viewers, and image refresh.
+ function cardKey(r){return JSON.stringify([r.provider,r.provider_stream_id,r.official_url,r.display_name,r.title,r.language,r.game_evidence,r.player_profile_hash]);}
+ function syncCards(container,cache,rows,build){
+  const keyed=rows.map(r=>[cardKey(r),r]),desired=new Set(keyed.map(x=>x[0]));
+  for(const [key,node] of cache)if(!desired.has(key)){node.remove();cache.delete(key);}
+  for(let i=0;i<keyed.length;i++){
+   const [key,r]=keyed[i];let item=cache.get(key);
+   if(!item){item=build(r);cache.set(key,item);}
+   else{
+    const parts=cardParts.get(item),keyNow=imageKey(r);
+    if(parts.imageKey!==keyNow){const frame=thumbnail(r);item.replaceChild(frame,parts.frame);parts.frame=frame;parts.imageKey=keyNow;}
+    const viewers=viewerLabel(r);
+    if(parts.viewer.textContent!==viewers)parts.viewer.textContent=viewers;
+   }
+   if(container.children[i]!==item)container.insertBefore(item,container.children[i]||null);
+  }
+ }
+ function viewerLabel(r){return r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人';}
  function render(){
   if(confirmed&&age()>=TTL){
    snapshot=null;confirmed.retired=true;confirmed.members.length=0;
@@ -269,20 +335,21 @@
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=labels[provider];
   $('live-twitch-status').textContent='Twitch';
-  $('live-status').textContent='';
+  const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,waiting(),yt?.busy?.());
+  $('live-status').textContent=status.notice;
   const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
   const rows=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
-  list.replaceChildren();
-  for(const r of rows){
+  syncCards(list,cards,rows,r=>{
    const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),a=text('a',r.display_name),view=text('div','','ptl-viewers');
-   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';main.append(a,text('p',r.title),text('small',(r.provider==='youtube'?'YouTube / '+(r.game_evidence==='reviewed_video'?'管理者確認済み':'タイトル推定'):'Twitch')+' / '+(r.language||'言語不明')));
+   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';a.title=r.display_name;const title=text('p',r.title);title.title=r.title;main.append(a,title,text('small',(r.provider==='youtube'?'YouTube / '+(r.game_evidence==='reviewed_video'?'管理者確認済み':r.game_evidence==='registered_channel'?'登録配信者':'タイトル推定'):'Twitch')+' / '+(r.language||'言語不明')));
    if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','ユーザープロファイル');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
-   view.append(text('small','視聴者数'),text('strong',r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人'));item.append(thumbnail(r),main,view);list.append(item);
-  }
+   const viewer=text('strong',viewerLabel(r)),frame=thumbnail(r);view.append(text('small','視聴者数'),viewer);item.append(frame,main,view);cardParts.set(item,{viewer,frame,imageKey:imageKey(r)});return item;
+  });
   $('live-count').textContent=available?'件数：'+rows.length:'';
   $('live-filter-summary').textContent=available?rows.length+'件の配信を表示':'';
-  showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang));
+  showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang),status.partial);
+  renderRecent([...(enabled&&activeProvider()&&!twitchAvailable?['twitch']:[]),...(ytActive()&&!youtubeAvailable?['youtube']:[])],q,lang);
  }
  async function readBounded(response){
   if(response.status!==200||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
@@ -311,7 +378,7 @@
    // Neither loss of publication (including HTTP 503) nor a failed read is
    // a successful zero. Never retain stale cards. The time and a membership
    // check for a still-valid observation allow safe transient-error recovery.
-   snapshot=null;problem=true;retryAt=0;
+   snapshot=null;lastTwitchObservation=null;problem=true;failures=Math.min(4,failures+1);retryAt=lastAttempt+Math.min(300000,COOLDOWN*2**(failures-1));
   }finally{clearTimeout(timer);loading=false;render();}
  }
  // Some platforms suspend the monotonic clock during sleep. A long
@@ -329,8 +396,9 @@
  function tick(){
   guardResume();slept=document.hidden;yt?.tick(ytActive());
   const m=monotonic(),box=$('live-empty');
-  if((snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
-     (box.dataset.state==='waiting'&&!waiting()))render();
+  if(lastTwitchObservation&&confirmed&&age()>=TTL+WAIT_CAP){lastTwitchObservation=null;render();}
+  if(now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
+     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.()).notice)render();
   else{
    const hint=$('live-recheck');
    if(hint&&!hint.hidden){
