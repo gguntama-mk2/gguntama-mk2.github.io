@@ -315,11 +315,32 @@
     if(parts.imageKey!==keyNow){const frame=thumbnail(r);item.replaceChild(frame,parts.frame);parts.frame=frame;parts.imageKey=keyNow;}
     const viewers=viewerLabel(r);
     if(parts.viewer.textContent!==viewers)parts.viewer.textContent=viewers;
+    const elapsed=elapsedLabel(r);
+    if(parts.elapsed.textContent!==elapsed)parts.elapsed.textContent=elapsed;
    }
    if(container.children[i]!==item)container.insertBefore(item,container.children[i]||null);
   }
  }
  function viewerLabel(r){return r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人';}
+ // Slim rows: elapsed time comes only from the published start time.
+ function elapsedLabel(r){
+  if(r.started_at===null)return '開始時刻不明';
+  const m=Math.max(0,Math.floor((now()-r.started_at)/60)),h=Math.floor(m/60);
+  return h?h+'時間'+m%60+'分':m+'分';
+ }
+ const ICONS={
+  youtube:'M21.58 6.19a2.75 2.75 0 0 0-1.94-1.95C17.93 3.78 12 3.78 12 3.78s-5.93 0-7.64.46a2.75 2.75 0 0 0-1.94 1.95A28.7 28.7 0 0 0 2 12a28.7 28.7 0 0 0 .42 5.81 2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95A28.7 28.7 0 0 0 22 12a28.7 28.7 0 0 0-.42-5.81ZM10 15.5v-7l6 3.5Z',
+  twitch:'M4 2h18v13l-5 5h-4l-4 4v-4H4V2Zm2 2v14h4v2l2-2h4l4-4V4H6Zm4 3h2v6h-2Zm5 0h2v6h-2Z',
+  profile:'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.6 0-8.5 2.4-8.5 5.5V21h17v-1.5c0-3.1-3.9-5.5-8.5-5.5Z'
+ };
+ function serviceIcon(p){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','ptl-row-icon');svg.dataset.provider=p;
+  if(labels[p]){svg.setAttribute('role','img');svg.setAttribute('aria-label',labels[p]);}else svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',ICONS[p]);path.setAttribute('fill-rule','evenodd');path.setAttribute('fill','currentColor');
+  svg.append(path);return svg;
+ }
+ let shownMinute=-1;
  function render(){
   if(confirmed&&age()>=TTL){
    snapshot=null;confirmed.retired=true;confirmed.members.length=0;
@@ -340,11 +361,18 @@
   const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
   const rows=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
+  shownMinute=Math.floor(now()/60);
   syncCards(list,cards,rows,r=>{
-   const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),a=text('a',r.display_name),view=text('div','','ptl-viewers');
-   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';a.title=r.display_name;const title=text('p',r.title);title.title=r.title;main.append(a,title,text('small',(r.provider==='youtube'?'YouTube / '+(r.game_evidence==='reviewed_video'?'管理者確認済み':r.game_evidence==='registered_channel'?'登録配信者':'タイトル推定'):'Twitch')+' / '+(r.language||'言語不明')));
-   if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','ユーザープロファイル');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
-   const viewer=text('strong',viewerLabel(r)),frame=thumbnail(r);view.append(text('small','視聴者数'),viewer);item.append(frame,main,view);cardParts.set(item,{viewer,frame,imageKey:imageKey(r)});return item;
+   const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),head=text('div','','ptl-row-head'),foot=text('div','','ptl-row-foot'),a=text('a',r.display_name,'ptl-row-name'),view=text('div','','ptl-viewers');
+   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';a.title=r.display_name+'\n'+r.title;
+   head.append(serviceIcon(r.provider),a);
+   if(r.provider==='youtube'){const note=text('small',r.game_evidence==='reviewed_video'?'管理者確認済み':r.game_evidence==='registered_channel'?'登録配信者':'タイトル推定');foot.append(note);}
+   foot.append(text('small',r.language||'言語不明'));
+   if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','','ptl-row-profile');link.append(serviceIcon('profile'),text('span','プロフィール'));link.setAttribute('aria-label',r.display_name+' のユーザープロファイル');link.title='ユーザープロファイル';link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';foot.append(link);}
+   main.append(head,text('p',r.title),foot);
+   const viewer=text('strong',viewerLabel(r)),elapsed=text('span',elapsedLabel(r),'ptl-row-elapsed'),frame=thumbnail(r);
+   view.append(text('small','視聴者数','ptl-sr'),viewer,text('small','配信時間','ptl-sr'),elapsed);
+   item.append(frame,main,view);cardParts.set(item,{viewer,elapsed,frame,imageKey:imageKey(r)});return item;
   });
   $('live-count').textContent=available?'件数：'+rows.length:'';
   $('live-filter-summary').textContent=available?rows.length+'件の配信を表示':'';
@@ -406,6 +434,7 @@
     if(left>0)hint.textContent='一覧の自動更新まで あと'+left+'秒';
     else hint.hidden=true;
    }
+   if(cards.size&&!document.hidden&&Math.floor(now()/60)!==shownMinute)render();
    if(refresh.disabled&&!loading&&activeProvider()&&m>=retryAt&&m-lastAttempt>=COOLDOWN)updateControls();
   }
   if(!document.hidden&&activeProvider()&&m>=retryAt&&(problem||waitStarted!==null||!confirmed||age()>=plannedAge))load();
