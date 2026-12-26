@@ -41,6 +41,22 @@ function checkCsp(f, s) {
     if (!allowed.includes("'sha256-" + sha(x[2]) + "'")) return { file: f, note: 'inline script without matching hash' };
   }
 }
+/* 来場者の数を数える部品（pt-visit01.js）を入れ、その送り先（自分の API）への通信だけを許す。元のページのファイルは変えない */
+const API = 'https://api.project-t-god.com';
+function addVisit(f, s) {
+  if (f === 'index.html') {        // 入口は振り分けの前に、来た場所を覚えるだけ（通信はしない）
+    const g = '<script src="pt-guard.js"></script>'; if (s.split(g).length !== 2) fail('index visit');
+    return s.replace(g, () => g + '<script src="pt-visit01.js?v=1"></script>');
+  }
+  if (!cfg.visit_pages.includes(f)) return s;
+  const re = /(<meta\b[^>]*\bcontent=")([^"]*\bdefault-src [^"]*)("[^>]*>)/i, m = re.exec(s);
+  if (!m || !/http-equiv="Content-Security-Policy"/i.test(m[0]) || !/script-src 'self'[ ;]/.test(m[2])) fail(f + ': visit CSP');
+  const c = /connect-src ([^;]*)/.exec(m[2]); if (!c) fail(f + ': connect-src');
+  const src = c[1].trim().split(/\s+/).filter(x => x !== "'none'"); if (!src.includes(API)) src.push(API);
+  s = s.replace(m[0], () => m[1] + m[2].replace(c[0], () => 'connect-src ' + src.join(' ')) + m[3]);
+  const n = s.search(/<\/head>/i); if (n < 0) fail(f + ': visit head');
+  return s.slice(0, n) + '<script src="pt-visit01.js?v=1" defer></script>' + s.slice(n);
+}
 function guardHtml(f, s) {
   s = s.replace(/(http-equiv="Content-Security-Policy"\s+content=")([^"]*)"/i, (m, a, b) => a + b.replace(/ http:\/\/localhost:8000/g, '') + '"');
   if (cfg.no_guard.includes(f) || !/<head[^>]*>/i.test(s)) return s;
@@ -74,7 +90,7 @@ function guardHtml(f, s) {
       out = out.replace(/\/\*(?!!)[^*`"'\\$]*[ぁ-んァ-ヶ一-龠][^*`"'\\$]*\*\//g, '');
       out = cfg.notice_js + out;
     } else if (f.endsWith('.css')) { k = 'css'; out = stripCss(raw); }
-    else { k = 'html'; out = guardHtml(f, stripHtml(raw)); const n = checkCsp(f, out); if (n) stat.notes.push(n); }
+    else { k = 'html'; out = addVisit(f, guardHtml(f, stripHtml(raw))); const n = checkCsp(f, out); if (n) stat.notes.push(n); }
     if (Buffer.byteLength(out) > Buffer.byteLength(raw) + 400) out = k === 'html' ? out : raw;
     fs.writeFileSync(dst, out); stat[k][0]++; stat[k][1] += Buffer.byteLength(raw); stat[k][2] += Buffer.byteLength(out);
   }

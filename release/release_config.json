@@ -68,6 +68,7 @@
     "404.html",
     "admin-polls.html"
   ],
+  "visit_pages": ["pc.html", "m.html", "sp.html", "match-stats.html", "m-stats.html", "statistics.html", "m-statistics.html", "analytics.html", "m-analytics.html", "analytics-history-bf28.html", "m-analytics-history-bf28.html", "live.html", "live-m.html", "tools.html", "m-tools.html", "community-polls.html", "m-community-polls.html", "kaitai.html", "about.html", "privacy.html", "terms.html"],
   "notice_js": "/*! (c) PROJECT T. 無断転載・改変・再配布禁止 / All rights reserved. */\n",
   "must_exist": [
     "index.html",
