@@ -74,7 +74,7 @@ function mountMCharPicker(controls,C){
  dialog.addEventListener('close',()=>{
   if(dialog.open||!current)return;
   const item=current;current=null;item.button.setAttribute('aria-expanded','false');
-  if(!item.button.hidden&&item.button.isConnected)item.button.focus();
+  if(!item.button.hidden&&item.button.isConnected)item.button.focus({preventScroll:true});
  });
  function open(item){
   if(dialog.open)return;
@@ -91,7 +91,7 @@ function mountMCharPicker(controls,C){
    });grid.append(b);
   }
   try{dialog.showModal();item.button.setAttribute('aria-expanded','true');grid.scrollTop=0;(selected||close).focus({preventScroll:true});if(selected)selected.scrollIntoView({block:'nearest',inline:'nearest'});}
-  catch(_){current=null;item.button.hidden=true;item.select.hidden=false;item.select.focus();}
+  catch(_){current=null;item.button.hidden=true;item.select.hidden=false;item.select.focus({preventScroll:true});}
  }
  for(const [select,name] of entries){
   const old=select.parentElement,wrap=document.createElement('div'),caption=document.createElement('span'),button=document.createElement('button');
