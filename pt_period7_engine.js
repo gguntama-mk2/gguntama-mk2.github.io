@@ -53,7 +53,8 @@ function rankAbsorb(acc,s,size){check(Array.isArray(s.days)&&s.days.length>0&&s.
  for(let i=0;i<s.rows.length;i+=4){const [r,c,w,l]=s.rows.slice(i,i+4);check(asInt(r)&&r<size&&asInt(c)&&c<n&&asInt(w)&&asInt(l)&&w+l>=30,'BAD_RANK_ROW');seen[r]+=w+l;rankAdd(acc.rows,r+'|'+C[c],w,l)}
  check(seen.every((x,i)=>x<=s.ranks[i]),'BAD_RANK_SUM');
  s.pairs.forEach((m,g)=>{check(Array.isArray(m)&&m.length%3===0,'BAD_RANK_PAIR');let k=0;for(let i=0;i<m.length;i+=3){k+=m[i];check(asInt(k)&&k<n*n&&asInt(m[i+1])&&asInt(m[i+2]),'BAD_RANK_PAIR');rankAdd(acc.pairs,g+'|'+C[Math.floor(k/n)]+'|'+C[k%n],m[i+1],m[i+2])}});return acc}
-function rankCombine(list,size){const out=rankAccumulator();for(const a of list){check(a.days.every(d=>!out.days.includes(d)),'RANK_DUP_DAY');out.days.push(...a.days);out.sides+=a.sides;for(let i=0;i<size;i++){out.ranks[i]=(out.ranks[i]||0)+(a.ranks[i]||0);out.short[i]=(out.short[i]||0)+(a.short[i]||0)}for(const key of ['rows','pairs'])for(const [k,[w,l]] of a[key])rankAdd(out[key],k,w,l)}out.days.sort();return out}
+// versions=true は、異なるバージョンどうしの合算。切り替わり日は同じ日が両方の版に入るため、日付は重ねて数えない。
+function rankCombine(list,size,versions=false){const out=rankAccumulator();for(const a of list){check(versions||a.days.every(d=>!out.days.includes(d)),'RANK_DUP_DAY');out.days.push(...a.days.filter(d=>!out.days.includes(d)));out.sides+=a.sides;for(let i=0;i<size;i++){out.ranks[i]=(out.ranks[i]||0)+(a.ranks[i]||0);out.short[i]=(out.short[i]||0)+(a.short[i]||0)}for(const key of ['rows','pairs'])for(const [k,[w,l]] of a[key])rankAdd(out[key],k,w,l)}out.days.sort();return out}
 async function rankLoad(start,end,{fetcher=fetch,root='./wavu/rank-blocks/',index=null,signal}={}){
  if(!index)index=rankIndex(decode(await load('index.json',root,(u,o)=>fetcher(u,{...o,cache:'no-cache'}))));
  const plan=rankPlan(index,start,end),patches=new Map();

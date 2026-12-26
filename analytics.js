@@ -359,7 +359,7 @@
     const result=new WeakMap();
     for(const scope of doc.scopes){
       const parts=scope.combined?[...patches.values()]:[patches.get(scope.scope.patch)].filter(Boolean);if(!parts.length)continue;
-      const all=E.rankCombine(parts,got.index.ranks.length);if(!all.days.every(d=>scope.periodDays.includes(d)))throw Error('RANK_SCOPE_DAYS');
+      const all=E.rankCombine(parts,got.index.ranks.length,scope.combined===true);if(!all.days.every(d=>scope.periodDays.includes(d)))throw Error('RANK_SCOPE_DAYS');
       if(all.days.length===scope.periodDays.length&&all.sides!==scope.metrics.usage.sample_count)throw Error('RANK_SCOPE_TOTAL');
       result.set(scope,all);
     }
@@ -1231,7 +1231,8 @@
       const rows=[...map.values()].map(v=>dist?{id:v.id,count:v.n,share:v.n/sample,share_lower_bound:v.n/sample}:{id:v.id,denominator:v.n,win_rate:v.w/v.n,...(k==='matchup'?{wins:v.w,losses:v.n-v.w}:{})});
       metrics[k]={status:rows.length?'AVAILABLE_AGGREGATE':'NOT_PROVIDED',sample_count:sample,rows};
     }
-    const days=scopes.flatMap(s=>s.periodDays).sort();pcheck(new Set(days).size===days.length&&metrics.usage.sample_count===m.matchCount*2);
+    // バージョンの切り替わり日は、同じ日が両方の版に入る。日付は1日として数え、件数は総数との一致で確かめる。
+    const days=[...new Set(scopes.flatMap(s=>s.periodDays))].sort();pcheck(days.length===m.availableDays&&scopes.every(s=>new Set(s.periodDays).size===s.periodDays.length)&&metrics.usage.sample_count===m.matchCount*2);
     return {combined:true,scope:{patch:ALL_VERSIONS,region:scopes[0].scope.region,rank_scope:scopes[0].scope.rank_scope,period_start:ptime(pshift(m.range.start,-1)),period_end:ptime(m.range.effectiveEnd)},metrics,periodDays:days};
   }
   function period7ToDoc(result){
@@ -1399,11 +1400,13 @@
   function trendCompare(v,patch,id){const n=PERIOD_DAYS[v.period],a=v.current.patches[patch],b=v.previous.patches[patch],x=trendValues(a,id),y=trendValues(b,id);const complete=v.current.days===n&&v.previous.days===n&&a?.days===n&&b?.days===n;return {complete:!!complete,matchDelta:complete?(a.sides-b.sides)/2:null,values:complete&&x?.days===n&&y?.days===n?{usage:x.usage-y.usage,win:x.win-y.win,ur:y.ur-x.ur,wr:y.wr-x.wr}:null};}
   const rankTrendUnavailable='この期間の段位別推移・前期間比較は未提供です。';
   const rankTrendCache=new WeakMap(),rankBlockDays=new Map();
-  async function rankBlockDay(day,rank){
+  async function rankBlockDay(day,rank,scope){
     try{
       const E=window.PT_PERIOD7_ENGINE;
-      if(!rankBlockDays.has(day))rankBlockDays.set(day,E.rankLoad(day,day,{index:rankBlockIndex,fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin'})}).then(x=>E.rankCombine([...x.patches.values()],rankBlockIndex.ranks.length)));
-      return rankAccView(await rankBlockDays.get(day),rank,30,rankMetric([],0));
+      if(!rankBlockDays.has(day))rankBlockDays.set(day,E.rankLoad(day,day,{index:rankBlockIndex,fetcher:(url,opts)=>fetch(url,{...opts,mode:'same-origin'})}).then(x=>x.patches));
+      // 切り替わり日は1日に2つの版がある。版を選んでいるときは、その版の分だけを使う。
+      const patches=await rankBlockDays.get(day),parts=scope.combined?[...patches.values()]:[patches.get(scope.scope.patch)].filter(Boolean);if(!parts.length)return null;
+      return rankAccView(E.rankCombine(parts,rankBlockIndex.ranks.length,true),rank,30,rankMetric([],0));
     }catch(_){rankBlockDays.delete(day);return null;}
   }
   function rankTrendPlan(meta,scope,archiveDays,latest){
@@ -1424,9 +1427,9 @@
     const entries=[],requested=period?period.days:earlier;
     for(let i=0;i<requested.length;i+=4)entries.push(...await Promise.all(requested.slice(i,i+4).map(async day=>{
       if(period&&!period.known.includes(day))return {day,view:null,missing:'未提供'};
-      if(period&&blockDays.includes(day)){const view=await rankBlockDay(day,rank);if(view)return {day,view};}
+      if(period&&blockDays.includes(day)){const view=await rankBlockDay(day,rank,scope);if(view)return {day,view};}
       const doc=period&&day===dailyEndDay(latestDoc)?latestDoc:await readArchivedRankDay(day);
-      const source=doc?.scopes.find(item=>scope.combined||['patch','region','rank_scope'].every(key=>item.scope[key]===scope.scope[key]));
+      const source=scope.combined&&doc?.scopes.length>1?null:doc?.scopes.find(item=>scope.combined||['patch','region','rank_scope'].every(key=>item.scope[key]===scope.scope[key]));
       if(!source)return {day,view:null,missing:rankDayFailures.has(day)?'取得・検証不可':'未提供'};
       if(!rankTrendCache.has(source))rankTrendCache.set(source,new Map());
       const cache=rankTrendCache.get(source);
