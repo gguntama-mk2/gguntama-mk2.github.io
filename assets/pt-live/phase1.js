@@ -15,6 +15,9 @@
  let provider='',snapshot=null,loading=false,lastAttempt=-Infinity,composing=false;
  let imageGeneration=null;const images=new Map();
  const activeProvider=()=>provider===''||provider==='twitch';
+ const yt=window.PTYoutubeLive02?.create({enabled:enabled&&root.dataset.youtubeLiveEnabled==='true',onChange:()=>render()});
+ const ytActive=()=>!!yt?.enabled&&(provider===''||provider==='youtube');
+ let ytImageGeneration=-1;
  const now=()=>Math.floor(Date.now()/1000);
  const validTime=v=>Number.isSafeInteger(v)&&v>=0;
  // Record the complete response before any UI filter. Keep only the minimum
@@ -197,11 +200,11 @@
   return pad(d.getUTCMonth()+1)+'/'+pad(d.getUTCDate())+' '+[d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(pad).join(':')+'（日本時間）';
  }
  function updateControls(){
-  refresh.disabled=!enabled||!activeProvider()||loading||monotonic()-lastAttempt<COOLDOWN||monotonic()<retryAt;
+  refresh.disabled=!enabled||(!(activeProvider()&&!loading&&monotonic()-lastAttempt>=COOLDOWN&&monotonic()>=retryAt)&&!(ytActive()&&yt.canRefresh()));
  }
  function showStatus(available,count,filtered){
-  const active=enabled&&activeProvider(),box=$('live-empty');
-  const pending=active&&!available&&waiting();
+  const active=enabled&&(activeProvider()||ytActive()),box=$('live-empty');
+  const pending=activeProvider()&&active&&!available&&waiting();
   let state='inactive',title='現在表示できる配信情報はありません',detail='';
   if(available){
    state=count?'listed':filtered?'filtered':'empty';
@@ -216,7 +219,7 @@
    state='unavailable';title='配信情報を確認できません';
    detail='時間をおいて自動で再確認します。';
   }
-  const label=active&&confirmed?'最終確認　'+clockLabel(confirmed.stamp):'';
+  const label=[activeProvider()&&active&&confirmed?(yt?.enabled?'Twitch ':'')+'最終確認　'+clockLabel(confirmed.stamp):'',ytActive()&&yt.stamp()!==null?'YouTube 最終確認　'+clockLabel(yt.stamp()):''].filter(Boolean).join(' / ');
   const hint=$('live-recheck');
   if(hint){
    const seconds=Math.ceil((retryAt-monotonic())/1000);
@@ -234,11 +237,12 @@
  }
  function text(tag,value,cls){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;}
  function previewURL(r){
+  if(r.provider==='youtube')return window.PTYoutubeLive02.thumbnail(r.thumbnail_url);
   const login=r.official_url.split('/').pop(),u=r.thumbnail_url;
   const expected='https://static-cdn.jtvnw.net/previews-ttv/live_user_'+login+'-320x180.jpg';
   return r.thumbnail_source==='twitch_preview'&&typeof u==='string'&&u.toLowerCase()===expected.toLowerCase()&&r.thumbnail_updated_at===r.checked_at?u+'?v='+r.checked_at:null;
  }
- function imageKey(r){return JSON.stringify([r.provider_stream_id,r.checked_at,r.display_name,previewURL(r)]);}
+ function imageKey(r){return JSON.stringify([r.provider,r.provider_stream_id,r.checked_at,r.display_name,previewURL(r)]);}
  function thumbnail(r){
   const key=imageKey(r);if(images.has(key))return images.get(key);
   const frame=text('a','','ptl-thumbnail'),fallback=text('span','画像なし','ptl-thumbnail-fallback');frame.href=r.official_url;frame.target='_blank';frame.rel='noopener noreferrer';frame.setAttribute('aria-label',r.display_name+' の配信ページを開く');frame.append(fallback);
@@ -254,30 +258,31 @@
   if(confirmed&&age()>=TTL){
    snapshot=null;confirmed.retired=true;confirmed.members.length=0;
   }
-  if(imageGeneration!==snapshot){
+  if(imageGeneration!==snapshot||ytImageGeneration!==(yt?.generation()??-1)){
    // Preserve existing image nodes only for the exact same fresh preview.
    // Ended streams, changed metadata and expired snapshots release references.
-   const keep=new Set(snapshot?snapshot.rows.map(imageKey):[]);
+   const keep=new Set([...(snapshot?snapshot.rows:[]),...(yt?.rows()||[])].map(imageKey));
    for(const key of images.keys())if(!keep.has(key))images.delete(key);
-   imageGeneration=snapshot;
+   imageGeneration=snapshot;ytImageGeneration=yt?.generation()??-1;
   }
-  const ready=fresh(),available=ready&&activeProvider(),lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
+  const ready=fresh(),twitchAvailable=ready&&activeProvider(),youtubeAvailable=ytActive()&&yt.available(),available=twitchAvailable||youtubeAvailable,lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=labels[provider];
   $('live-twitch-status').textContent='Twitch';
   $('live-status').textContent='';
-  const rows=available?snapshot.rows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
+  const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
+  const rows=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
   list.replaceChildren();
   for(const r of rows){
    const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),a=text('a',r.display_name),view=text('div','','ptl-viewers');
-   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';main.append(a,text('p',r.title),text('small','Twitch / '+(r.language||'言語不明')));
+   a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';main.append(a,text('p',r.title),text('small',(r.provider==='youtube'?'YouTube / '+(r.game_evidence==='reviewed_video'?'管理者確認済み':'タイトル推定'):'Twitch')+' / '+(r.language||'言語不明')));
    if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','ユーザープロファイル');link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';main.append(link);}
    view.append(text('small','視聴者数'),text('strong',r.viewer_count===null?'不明':r.viewer_count.toLocaleString('ja-JP')+'人'));item.append(thumbnail(r),main,view);list.append(item);
   }
   $('live-count').textContent=available?'件数：'+rows.length:'';
   $('live-filter-summary').textContent=available?rows.length+'件の配信を表示':'';
-  showStatus(available,rows.length,available&&snapshot.rows.length>0&&Boolean(q||lang));
+  showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang));
  }
  async function readBounded(response){
   if(response.status!==200||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
@@ -322,7 +327,7 @@
   }
  }
  function tick(){
-  guardResume();slept=document.hidden;
+  guardResume();slept=document.hidden;yt?.tick(ytActive());
   const m=monotonic(),box=$('live-empty');
   if((snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
      (box.dataset.state==='waiting'&&!waiting()))render();
@@ -337,11 +342,11 @@
   }
   if(!document.hidden&&activeProvider()&&m>=retryAt&&(problem||waitStarted!==null||!confirmed||age()>=plannedAge))load();
  }
- for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveProvider))return;provider=b.dataset.liveProvider;render();});
+ for(const b of tabs)b.addEventListener('click',()=>{if(!Object.prototype.hasOwnProperty.call(labels,b.dataset.liveProvider))return;provider=b.dataset.liveProvider;render();if(ytActive())void yt.load();});
  search.addEventListener('compositionstart',()=>{composing=true;});search.addEventListener('compositionend',()=>{composing=false;render();});search.addEventListener('input',e=>{if(!composing&&!e.isComposing)render();});
  for(const id of ['live-language','live-order'])$(id).addEventListener('change',render);
  $('live-reset').addEventListener('click',()=>{search.value='';$('live-language').value='';$('live-order').value='viewers';render();});
- refresh.addEventListener('click',load);
+ refresh.addEventListener('click',()=>{if(activeProvider())void load();if(ytActive())void yt.load();});
  render();
  if(enabled){
   setInterval(tick,1000);
