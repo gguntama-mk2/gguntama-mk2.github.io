@@ -39,11 +39,11 @@
 }
 @container ptlive (max-width:340px){#pt-live .ptl-streams{--ptl-thumb:88px}#pt-live .ptl-stream{gap:6px}}
 /* Favorite star and hide button sit above the full-row link. */
-#pt-live :is(.ptl-fav,.ptl-row-hide){position:relative;z-index:1;flex:none;font:inherit;background:none;border:0;color:var(--ptl-sub);cursor:pointer}
+#pt-live :is(.ptl-fav,.ptl-row-hide){position:relative;z-index:1;flex:none;min-height:0;min-width:0;margin:0;box-shadow:none;font:inherit;background:none;border:0;color:var(--ptl-sub);cursor:pointer}
 #pt-live .ptl-fav{width:18px;height:20px;padding:0;font-size:17px;line-height:20px}
 #pt-live .ptl-fav::after{content:"";position:absolute;inset:-6px -7px}
 #pt-live .ptl-fav[aria-pressed=true]{color:var(--ptl-accent)}
-#pt-live .ptl-row-hide{font-size:11px;line-height:16px;padding:0 7px;border:1px solid var(--ptl-frame);border-radius:999px}
+#pt-live .ptl-row-hide{height:18px;font-size:11px;line-height:16px;padding:0 7px;border:1px solid var(--ptl-frame);border-radius:999px}
 #pt-live .ptl-row-hide::after{content:"";position:absolute;inset:-4px -5px}
 #pt-live .ptl-stream[data-fav]{box-shadow:inset 3px 0 0 var(--ptl-accent)}
 #pt-live .ptl-hidden{margin-top:8px;font-size:13px;color:var(--ptl-sub)}
