@@ -84,5 +84,43 @@
     "combos-live.json",
     "wavu/stats-snapshot.json",
     "wavu/periods/index.json"
+  ],
+  "search_pages": [
+    {
+      "pc": "pc.html",
+      "m": "m.html",
+      "title": "鉄拳8 技チェックシート｜全キャラのフレーム・技データ | PROJECT T",
+      "description": "鉄拳8の全キャラクターの技を、発生フレーム・硬直差・判定などで調べられる技チェックシート。覚えた技に印を付けて、練習の進み具合を残せます。"
+    },
+    {
+      "pc": "analytics.html",
+      "m": "m-analytics.html",
+      "title": "鉄拳8 キャラ使用率・勝率・段位分布・キャラ相性 | PROJECT T",
+      "description": "鉄拳8のランクマッチの公開対戦記録を集計。キャラクターの使用率と勝率、段位分布、キャラ相性、地域別のデータを期間ごとに見られます。"
+    },
+    {
+      "pc": "statistics.html",
+      "m": "m-statistics.html",
+      "title": "鉄拳8 世界統計｜段位分布・キャラ使用率・勝率 | PROJECT T",
+      "description": "鉄拳8の世界の対戦記録から、段位分布、キャラ使用率、勝率、キャラ相性を、集計期間と試合数つきで表示します。"
+    },
+    {
+      "pc": "tools.html",
+      "m": "m-tools.html",
+      "title": "鉄拳8 戦績ジェネレーター｜配信・OBS用の戦績表示 | PROJECT T",
+      "description": "TEKKEN ID を入れるだけで、鉄拳8のその日の勝敗や段位を配信画面（OBS）に出せる無料の戦績ジェネレーターです。"
+    },
+    {
+      "pc": "live.html",
+      "m": "live-m.html",
+      "title": "鉄拳8 ライブ配信一覧（Twitch・YouTube） | PROJECT T",
+      "description": "いま配信中の鉄拳8のライブを、Twitch と YouTube からまとめて表示します。配信者ごとの履歴も見られます。"
+    },
+    {
+      "pc": "community-polls.html",
+      "m": "m-community-polls.html",
+      "title": "鉄拳8 みんなの統計｜キャラ・プレイのアンケート | PROJECT T",
+      "description": "鉄拳8のプレイヤーが参加できるアンケートと、その集計結果です。"
+    }
   ]
 }

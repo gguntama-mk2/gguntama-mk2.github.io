@@ -13,6 +13,7 @@ const fail = m => { throw new Error('RELEASE_STOP: ' + m); };
 const tracked = cp.execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, maxBuffer: 1 << 28 }).toString().split('\0').filter(Boolean);
 const drop = new Set(cfg.exclude_files), dropDir = cfg.exclude_dirs;
 const keep = tracked.filter(f => !drop.has(f) && !dropDir.some(d => f.startsWith(d)));
+for (const e of cfg.search_pages) for (const f of [e.pc, e.m]) if (f && !keep.includes(f)) fail('search page ' + f);
 const verbatim = f => cfg.verbatim_files.includes(f) || cfg.verbatim_dirs.some(d => f.startsWith(d));
 
 /* CSS の説明書きだけを消す（文字列の中は触らない） */
@@ -57,6 +58,30 @@ function addVisit(f, s) {
   const n = s.search(/<\/head>/i); if (n < 0) fail(f + ': visit head');
   return s.slice(0, n) + '<script src="pt-visit01.js?v=1" defer></script>' + s.slice(n);
 }
+/* 検索に出すページ（release_config.json の search_pages）だけ、noindex を外し、題名と説明を検索向けにする。
+   PC版とスマホ版は、同じ内容の組として知らせる（正式なアドレスは PC版）。元のページのファイルは変えない */
+const SITE = 'https://www.project-t-god.com/';
+const attr = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function addSearch(f, s) {
+  const e = cfg.search_pages.find(x => x.pc === f || x.m === f); if (!e) return s;
+  const one = (re, what) => { const m = s.match(re) || []; if (m.length !== 1) fail(f + ': ' + what + ' ' + m.length); return m[0]; };
+  const robots = /<meta\b[^>]*\bname="robots"[^>]*>/gi, n = (s.match(robots) || []).length;
+  if (n > 1) fail(f + ': robots');
+  s = s.replace(robots, '');
+  s = s.replace(one(/<title>[^<]*<\/title>/gi, 'title'), () => '<title>' + attr(e.title) + '</title>');
+  s = s.replace(one(/<meta\b[^>]*\bname="description"[^>]*>/gi, 'description'), () => '<meta name="description" content="' + attr(e.description) + '">');
+  let add = '<meta name="robots" content="index,follow">';
+  if (/rel="?canonical/i.test(s)) { if (!s.includes('href="' + SITE + e.pc + '"')) fail(f + ': canonical'); }
+  else add += '<link rel="canonical" href="' + SITE + e.pc + '">';
+  if (f === e.pc && e.m) add += '<link rel="alternate" media="only screen and (max-width: 640px)" href="' + SITE + e.m + '">';
+  const h = s.search(/<\/head>/i); if (h < 0) fail(f + ': search head');
+  return s.slice(0, h) + add + s.slice(h);
+}
+function sitemap(raw) {
+  const have = raw.match(/<loc>[^<]*<\/loc>/g) || [], add = cfg.search_pages.filter(e => !have.includes('<loc>' + SITE + e.pc + '</loc>'));
+  if (!raw.includes('</urlset>')) fail('sitemap');
+  return raw.replace('</urlset>', () => add.map(e => '  <url><loc>' + SITE + e.pc + '</loc></url>\n').join('') + '</urlset>');
+}
 function guardHtml(f, s) {
   s = s.replace(/(http-equiv="Content-Security-Policy"\s+content=")([^"]*)"/i, (m, a, b) => a + b.replace(/ http:\/\/localhost:8000/g, '') + '"');
   if (cfg.no_guard.includes(f) || !/<head[^>]*>/i.test(s)) return s;
@@ -75,6 +100,7 @@ function guardHtml(f, s) {
     const src = path.join(ROOT, f), dst = path.join(OUT, f); fs.mkdirSync(path.dirname(dst), { recursive: true });
     if (fs.lstatSync(src).isSymbolicLink()) fail('symlink ' + f);
     stat.files++;
+    if (f === 'sitemap.xml') { fs.writeFileSync(dst, sitemap(fs.readFileSync(src, 'utf8'))); continue; }
     if (verbatim(f) || !/\.(m?js|css|html)$/.test(f)) { fs.copyFileSync(src, dst); continue; }
     const raw = fs.readFileSync(src, 'utf8'); let out, k;
     if (/\.m?js$/.test(f)) {
@@ -90,7 +116,7 @@ function guardHtml(f, s) {
       out = out.replace(/\/\*(?!!)[^*`"'\\$]*[ぁ-んァ-ヶ一-龠][^*`"'\\$]*\*\//g, '');
       out = cfg.notice_js + out;
     } else if (f.endsWith('.css')) { k = 'css'; out = stripCss(raw); }
-    else { k = 'html'; out = addVisit(f, guardHtml(f, stripHtml(raw))); const n = checkCsp(f, out); if (n) stat.notes.push(n); }
+    else { k = 'html'; out = addSearch(f, addVisit(f, guardHtml(f, stripHtml(raw)))); const n = checkCsp(f, out); if (n) stat.notes.push(n); }
     if (Buffer.byteLength(out) > Buffer.byteLength(raw) + 400) out = k === 'html' ? out : raw;
     fs.writeFileSync(dst, out); stat[k][0]++; stat[k][1] += Buffer.byteLength(raw); stat[k][2] += Buffer.byteLength(out);
   }
