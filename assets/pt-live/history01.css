@@ -5,6 +5,8 @@
 #pt-live .ptl-past-head small{font-size:13px;color:var(--ptl-sub)}
 #pt-live .ptl-past-info{font-size:12.5px;line-height:1.7;color:var(--ptl-sub);margin:4px 0 10px;text-wrap:pretty}
 #pt-live .ptl-past-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+#pt-live .ptl-past-tools label{min-width:0;max-width:100%}
+#pt-live .ptl-past-tools label select{width:100%;text-overflow:ellipsis}
 #pt-live .ptl-past-tools select,#pt-live .ptl-past-tools button{font:inherit;font-size:14px;min-height:36px;background:var(--ptl-bg);color:var(--ptl-text);border:1px solid var(--ptl-frame);border-radius:8px;padding:4px 10px;max-width:100%}
 #pt-live #live-past-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 #pt-live .ptl-past-fact{display:flex;flex-direction:column;min-width:110px;padding:7px 12px;background:var(--ptl-bg);border:1px solid var(--ptl-frame);border-radius:8px}
