@@ -59,3 +59,12 @@
 #pt-live .ptl-past-icon[data-provider=chzzk]{color:#45c99e}
 [data-theme=dojo] #pt-live .ptl-past-icon[data-provider=youtube]{color:#a52c35}
 [data-theme=dojo] #pt-live .ptl-past-icon[data-provider=chzzk]{color:#157454}
+#pt-live .ptl-past-table .ptl-past-day th{font-size:13px;font-weight:700;color:var(--ptl-accent);padding:14px 6px 5px;border-bottom:1px solid var(--ptl-accent)}
+@container ptlive (max-width:640px){#pt-live .ptl-past-table .ptl-past-day{display:block;padding:0}#pt-live .ptl-past-table .ptl-past-day th{display:block;padding:12px 2px 5px}}
+#pt-live .ptl-past-tools label{flex:0 1 380px}
+#pt-live .ptl-past-fact{min-width:150px}
+#pt-live .ptl-past-icon[data-provider=twitch]{color:#b695ff}
+#pt-live .ptl-past-icon[data-provider=youtube]{color:#ef6b72}
+[data-theme=dojo] #pt-live .ptl-past-icon[data-provider=twitch]{color:#673ab7}
+[data-theme=dojo] #pt-live .ptl-past-icon[data-provider=youtube]{color:#a52c35}
+@container ptlive (max-width:640px){#pt-live .ptl-past-tools label{flex:1 1 100%}#pt-live .ptl-past-fact{min-width:0}}

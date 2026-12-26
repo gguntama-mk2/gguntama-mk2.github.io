@@ -128,15 +128,22 @@
   if(summaryKey!==drawnSummary){
    const sum=$('live-past-summary');sum.replaceChildren();
    const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
-   fact(who+'配信回数',s.streams+'回');if(!channel)fact('配信者',s.channels+'人');
-   if(ok(d.observed_at))fact('履歴の最終確認',day(d.observed_at)+' '+hm(d.observed_at));
+   fact(who+'配信回数',s.streams+'回');fact('配信者',s.channels+'人');
+   fact('履歴の最終確認',ok(d.observed_at)?day(d.observed_at)+' '+hm(d.observed_at):'—');
    drawnSummary=summaryKey;
   }
   $('live-past-all').hidden=!channel;
   const rowsKey=JSON.stringify([scope,d.items]);
   if(rowsKey!==drawnRows){
    const body=$('live-past-rows');body.replaceChildren();
+   // Day headings (JST) by the last confirmed time, which is how the server orders the list.
+   const today=Math.floor((Date.now()/1000+9*3600)/86400);let shownDay=null;
    for(const r of d.items){
+    const at=r.end??r.last_seen,n=Math.floor((at+9*3600)/86400);
+    if(n!==shownDay){
+     shownDay=n;const row=el('tr',null,'ptl-past-day'),cell=el('th',(n===today?'今日　':n===today-1?'昨日　':'')+day(at));
+     cell.colSpan=4;cell.scope='rowgroup';row.append(cell);body.append(row);
+    }
     const tr=el('tr');
     const name=el('td','','ptl-past-name'),b=el('a',r.name);b.href=r.provider==='youtube'?'https://www.youtube.com/channel/'+r.login:'https://www.twitch.tv/'+r.login;b.target='_blank';b.rel='noopener noreferrer';b.title=r.name+' のチャンネルを開く';name.append(b);
     const title=el('td','','ptl-past-title'),icon=serviceIcon(r.provider);
@@ -153,7 +160,7 @@
    }
    drawnRows=rowsKey;
   }
-  $('live-past-empty').hidden=d.items.length>0;
+  $('live-past-empty').hidden=d.items.length>0||Boolean(lastNote);
   // Same scope and page count: retain focused controls and the page-entry draft.
   const pagerKey=JSON.stringify([scope,d.pages]);
   if(pagerKey!==drawnPager){pager(d);drawnPager=pagerKey;}

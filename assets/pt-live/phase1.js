@@ -12,6 +12,7 @@
  const search=$('live-search'),refresh=$('live-refresh'),list=$('live-streams');
  const tabs=Array.from(root.querySelectorAll('[data-live-provider]'));
  const labels={'':'全配信一覧',youtube:'YouTube',twitch:'Twitch',chzzk:'CHZZK'};
+ const listTitles={'':'全配信一覧',youtube:'YouTube配信一覧',twitch:'Twitch配信一覧',chzzk:'CHZZK配信一覧'};
  let provider='',snapshot=null,loading=false,lastAttempt=-Infinity,composing=false;
  let imageGeneration=null;const images=new Map(),cards=new Map(),cardParts=new WeakMap();
  const activeProvider=()=>provider===''||provider==='twitch';
@@ -247,22 +248,23 @@
   else if(youtubeExpected&&youtubeBusy)notices.push('YouTube：前回確認済み・再確認中');
   return {partial,notice:notices.join(' / ')};
  }
+ const noticeFor=notice=>provider==='chzzk'?'CHZZK：まだ取得されていません':notice;
  function showStatus(available,count,filtered,partial){
   const active=enabled&&(activeProvider()||ytActive()),box=$('live-empty');
   const pending=activeProvider()&&active&&!available&&waiting();
-  let state='inactive',title='現在表示できる配信情報はありません',detail='';
+  let state='inactive',title='現在表示できる配信情報はありません',detail=provider==='chzzk'?'CHZZKの配信情報はまだ取得していません。':'配信情報を取得できるようになると、ここに表示します。';
   if(available&&!count&&partial){
    state='partial';title='一部の配信状況を確認中';
    detail='確認済みの範囲では掲載対象がありません。未確認のサービスは終了と判断していません。';
   }else if(available){
    state=count?'listed':filtered?'filtered':'empty';
    title=count?'':filtered?'条件に合う配信はありません':'現在、掲載中の配信はありません';
-   if(filtered)detail='検索条件を変更するか、クリアしてください。';
+   detail=filtered?'検索条件を変更するか、クリアしてください。':'配信が始まると、ここに自動で表示します。';
   }else if(pending){
    state='waiting';title='次の配信確認を待っています';
    detail='最新の情報が届くと、ここに自動で表示します。';
   }else if(active&&!confirmed&&loading&&!problem){
-   state='loading';title='読み込み中';
+   state='loading';title='読み込み中';detail='しばらくお待ちください。';
   }else if(active){
    state='unavailable';title='配信情報を確認できません';
    detail='時間をおいて自動で再確認します。';
@@ -274,7 +276,8 @@
    hint.hidden=!pending||seconds<=0;
    if(!hint.hidden)hint.textContent='一覧の自動更新まで あと'+seconds+'秒';
   }
-  if($('live-observed').textContent!==label)$('live-observed').textContent=label;
+  const observed=label||'最終確認　—';
+  if($('live-observed').textContent!==observed)$('live-observed').textContent=observed;
   box.hidden=count>0;
   if(box.dataset.state!==state){
    box.dataset.state=state;
@@ -318,6 +321,7 @@
     const elapsed=elapsedLabel(r);
     if(parts.elapsed.textContent!==elapsed)parts.elapsed.textContent=elapsed;
    }
+   syncFav(cardParts.get(item).fav,r);item.toggleAttribute('data-fav',prefs.fav.has(streamerKey(r)));
    if(container.children[i]!==item)container.insertBefore(item,container.children[i]||null);
   }
  }
@@ -341,6 +345,39 @@
   svg.append(path);return svg;
  }
  let shownMinute=-1;
+ // Favorites and hidden streamers: kept in this browser only. Nothing is sent.
+ const PREF='pt-live-prefs/1',PREF_MAX=200;
+ const prefs={fav:new Map(),hide:new Map()};
+ try{const d=JSON.parse(localStorage.getItem(PREF)||'{}');for(const kind of ['fav','hide'])if(Array.isArray(d?.[kind]))for(const e of d[kind].slice(0,PREF_MAX))if(Array.isArray(e)&&typeof e[0]==='string'&&typeof e[1]==='string'&&e[0].length<=220&&e[1].length<=200)prefs[kind].set(e[0],e[1]);}catch(_){}
+ function savePrefs(){try{localStorage.setItem(PREF,JSON.stringify({fav:[...prefs.fav],hide:[...prefs.hide]}));}catch(_){}}
+ // Twitch: channel login. YouTube rows carry no channel id, so the channel name is used.
+ const streamerKey=r=>r.provider+':'+(r.provider==='twitch'?loginOf(r):r.display_name.trim().toLowerCase());
+ let hiddenShown=null;
+ function setPref(kind,key,name,on){
+  const map=prefs[kind];
+  if(on){if(map.size>=PREF_MAX)map.delete(map.keys().next().value);map.set(key,name);prefs[kind==='fav'?'hide':'fav'].delete(key);}
+  else map.delete(key);
+  savePrefs();render();
+ }
+ function syncFav(button,r){
+  const on=prefs.fav.has(streamerKey(r));
+  if(button.getAttribute('aria-pressed')===String(on))return;
+  button.setAttribute('aria-pressed',String(on));button.textContent=on?'★':'☆';
+  button.setAttribute('aria-label',r.display_name+(on?' をお気に入りから外す':' をお気に入りにする'));button.title=on?'お気に入りから外す':'お気に入りにする';
+  button.closest('.ptl-stream')?.toggleAttribute('data-fav',on);
+ }
+ function button(label,cls,run){const b=text('button',label,cls);b.type='button';b.addEventListener('click',e=>{e.preventDefault();run();});return b;}
+ function renderHidden(){
+  let box=$('live-hidden');
+  if(!box){
+   if(!prefs.hide.size)return;
+   box=text('details','','ptl-hidden');box.id='live-hidden';box.append(text('summary',''),text('div','','ptl-hidden-list'));list.before(box);
+  }
+  box.hidden=!prefs.hide.size;
+  const key=JSON.stringify([...prefs.hide]);if(key===hiddenShown)return;hiddenShown=key;
+  box.firstChild.textContent='非表示にした配信者 '+prefs.hide.size+'人';
+  box.lastChild.replaceChildren(...[...prefs.hide].map(([k,name])=>button(name+'を戻す','ptl-hidden-back',()=>setPref('hide',k,name,false))));
+ }
  function render(){
   if(confirmed&&age()>=TTL){
    snapshot=null;confirmed.retired=true;confirmed.members.length=0;
@@ -354,29 +391,36 @@
   }
   const ready=fresh(),twitchAvailable=ready&&activeProvider(),youtubeAvailable=ytActive()&&yt.available(),available=twitchAvailable||youtubeAvailable,lang=$('live-language').value,order=$('live-order').value,q=search.value.trim().normalize('NFKC').toLocaleLowerCase();
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
-  $('live-list-title').textContent=labels[provider];
+  $('live-list-title').textContent=listTitles[provider];
   $('live-twitch-status').textContent='Twitch';
   const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,waiting(),yt?.busy?.());
-  $('live-status').textContent=status.notice;
+  $('live-status').textContent=noticeFor(status.notice);
   const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
-  const rows=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
+  const matched=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
+  const rows=matched.filter(r=>!prefs.hide.has(streamerKey(r))),hidden=matched.length-rows.length;
   rows.sort((a,b)=>order==='name'?a.display_name.localeCompare(b.display_name,'ja'):order==='recent'?(b.started_at??-1)-(a.started_at??-1):(b.viewer_count??-1)-(a.viewer_count??-1));
+  // Favorites first; the chosen order is kept inside each group (stable sort).
+  rows.sort((a,b)=>prefs.fav.has(streamerKey(b))-prefs.fav.has(streamerKey(a)));
   shownMinute=Math.floor(now()/60);
   syncCards(list,cards,rows,r=>{
    const item=text('article','','ptl-stream'),main=text('div','','ptl-stream-main'),head=text('div','','ptl-row-head'),foot=text('div','','ptl-row-foot'),a=text('a',r.display_name,'ptl-row-name'),view=text('div','','ptl-viewers');
    a.href=r.official_url;a.target='_blank';a.rel='noopener noreferrer';a.title=r.display_name+'\n'+r.title;
-   head.append(serviceIcon(r.provider),a);
+   const fav=button('','ptl-fav',()=>setPref('fav',streamerKey(r),r.display_name,!prefs.fav.has(streamerKey(r))));
+   head.append(fav,serviceIcon(r.provider),a);
    if(r.provider==='youtube'){const note=text('small',r.game_evidence==='reviewed_video'?'管理者確認済み':r.game_evidence==='registered_channel'?'登録配信者':'タイトル推定');foot.append(note);}
    foot.append(text('small',r.language||'言語不明'));
    if(typeof r.player_profile_hash==='string'&&/^#players\/[A-Z]{2}\/(pro|highlevel|streamer)\/[a-z0-9][a-z0-9_-]{0,47}$/.test(r.player_profile_hash)){const link=text('a','','ptl-row-profile');link.append(serviceIcon('profile'),text('span','プロフィール'));link.setAttribute('aria-label',r.display_name+' のユーザープロファイル');link.title='ユーザープロファイル';link.href=(location.pathname.endsWith('/live-m.html')?'sp.html':'pc.html')+r.player_profile_hash;link.target='_blank';link.rel='noopener noreferrer';foot.append(link);}
+   const hide=button('非表示','ptl-row-hide',()=>setPref('hide',streamerKey(r),r.display_name,true));
+   hide.setAttribute('aria-label',r.display_name+' を自分の画面で非表示にする');
    main.append(head,text('p',r.title),foot);
    const viewer=text('strong',viewerLabel(r)),elapsed=text('span',elapsedLabel(r),'ptl-row-elapsed'),frame=thumbnail(r);
-   view.append(text('small','視聴者数','ptl-sr'),viewer,text('small','配信時間','ptl-sr'),elapsed);
-   item.append(frame,main,view);cardParts.set(item,{viewer,elapsed,frame,imageKey:imageKey(r)});return item;
+   view.append(text('small','視聴者数','ptl-sr'),viewer,text('small','配信時間','ptl-sr'),elapsed,hide);
+   item.append(frame,main,view);cardParts.set(item,{viewer,elapsed,frame,fav,imageKey:imageKey(r)});return item;
   });
-  $('live-count').textContent=available?'件数：'+rows.length:'';
-  $('live-filter-summary').textContent=available?rows.length+'件の配信を表示':'';
-  showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang),status.partial);
+  renderHidden();
+  $('live-count').textContent='件数：'+(available?rows.length:'—');
+  $('live-filter-summary').textContent=available?rows.length+'件の配信を表示'+(hidden?'（非表示 '+hidden+'件）':''):'';
+  showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang||hidden),status.partial);
   renderRecent([...(enabled&&activeProvider()&&!twitchAvailable?['twitch']:[]),...(ytActive()&&!youtubeAvailable?['youtube']:[])],q,lang);
  }
  async function readBounded(response){
@@ -426,7 +470,7 @@
   const m=monotonic(),box=$('live-empty');
   if(lastTwitchObservation&&confirmed&&age()>=TTL+WAIT_CAP){lastTwitchObservation=null;render();}
   if(now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
-     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.()).notice)render();
+     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.()).notice))render();
   else{
    const hint=$('live-recheck');
    if(hint&&!hint.hidden){
