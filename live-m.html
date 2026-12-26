@@ -17,8 +17,9 @@
 <div class="ptl-listhead"><h2 id="live-list-title">全配信一覧</h2><span id="live-count" class="ptl-note"></span></div><p id="live-status" class="ptl-note" role="status"></p><p id="live-observed" class="ptl-note"></p><p id="live-filter-summary" class="ptl-sr" aria-live="polite"></p>
 <div id="live-streams" class="ptl-streams"></div><div id="live-empty" class="ptl-empty" role="status"><h3 id="live-empty-title">現在表示できる配信情報はありません</h3><p id="live-empty-detail"></p><p id="live-recheck" hidden aria-hidden="true"></p></div>
 <section id="live-past" class="ptl-past" aria-labelledby="live-past-title" hidden>
- <div class="ptl-past-head"><h2 id="live-past-title">配信履歴</h2><small>過去30日・Twitch</small></div>
+ <div class="ptl-past-head"><h2 id="live-past-title">配信履歴</h2><small>過去30日</small></div>
  <p class="ptl-past-info">鉄拳8の配信開始から、一覧で最後に確認できた時刻までを日本時間で表示します。実際の終了時刻とは異なる場合があります。現在の配信状況は上の一覧で確認できます。配信者名はチャンネル、配信タイトルはアーカイブ一覧を開きます。</p>
+ <div class="ptl-past-platforms" role="group" aria-label="配信サービスで絞り込む"><button type="button" data-history-provider="all" aria-pressed="true">全配信</button><button type="button" data-history-provider="youtube" aria-pressed="false">YouTube</button><button type="button" data-history-provider="twitch" aria-pressed="false">Twitch</button><button type="button" data-history-provider="chzzk" aria-pressed="false">CHZZK</button></div>
  <div class="ptl-past-tools"><label><span class="ptl-sr">配信者で絞り込む</span><select id="live-past-channel" aria-label="配信者で絞り込む"><option value="">配信者：すべて</option></select></label><button type="button" id="live-past-all" hidden>すべての配信者を表示</button></div>
  <div id="live-past-summary" aria-live="polite"></div>
  <table class="ptl-past-table"><colgroup><col class="c-name"><col class="c-title"><col class="c-when"><col class="c-len"></colgroup>
@@ -28,7 +29,7 @@
  <p id="live-past-status" role="status"></p>
  <nav id="live-past-pages" aria-label="配信履歴のページ" hidden></nav>
 </section>
-<link rel="stylesheet" href="assets/pt-live/history01.css?v=2"><script defer src="assets/pt-live/history01.js?v=3"></script>
+<link rel="stylesheet" href="assets/pt-live/history01.css?v=3"><script defer src="assets/pt-live/history01.js?v=4"></script>
 </div></main>
 <dialog id="a-menu-dialog" class="a-menu-dialog mn-panel" aria-labelledby="a-menu-title" data-menu-theme="gold"><div class="mn-body"><p id="a-menu-title" class="mn-ttl">MENU</p><nav class="mn-links" aria-label="ページ一覧"><button type="button" data-go="login" data-menu-href="m.html?ptmobile=1#login"><span class="en">Login</span><b>ログイン</b></button>
 <button type="button" data-go="home" data-menu-href="m.html?ptmobile=1#home"><span class="en">Top</span><b>トップ</b></button>

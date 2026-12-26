@@ -45,3 +45,9 @@
  #pt-live .ptl-past-jump{margin-left:0;width:100%;justify-content:center}
  #pt-live .ptl-past-fact{min-width:0;flex:1 1 40%}
 }
+
+#pt-live .ptl-past-platforms{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#pt-live .ptl-past-platforms button{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid var(--ptl-frame);border-radius:8px;background:var(--ptl-bg);color:var(--ptl-text);cursor:pointer}
+#pt-live .ptl-past-platforms button[aria-pressed=true]{border-color:var(--ptl-accent);color:var(--ptl-accent);font-weight:700}
+#pt-live .ptl-past-service{display:inline-block;font-size:11px;font-weight:700;margin-right:6px;color:var(--ptl-sub)}
+#pt-live .ptl-past-service[data-provider=youtube]{color:#ef5350}
