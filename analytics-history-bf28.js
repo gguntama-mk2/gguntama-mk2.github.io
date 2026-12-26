@@ -82,7 +82,16 @@
   const jp={ALISA:'アリサ',ANNA:'アンナ','ARMOR KING':'アーマーキング',ASUKA:'飛鳥',AZUCENA:'アズセナ',BOB:'ボブ',BRYAN:'ブライアン',CLAUDIO:'クラウディオ',CLIVE:'クライヴ','DEVIL JIN':'デビル仁',DRAGUNOV:'ドラグノフ',EDDY:'エディ',FAHKUMRAM:'ファーカムラム',FENG:'フェン',HEIHACHI:'平八',HWOARANG:'ファラン','JACK-8':'ジャック8',JIN:'仁',JUN:'準',KAZUYA:'一八',KING:'キング',KUMA:'クマ',KUNIMITSU:'州光',LARS:'ラース',LAW:'ロウ',LEE:'リー',LEO:'レオ',LEROY:'リロイ',LIDIA:'リディア',LILI:'リリ',MIARY_ZO:'ミアリズ','MIARY ZO':'ミアリズ',NINA:'ニーナ',PANDA:'パンダ',PAUL:'ポール',RAVEN:'レイヴン',REINA:'麗奈','ROGER JR.':'ロジャーJr',SHAHEEN:'シャヒーン',STEVE:'スティーブ',VICTOR:'ヴィクター',XIAOYU:'シャオユウ',YOSHIMITSU:'吉光','YUJIRO HANMA':'範馬勇次郎',ZAFINA:'ザフィーナ'};
   const charName=id=>Object.prototype.hasOwnProperty.call(jp,id)?jp[id]:id;
   const findName=(id,q)=>String(id).toLowerCase().includes(q.toLowerCase())||charName(id).includes(q)||(id==='YUJIRO HANMA'&&'範馬勇次郎'.includes(q))||(id==='ROGER JR.'&&('ロジャーJr.'.toLowerCase().includes(q.toLowerCase())||'ロジャージュニア'.includes(q)));
-  function roster(){return [...new Set([...Object.keys(window.PT_STAT_EYES||{}),...sorted('usage').map(r=>r.id),...sorted('win').map(r=>r.id)])].sort((a,b)=>a.localeCompare(b,'en'));}
+  // NF05.1: skip redundant sorting; compare the complete ordered input so late
+  // image-map additions, metric changes and transient rank views stay correct.
+  let rosterInput=null,rosterOrder=null;
+  function roster(){
+    const ids=[...new Set([...Object.keys(window.PT_STAT_EYES||{}),...sorted('usage').map(r=>r.id),...sorted('win').map(r=>r.id)])];
+    if(!rosterInput||ids.length!==rosterInput.length||ids.some((id,i)=>id!==rosterInput[i])){
+      rosterInput=ids;rosterOrder=ids.slice().sort((a,b)=>a.localeCompare(b,'en'));
+    }
+    return rosterOrder.slice();
+  }
   const joinCache=new WeakMap();
   function joined(){if(!active.scope)return [];if(joinCache.has(active.scope))return joinCache.get(active.scope);const u=sorted('usage'),w=sorted('win'),wm=new Map(w.map((r,i)=>[r.id,{...r,rank:i+1}])),um=new Map(u.map((r,i)=>[r.id,{...r,rank:i+1}]));const rows=[...new Set([...um.keys(),...wm.keys()])].map(id=>({id,u:um.get(id),w:wm.get(id)}));joinCache.set(active.scope,rows);return rows;}
   function rankedRoster(){const map=new Map(joined().map(r=>[r.id,r]));return roster().map(id=>map.get(id)||{id});}
@@ -810,7 +819,7 @@
   function periodCommit(doc,kind,anchor,gen,keepMatrix=false,keepDetail=false){const oldDoc=active.doc,oldScope=active.scope,oldChosen=chosen;for(const id of ['detail-dialog','matrix-dialog'])if(!(keepMatrix&&id==='matrix-dialog')&&!(keepDetail&&id==='detail-dialog'))closeDialog(id);clearCharacter();const apply=(d,s)=>{clearTimeout(active.expiresTimer);active.expiresTimer=null;active.doc=d;active.scope=s;buildConditions();render();periodLabels();if(!d.periodMeta){const remaining=Date.parse(d.expires)-Date.now();if(remaining>0)active.expiresTimer=setTimeout(enforceExpiry,Math.min(remaining+50,2147483647));}};try{apply(doc,doc.scopes.find(s=>s.scope.patch===oldScope?.scope.patch)||doc.scopes[0]);}catch(e){chosen=oldChosen;try{if(oldDoc&&oldScope)apply(oldDoc,oldScope);else clearData('集計未提供');}catch(_){clearData('集計表示に失敗');}throw e;}pstate.shown=kind;pstate.anchor=anchor;pstate.generation=gen;trendReset();}
   async function periodSelect(kind,anchor=null,reload=false,matrixGuard=null,detailGuard=null){
     if(pstate.initializing)return;const seq=++pstate.seq;pstate.controller?.abort();const controller=new AbortController();pstate.controller=controller;pstate.requested=kind;pstate.busy=true;periodControls();periodStatus(PERIOD_LABEL[kind]+'：保存済み集計を確認中…（現在の表示を維持）');const timer=setTimeout(()=>controller.abort(),15000);
-    try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal,BF39_HISTORY?BF39_INDEX:undefined));pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const gen=idx.entries[anchor];
+    try{let idx=pstate.index;if(!idx||reload){idx=periodIndex(await periodRead(BF39_HISTORY?'index-bf28-fixed.json':'index.json',INDEX_CAP,controller.signal,BF39_HISTORY?BF39_INDEX:undefined));pcheck(seq===pstate.seq&&!controller.signal.aborted);pstate.index=idx;periodDates(idx);refreshFreshness();}anchor=anchor||idx.latest;pcheck(pdate(anchor)&&Object.prototype.hasOwnProperty.call(idx.entries,anchor));const gen=idx.entries[anchor];
       if(pstate.generation===gen&&pstate.shown===kind){pcheck((!matrixGuard||matrixGuard())&&(!detailGuard||detailGuard()));periodStatus(PERIOD_LABEL[kind]+'：確認済みの選択期間を表示中');return true;}
       const base='generations/'+gen+'/',manifest=periodManifest(await periodRead(base+'manifest.json',16384,controller.signal,{sha256:gen}),anchor),name=kind+'.json';
       const data=await periodRead(base+name,PERIOD_CAP,controller.signal,manifest.files[name]);
@@ -849,7 +858,7 @@
     periodStatus(active.doc?'日：最新日次集計を表示中。保存日一覧を確認中…':'最新日次集計未提供。保存日一覧を確認中…');
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
     try{
-      const idx=periodIndex(await periodRead('index.json',INDEX_CAP,controller.signal,BF39_HISTORY?BF39_INDEX:undefined));pcheck(!controller.signal.aborted);
+      const idx=periodIndex(await periodRead(BF39_HISTORY?'index-bf28-fixed.json':'index.json',INDEX_CAP,controller.signal,BF39_HISTORY?BF39_INDEX:undefined));pcheck(!controller.signal.aborted);
       periodDates(idx);pstate.index=idx;refreshFreshness();
       periodStatus(active.doc?'日：取得済みの最新日次集計を表示中。保存日を選択できます。':'最新日次集計未提供。保存済み期間を選択してください。');
     }catch(_){
