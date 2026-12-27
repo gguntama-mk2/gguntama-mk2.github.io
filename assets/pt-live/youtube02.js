@@ -24,18 +24,22 @@
   finally{try{await reader.cancel();}catch(_){}reader.releaseLock();}
  }
  function create({enabled,onChange,fetcher=fetch,mono=()=>performance.now(),wall=()=>Date.now(),hidden=()=>document.hidden}){
-  let data=null,origin=0,loading=false,next=0,highestStamp=-1,lastServed=-1,version=0,lastWall=wall(),lastMono=mono(),retired=false,membership=null,busy=false,failures=0;
+  let data=null,origin=0,loading=false,next=0,highestStamp=-1,lastServed=-1,version=0,lastWall=wall(),lastMono=mono(),retired=false,membership=null,busy=false,failures=0,quick=0,settled=false;
+  // The server refuses, without waiting, when two reads meet. Ask again soon, twice at most.
+  const QUICK=[2500,6000];
+  const connecting=()=>enabled&&!fresh()&&(quick>0||!settled);
   const fresh=()=>!!data&&mono()-origin<TTL*1000;
   function clear(){if(data){data=null;version++;onChange();}}
   function checkClock(){const w=wall(),m=mono();if(w-lastWall-(m-lastMono)>2000||w<lastWall){retired=true;clear();}lastWall=w;lastMono=m;}
   function canRefresh(){return enabled&&!hidden()&&!loading&&mono()>=next;}
   async function load(){
    checkClock();if(!canRefresh())return;
-   const started=mono(),startedWall=wall();next=started+INTERVAL;loading=true;
+   const started=mono(),startedWall=wall();next=started+INTERVAL;loading=true;let refused=false;
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const response=await fetcher(ENDPOINT,{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal});
     if(response.status===503){
+     refused=true;
      const marker=await bounded(response,503);
      checkClock();
      if(!controller.signal.aborted&&fresh()&&data.scope&&marker.schema==='pt-youtube-live-display/2'&&marker.published===false&&marker.status==='BUSY'&&marker.scope_tag===data.scope&&Array.isArray(marker.items)&&marker.items.length===0){
@@ -50,12 +54,16 @@
     const candidate=started-(p.served-p.stamp)*1000;
     if(p.stamp===highestStamp)origin=Math.min(origin,candidate);else origin=candidate;
     if(mono()-origin>=TTL*1000)throw Error('expired');
-    highestStamp=p.stamp;lastServed=p.served;membership=key;retired=false;busy=false;failures=0;data=p;version++;
-   }catch(_){busy=false;data=null;version++;failures=Math.min(4,failures+1);next=started+Math.min(INTERVAL,60000*2**(failures-1));}
+    highestStamp=p.stamp;lastServed=p.served;membership=key;retired=false;busy=false;failures=0;quick=0;settled=true;data=p;version++;
+   }catch(_){
+    busy=false;data=null;version++;
+    if(refused&&!failures&&quick<QUICK.length){next=mono()+QUICK[quick++]+Math.floor(Math.random()*1000);}
+    else{quick=0;settled=true;failures=Math.min(4,failures+1);next=started+Math.min(INTERVAL,60000*2**(failures-1));}
+   }
    finally{clearTimeout(timer);loading=false;onChange();}
   }
   function tick(active){checkClock();if(data&&!fresh()){retired=true;clear();}if(active)void load();}
-  return {enabled,load,tick,canRefresh,available:fresh,busy:()=>busy&&fresh(),rows:()=>fresh()?data.rows:[],stamp:()=>fresh()?data.stamp:null,generation:()=>version};
+  return {enabled,load,tick,canRefresh,available:fresh,connecting,busy:()=>busy&&fresh(),rows:()=>fresh()?data.rows:[],stamp:()=>fresh()?data.stamp:null,generation:()=>version};
  }
  const api={parse,thumbnail,bounded,create};
  if(typeof module==='object'&&module.exports)module.exports=api;

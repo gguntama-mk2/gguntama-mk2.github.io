@@ -240,11 +240,11 @@
  function updateControls(){
   refresh.disabled=!enabled||(!(activeProvider()&&!loading&&monotonic()-lastAttempt>=COOLDOWN&&monotonic()>=retryAt)&&!(ytActive()&&yt.canRefresh()));
  }
- function availability(twitchExpected,youtubeExpected,twitchAvailable,youtubeAvailable,twitchWaiting,youtubeBusy){
+ function availability(twitchExpected,youtubeExpected,twitchAvailable,youtubeAvailable,twitchWaiting,youtubeBusy,youtubeConnecting){
   const partial=(twitchExpected&&!twitchAvailable)||(youtubeExpected&&!youtubeAvailable);
   const notices=[];
-  if(twitchExpected&&!twitchAvailable)notices.push(twitchWaiting?'Twitch：次の確認待ち':'Twitch：現在確認できません');
-  if(youtubeExpected&&!youtubeAvailable)notices.push('YouTube：現在確認できません');
+  if(twitchExpected&&!twitchAvailable)notices.push(twitchWaiting?'Twitch：次の確認待ち':!confirmed&&!problem?'Twitch：確認中':'Twitch：現在確認できません');
+  if(youtubeExpected&&!youtubeAvailable)notices.push(youtubeConnecting?'YouTube：確認中':'YouTube：現在確認できません');
   else if(youtubeExpected&&youtubeBusy)notices.push('YouTube：前回確認済み・再確認中');
   return {partial,notice:notices.join(' / ')};
  }
@@ -263,7 +263,7 @@
   }else if(pending){
    state='waiting';title='次の配信確認を待っています';
    detail='最新の情報が届くと、ここに自動で表示します。';
-  }else if(active&&!confirmed&&loading&&!problem){
+  }else if(active&&!confirmed&&loading&&!problem||!activeProvider()&&ytActive()&&yt.connecting?.()){
    state='loading';title='読み込み中';detail='しばらくお待ちください。';
   }else if(active){
    state='unavailable';title='配信情報を確認できません';
@@ -393,7 +393,7 @@
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=listTitles[provider];
   $('live-twitch-status').textContent='Twitch';
-  const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,waiting(),yt?.busy?.());
+  const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,waiting(),yt?.busy?.(),yt?.connecting?.());
   $('live-status').textContent=noticeFor(status.notice);
   const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
   const matched=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
@@ -470,7 +470,7 @@
   const m=monotonic(),box=$('live-empty');
   if(lastTwitchObservation&&confirmed&&age()>=TTL+WAIT_CAP){lastTwitchObservation=null;render();}
   if(now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
-     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.()).notice))render();
+     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.(),yt?.connecting?.()).notice))render();
   else{
    const hint=$('live-recheck');
    if(hint&&!hint.hidden){

@@ -23,7 +23,7 @@
   return {...d,schema:'pt-live-history/2',items:d.items.map(r=>({...r,provider:'twitch'})),channels:d.channels.map(r=>({...r,provider:'twitch',login:'twitch:'+r.login})),available:{twitch:true,youtube:false,chzzk:false}};
  }
  async function read(r){
-  if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Error('response');
+  if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Object.assign(Error('response'),{refused:r.status===503});
   const rd=r.body.getReader(),dec=new TextDecoder('utf-8',{fatal:true});let n=0,s='';
   try{for(;;){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error('size');s+=dec.decode(value,{stream:true});}return JSON.parse(s+dec.decode());}
   finally{try{await rd.cancel();}catch(_){}rd.releaseLock();}
@@ -68,7 +68,16 @@
     d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));
    }else{
     const query='?page='+q.page+'&provider='+q.provider+(q.channel?'&channel='+encodeURIComponent(q.channel):'');
-    try{d=await request(API+query);}
+    try{
+     try{d=await request(API+query);}
+     catch(e){
+      // Refused because another read was in progress: one more try before the Twitch-only fallback.
+      if(!e.refused||c.signal.aborted)throw e;
+      await new Promise(done=>setTimeout(done,2000+Math.floor(Math.random()*1000)));
+      if(c.signal.aborted)throw e;
+      d=await request(API+query);
+     }
+    }
     catch(e){if(q.provider!=='all'||c.signal.aborted||q.channel.startsWith('youtube:'))throw e;d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
    }
    if(id!==epoch)return;
@@ -193,6 +202,10 @@
   if(p===provider&&last){if(busy){stopPending();$('live-past-status').textContent=lastNote;}return;}
   const v=views.get(p)||{channel:'',page:1};load(v.page,true,{provider:p,channel:v.channel,page:v.page});
  });
- box.hidden=false;load(1);
- timer=setInterval(()=>{if(!document.hidden&&!busy)load(page,false,null,true);},REFRESH);
+ // Start after the LIVE list so the two do not ask the server at the same moment (also at each refresh).
+ box.hidden=false;$('live-past-status').textContent='読み込み中…';
+ setTimeout(()=>{
+  if(!last&&!busy)load(page);
+  timer=setInterval(()=>{if(!document.hidden&&!busy)load(page,false,null,true);},REFRESH);
+ },1500);
 })();
