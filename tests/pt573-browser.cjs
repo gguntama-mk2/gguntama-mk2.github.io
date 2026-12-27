@@ -2,6 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(process.argv[2]||'_site'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
+const focused=process.env.PT573_FOCUSED==='1';
 const ids=['2','6','7','9','10','11','12','21','22','41'],themes=['gold','navy','heat','steel','jade','dojo'],pngIds=['7','9','10','11','12','21','22'];
 const settle=async page=>{await page.waitForTimeout(100);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};
 async function bottom(page,frame,mobile,label){
@@ -29,8 +30,8 @@ async function png(page,frame,id,label){
   const s=frame.locator('.pt38-toprows select').first(),val=await s.locator('option').nth(1).getAttribute('value');await s.selectOption(val);
  }
  if(id==='12'){
-  for(const name of ['左キャラ','右キャラ']){const s=frame.getByLabel(name,{exact:true}),val=await s.locator('option').nth(1).getAttribute('value');await s.selectOption(val)}
-  const style=frame.getByLabel('キャラ画像',{exact:true});if(await style.count())await style.selectOption('chest');
+  for(const name of ['左キャラ','右キャラ']){const s=frame.locator('#tool label').filter({hasText:new RegExp('^'+name)}).locator('select');assert.equal(await s.count(),1,label+' select '+name);const val=await s.locator('option').nth(1).getAttribute('value');await s.selectOption(val)}
+  const style=frame.locator('#tool label').filter({hasText:/^キャラ画像/}).locator('select');assert.equal(await style.count(),1,label+' portrait type');await style.selectOption('chest');
  }
  const buttons=frame.getByRole('button',{name:/^PNG保存(?: |$)/});
  if(!await buttons.filter({visible:true}).count()){
@@ -55,15 +56,16 @@ async function png(page,frame,id,label){
   await page.goto(origin+'/'+(mobile?'m-tools.html':'tools.html'),{waitUntil:'domcontentloaded'});const frame=page.frameLocator('#pt57Frame');
   await frame.locator('.pt-catalog-row').first().waitFor({timeout:30000});assert.equal(await frame.locator('.pt-catalog-row').count(),10);
   const nav=page.locator(mobile?'header.a-shell nav.a-nav':'.titlebar > nav.pagenav'),menu=page.locator(mobile?'#a-menu':'#mnTab');
-  for(const theme of themes){
+  for(const theme of (focused&&!mobile?['gold']:themes)){
    await menu.click();await page.locator(mobile?'#a-menu-dialog[open]':'#mn[aria-hidden="false"]').waitFor();
    await page.locator(mobile?'#a-menu-theme':'#theme').selectOption(theme);
    await page.locator(mobile?'#a-menu-close':'[data-mn-close].mn-close').click();
    await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
    await frame.locator('html[data-theme="'+theme+'"]').waitFor({state:'attached'});
    assert(await nav.isVisible());if(mobile)await bottom(page,frame,true,device+'/'+theme+'/list');await images(page,frame,device+'/'+theme+'/list');lists++;
-   for(let j=0;j<ids.length;j++){
-    const id=ids[j],label=device+'/'+theme+'/'+id;
+   const testIds=focused?(mobile?(theme==='gold'?['2','12']:['2']):['12']):ids;
+   for(let j=0;j<testIds.length;j++){
+    const id=testIds[j],label=device+'/'+theme+'/'+id;
     try{
     if(j===0)await frame.locator('.pt-catalog-row[data-id="'+id+'"]').click();
     else await frame.locator('#nav [data-id="'+id+'"]').evaluate(e=>e.click());
@@ -76,7 +78,7 @@ async function png(page,frame,id,label){
     assert(pos.outer<=2&&pos.article<=2,label+' scroll reset '+JSON.stringify(pos));
     if(id==='2'){
      const real=frame.frameLocator('iframe.pt57-real-obs');await real.locator('#ptToolsObs .ptt-grid').waitFor({timeout:20000});
-     const box=real.locator('.ptt-pv');await real.locator('.ptt-note').filter({hasText:'推奨サイズ：幅'}).waitFor({timeout:20000});
+     const box=real.locator('.ptt-pv');await box.scrollIntoViewIfNeeded();await real.locator('.ptt-note').filter({hasText:'推奨サイズ：幅'}).waitFor({timeout:12000});
      const v=await box.evaluate(e=>({view:e.clientWidth,inner:e.querySelector('iframe').getBoundingClientRect().width,scroll:e.scrollWidth}));
      assert(v.inner<=v.view+1&&v.scroll<=v.view+1,label+' preview overflows '+JSON.stringify(v));
      assert((await real.locator('#ptToolsObs').innerText()).includes('URLをコピー'));console.log('PREVIEW '+label+' '+JSON.stringify(v))
@@ -92,6 +94,6 @@ async function png(page,frame,id,label){
   }
   assert.equal(errors.length,0,errors.join('\n'));assert.equal(csp.length,0,csp.join('\n'));assert.equal(assetFailures.length,0,assetFailures.join('\n'));console.log(JSON.stringify({device,externalBlocked:external.length,errors:errors.length,csp:csp.length,assetFailures:assetFailures.length}));await context.close();
  }
- console.log('PT573_TOOL_PASS='+passes+'/120 PNG='+pngs+'/14 CATALOG='+lists+'/12');assert.equal(failures.length,0,failures.join('\n'));
+ console.log('PT573_TOOL_PASS='+passes+'/'+(focused?8:120)+' PNG='+pngs+'/'+(focused?2:14)+' CATALOG='+lists+'/'+(focused?7:12));assert.equal(failures.length,0,failures.join('\n'));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});

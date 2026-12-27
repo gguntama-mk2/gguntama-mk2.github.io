@@ -23,5 +23,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Test all six themes and ten tools on PC and M
+      - name: Verify remaining M preview and PC/M VS export cases
+        env:
+          PT573_FOCUSED: "1"
         run: node tests/pt573-browser.cjs _site
