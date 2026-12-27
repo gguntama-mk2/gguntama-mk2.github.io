@@ -58,7 +58,8 @@
     "pt-ocr/",
     "wavu/",
     "backfill-history/",
-    "recorder-data/"
+    "recorder-data/",
+    "assets/pt-tools/v57/"
   ],
   "verbatim_files": [
     "js/26.js"
@@ -68,7 +69,29 @@
     "404.html",
     "admin-polls.html"
   ],
-  "visit_pages": ["pc.html", "m.html", "sp.html", "match-stats.html", "m-stats.html", "statistics.html", "m-statistics.html", "analytics.html", "m-analytics.html", "analytics-history-bf28.html", "m-analytics-history-bf28.html", "live.html", "live-m.html", "tools.html", "m-tools.html", "community-polls.html", "m-community-polls.html", "kaitai.html", "about.html", "privacy.html", "terms.html"],
+  "visit_pages": [
+    "pc.html",
+    "m.html",
+    "sp.html",
+    "match-stats.html",
+    "m-stats.html",
+    "statistics.html",
+    "m-statistics.html",
+    "analytics.html",
+    "m-analytics.html",
+    "analytics-history-bf28.html",
+    "m-analytics-history-bf28.html",
+    "live.html",
+    "live-m.html",
+    "tools.html",
+    "m-tools.html",
+    "community-polls.html",
+    "m-community-polls.html",
+    "kaitai.html",
+    "about.html",
+    "privacy.html",
+    "terms.html"
+  ],
   "notice_js": "/*! (c) PROJECT T. 無断転載・改変・再配布禁止 / All rights reserved. */\n",
   "must_exist": [
     "index.html",
@@ -83,7 +106,10 @@
     "checksheet-base.json",
     "combos-live.json",
     "wavu/stats-snapshot.json",
-    "wavu/periods/index.json"
+    "wavu/periods/index.json",
+    "assets/pt-tools/v57/app.html",
+    "assets/pt-tools/v57/app-m.html",
+    "tools-obs-editor57.html"
   ],
   "search_pages": [
     {
@@ -107,8 +133,8 @@
     {
       "pc": "tools.html",
       "m": "m-tools.html",
-      "title": "鉄拳8 戦績ジェネレーター｜配信・OBS用の戦績表示 | PROJECT T",
-      "description": "TEKKEN ID を入れるだけで、鉄拳8のその日の勝敗や段位を配信画面（OBS）に出せる無料の戦績ジェネレーターです。"
+      "title": "鉄拳8 便利ツール｜戦績・自己紹介カード・Tier表 | PROJECT T",
+      "description": "鉄拳8の戦績ジェネレーター、ボタン入力オーバーレイ、自己紹介カード、Tier表、相性表、大会順位画像など10種類の便利ツール。"
     },
     {
       "pc": "live.html",

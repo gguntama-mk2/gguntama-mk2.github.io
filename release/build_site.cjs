@@ -120,6 +120,16 @@ function guardHtml(f, s) {
     if (Buffer.byteLength(out) > Buffer.byteLength(raw) + 400) out = k === 'html' ? out : raw;
     fs.writeFileSync(dst, out); stat[k][0]++; stat[k][1] += Buffer.byteLength(raw); stat[k][2] += Buffer.byteLength(out);
   }
+  const pt57 = require('./pt57_assets.cjs');
+  stat.pt57 = {assets: pt57.expand(ROOT, OUT)};
+  try { stat.pt57.statistics = pt57.statistics(ROOT, OUT); }
+  catch (e) {
+    // Previously accepted, explicitly dated snapshot; future statistics problems must not block unrelated site releases.
+    const f = fs.readFileSync(path.join(ROOT, 'release/pt57/stats-fallback.js'));
+    if (crypto.createHash('sha256').update(f).digest('hex') !== '8bee381dcacb3b955c7ad83ef5231238a57c22f9ecd2df453cdf1a500f3e6720') fail('PT57 fallback checksum');
+    fs.writeFileSync(path.join(OUT, 'assets/pt-tools/v57/stats-current.js'), f);
+    stat.pt57.statistics = {state:'fallback', asOf:'2026-12-25', reason:String(e.message).slice(0,180)};
+  }
   for (const f of cfg.must_exist) if (!fs.existsSync(path.join(OUT, f))) fail('missing ' + f);
   for (const f of cfg.exclude_files) if (!tracked.includes(f)) stat.notes.push({ file: f, note: 'exclude entry no longer exists' });
   console.log(JSON.stringify(stat, null, 1));

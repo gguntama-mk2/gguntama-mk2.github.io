@@ -1,0 +1,860 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wL+yqvApUlBWBDcidFIzp7Za73HQGq0eH/rF88tf/D0='; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>PROJECT T ボタン入力オーバーレイ</title><style>:root{--bg:#121317;--line:#454750;--text:#f2f3f6;--accent:#f1c25d}
+*{box-sizing:border-box}
+body{margin:0;font:600 15px/1.35 system-ui,sans-serif;color:var(--text);background:transparent}
+.obs-input{padding:8px;border:1px solid var(--line);border-top:2px solid var(--accent);background:#111216f5;display:grid;gap:5px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.obs-key{border-radius:2px;display:grid;place-items:center;padding:10px 1px;background:linear-gradient(#383a3f,#1b1c1f 80%);box-shadow:inset 0 1px #ffffff17,0 1px #000;border:1px solid var(--line);font:800 clamp(14px,2.45vw,26px)/1.25 system-ui,sans-serif}
+.obs-key.pressed{background:var(--accent);color:var(--bg);border-color:#fff0b4}
+#status{background:var(--bg);font-size:12px;color:#d4d4d4;padding:4px 8px}
+@media(min-width:601px){.pt03-input-strip{grid-template-columns:repeat(12,minmax(0,1fr))}}
+html,body,#keys{height:100%;width:100%;overflow:hidden;background:transparent}#status{display:none}
+.pt33-device{display:block;width:100%;height:100%;overflow:hidden;user-select:none}
+</style><style id="pt37-fonts">:root{--pt37-ui:"Corporate Logo Rounded ver3 Bold","Corporate Logo Rounded ver3","Corporate Logo Rounded","コーポレート・ロゴ（ラウンド）ver3","Yu Gothic UI","Meiryo","Noto Sans CJK JP",sans-serif;--pt37-en:"OPTIEngeEtienne","OPTI Enge Etienne","Corporate Logo Rounded ver3 Bold","Corporate Logo Rounded ver3","Corporate Logo Rounded","コーポレート・ロゴ（ラウンド）ver3","Yu Gothic UI","Meiryo","Noto Sans CJK JP",sans-serif}html body,html .obs-key{font-family:var(--pt37-ui);font-weight:400}</style></head><body><main id="keys"></main><div id="status"></div><script type="application/json" id="pt-input-state">null</script><script>
+ (()=>{'use strict';
+ const fail=m=>{throw Error(m)};
+ const el=(tag,props={},...children)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k in e)e[k]=v;else e.setAttribute(k,v);}e.append(...children);return e};
+let clean=[];
+function dispose(){for(const f of clean.splice(0))try{f()}catch{}}
+function on(target,type,fn){target.addEventListener(type,fn);clean.push(()=>target.removeEventListener(type,fn))}
+// Keyboard geometry uses key-centre coordinates in the SVG viewBox. Each record
+// can be rebound, moved and resized independently, including the Japanese keys.
+const keyLayouts34={
+ jis:'日本語 109キー',us:'英語 104キー',tkl:'日本語 テンキーレス',tklus:'英語 テンキーレス',
+ compact:'コンパクト 60%',ortho:'格子配列',split:'左右分割',game:'方向＋12ボタン',numpad:'テンキー'
+};
+const keyLegends34={
+ Escape:'ESC',Backquote:'\x60',Minus:'-',Equal:'=',Backspace:'BACK',Tab:'TAB',
+ BracketLeft:'[',BracketRight:']',Backslash:'\\',CapsLock:'CAPS',Semicolon:';',Quote:"'",
+ Comma:',',Period:'.',Slash:'/',Enter:'ENTER',Space:'SPACE',ShiftLeft:'L SHIFT',ShiftRight:'R SHIFT',
+ ControlLeft:'L CTRL',ControlRight:'R CTRL',AltLeft:'L ALT',AltRight:'R ALT',MetaLeft:'L WIN',MetaRight:'R WIN',ContextMenu:'MENU',
+ PrintScreen:'PRT',ScrollLock:'SCR',Pause:'PAUSE',Insert:'INS',Delete:'DEL',Home:'HOME',End:'END',PageUp:'PGUP',PageDown:'PGDN',
+ ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',
+ IntlYen:'¥',IntlRo:'\\',IntlBackslash:'＜＞',NonConvert:'無変換',Convert:'変換',KanaMode:'かな',
+ Lang1:'かな',Lang2:'英数',Lang3:'カナ',Lang4:'ひら',Lang5:'半/全',
+ NumLock:'NUM',NumpadEnter:'ENTER',NumpadDecimal:'.',NumpadSubtract:'−',NumpadAdd:'+',NumpadDivide:'/',NumpadMultiply:'×',
+ NumpadEqual:'=',NumpadComma:',',NumpadParenLeft:'(',NumpadParenRight:')',NumpadBackspace:'BS',
+ AudioVolumeMute:'MUTE',AudioVolumeDown:'VOL−',AudioVolumeUp:'VOL+',MediaPlayPause:'PLAY',MediaStop:'STOP',MediaTrackNext:'NEXT',MediaTrackPrevious:'PREV',
+ BrowserBack:'BACK',BrowserForward:'FWD',BrowserHome:'WEB',BrowserRefresh:'RLD',BrowserSearch:'FIND',BrowserFavorites:'FAV',BrowserStop:'STOP',
+ Help:'HELP',Again:'AGAIN',Cut:'CUT',Copy:'COPY',Paste:'PASTE',Find:'FIND',Undo:'UNDO',Select:'SEL',Open:'OPEN',Props:'PROP',
+ LaunchMail:'MAIL',LaunchApp1:'APP1',LaunchApp2:'APP2',MediaSelect:'MEDIA',Eject:'EJECT',Fn:'FN',FnLock:'FN LK',Hyper:'HYPER',Super:'SUPER'
+};
+const keyCodes34=[
+ ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ',l=>'Key'+l),...Array.from('1234567890',l=>'Digit'+l),
+ ...Array.from({length:24},(_,n)=>'F'+(n+1)),...Array.from('0123456789',l=>'Numpad'+l),...Object.keys(keyLegends34)
+];
+function keyName34(code){
+ if(typeof code!=='string'||!code)return '—';
+ return Object.hasOwn(keyLegends34,code)?keyLegends34[code]:code.replace(/^(Key|Digit|Numpad(?=[0-9]))/,'');
+}
+function keyboardSize34(layout='jis'){
+ const [w,h]=({tkl:[18.5,6.5],tklus:[18.5,6.5],compact:[15,5],ortho:[12,5],split:[15,5.5],game:[8,3],numpad:[4,5]})[layout]||[22.75,6.5];
+ return [w*60+40,h*60+40];
+}
+function keyboardParts34(layout='jis'){
+ const keys=[],padCodes=['KeyZ','KeyX','KeyC','KeyV','KeyA','KeyS','KeyD','KeyF','','','','','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ const jis=layout==='jis'||layout==='tkl';
+ const jp={Backquote:'半/全',Equal:'^',BracketLeft:'@',BracketRight:'[',Quote:':',Backslash:']'};
+ function place(k,x,y,w=1,h=1){
+  const label=(jis&&jp[k])||keyName34(k);
+  keys.push({x:20+Math.round(60*(x+w/2)),y:20+Math.round(60*(y+h/2)),w:Math.round(w*60)-4,h:Math.round(h*60)-4,key:k,pad:padCodes.indexOf(k),homeKey:k,homePad:padCodes.indexOf(k),label,color:'',hidden:false});
+ }
+ function row(y,items,x=0){
+  for(const item of items){
+   const [k,w=1,h=1]=Array.isArray(item)?item:[item];
+   if(k)place(k,x,y,w,h);x+=w;
+  }
+ }
+ const letters=s=>Array.from(s,l=>'Key'+l),digits=Array.from('1234567890',l=>'Digit'+l);
+ function num(x,y){
+  row(y,['NumLock','NumpadDivide','NumpadMultiply','NumpadSubtract'],x);
+  row(y+1,['Numpad7','Numpad8','Numpad9',['NumpadAdd',1,2]],x);
+  row(y+2,['Numpad4','Numpad5','Numpad6'],x);
+  row(y+3,['Numpad1','Numpad2','Numpad3',['NumpadEnter',1,2]],x);
+  row(y+4,[['Numpad0',2],'NumpadDecimal'],x);
+ }
+ if(layout==='numpad'){num(0,0);return keys}
+ if(layout==='game'){
+  row(0,['ArrowUp'],1);row(1,['ArrowLeft','ArrowDown','ArrowRight']);
+  ['QWER','ASDF','ZXCV'].forEach((s,i)=>row(i,letters(s),4));return keys
+ }
+ if(layout==='ortho'||layout==='split'){
+  const split=layout==='split',pairs=[
+   ['Escape',...digits,'Backspace'],
+   ['Tab',...letters('QWERTYUIOP'),'BracketLeft'],
+   ['ControlLeft',...letters('ASDFGHJKL'),'Semicolon','Enter'],
+   ['ShiftLeft',...letters('ZXCVBNM'),'Comma','Period','Slash','ShiftRight'],
+   ['MetaLeft','AltLeft','NonConvert','CapsLock','Backquote','Space','Convert','AltRight','ArrowLeft','ArrowDown','ArrowUp','ArrowRight']
+  ];
+  pairs.forEach((list,y)=>{row(y,list.slice(0,6));row(y,list.slice(6),split?9:6)});
+  if(split)for(const p of keys){
+   const c=Math.round((p.x-50)/60);
+   p.y+=[22,15,4,0,6,13,0,0,0,13,6,0,4,15,22][c];
+   if(p.key==='Space'||p.key==='Convert')p.h+=18,p.y+=9;
+  }
+  return keys;
+ }
+ const compact=layout==='compact',t=compact?0:1.5;
+ if(!compact){
+  place('Escape',0,0);
+  for(let j=0;j<12;j++)place('F'+(j+1),2+j+Math.floor(j/4)/2,0);
+  row(0,['PrintScreen','ScrollLock','Pause'],15.5);
+  row(t,['Insert','Home','PageUp'],15.5);
+  row(t+1,['Delete','End','PageDown'],15.5);
+  place('ArrowUp',16.5,t+3);
+  row(t+4,['ArrowLeft','ArrowDown','ArrowRight'],15.5);
+  if(layout==='jis'||layout==='us')num(18.75,t);
+ }
+ row(t,[compact?'Escape':'Backquote',...digits,'Minus','Equal',...(jis?['IntlYen','Backspace']:[['Backspace',2]])]);
+ row(t+1,[['Tab',1.5],...letters('QWERTYUIOP'),'BracketLeft','BracketRight',...(jis?[[null,.25],['Enter',1.25,2]]:[['Backslash',1.5]])]);
+ row(t+2,[['CapsLock',1.75],...letters('ASDFGHJKL'),'Semicolon','Quote',jis?'Backslash':['Enter',2.25]]);
+ row(t+3,[['ShiftLeft',2.25],...letters('ZXCVBNM'),'Comma','Period','Slash',...(jis?['IntlRo',['ShiftRight',1.75]]:[['ShiftRight',2.75]])]);
+ row(t+4,jis?[['ControlLeft',1.25],'MetaLeft',['AltLeft',1.25],['NonConvert',1.25],['Space',3.75],['Convert',1.25],'KanaMode','AltRight','MetaRight','ContextMenu',['ControlRight',1.25]]:
+ [['ControlLeft',1.25],['MetaLeft',1.25],['AltLeft',1.25],['Space',6.25],['AltRight',1.25],['MetaRight',1.25],['ContextMenu',1.25],['ControlRight',1.25]]);
+ return keys;
+}
+// Calculate pan from the actual free space, after scaling. The cached value
+// contains only the last image's intrinsic aspect ratio and its data URL.
+let artFrameCache35=null;
+function artRatio35(src){
+ if(artFrameCache35?.src===src)return artFrameCache35.ratio;
+ const a=Uint8Array.from(atob(src.split(',')[1]),s=>s.charCodeAt(0));
+ const {w,h}=photoInfo34(a,true);
+ artFrameCache35={src,ratio:w/h};
+ return w/h;
+}
+// Size the *uncut* original first. Only the deck's own path clips the picture.
+// Offsets describe the visible rectangle within the original, from -100 to +100.
+function coverFrame36(s,x,y,w,h){
+ const r=artRatio35(s.art),z=s.artZoom/100;
+ const width=Math.max(w,h*r)*z,height=Math.max(h,w/r)*z;
+ const left=(width-w)*((100+s.artX)/200),top=(height-h)*((100+s.artY)/200);
+ return {x:x-left,y:y-top,width,height,preserveAspectRatio:'xMidYMid meet'};
+}
+function artFrame35(s,id,x,y,w,h){
+ const zoom=s.artZoom/100;
+ if(s.artFit==='cover'||(s.artFit==='crop'&&!s.photo)){
+  if(id==='keys')return coverFrame36(s,7,6,w-14,h-12);
+  return coverFrame36(s,x,y,w,h);
+ }
+ if(s.artFit==='crop'){
+  // Legacy device photo calibration is independent of a top-plate skin.
+  return {x:x+w*((1-zoom)/2+s.artX/200),y:y+h*((1-zoom)/2+s.artY/200),width:w*zoom,height:h*zoom,preserveAspectRatio:'xMidYMid meet'};
+ }
+ const safe={
+  deck:[26,20,928,393],
+  keys:[14,13,w-28,h-26],
+  shellCut:[121,117,658,259],
+  padCut:[343,104,214,120]
+ }[id];
+ if(safe)[x,y,w,h]=safe;
+ const r=artRatio35(s.art),k=Math.min(1,Math.max(.1,zoom));
+ const width=Math.min(w,h*r)*k,height=Math.min(h,w/r)*k;
+ const freeX=Math.max(0,w-width),freeY=Math.max(0,h-height);
+ const u=v=>Math.min(1,Math.max(0,(v+100)/200));
+ return {x:x+freeX*u(s.artX),y:y+freeY*u(s.artY),width,height,preserveAspectRatio:'xMidYMid meet'};
+}
+function photoInfo34(a,restoring=false){
+ const d=new DataView(a.buffer,a.byteOffset,a.byteLength),end=a.length;
+ const code=(i,n)=>String.fromCharCode(...a.subarray(i,i+n));
+ const invalid=()=>{throw Error('画像が壊れているか、形式を判別できません。')};
+ const still=()=>{throw Error('アニメーション画像は静止画にしてから選んでください。')};
+ let mime,w=0,h=0;
+ if(end<24)invalid();
+ if(code(0,8)==='\x89PNG\r\n\x1a\n'){
+  mime='image/png';
+  if(d.getUint32(8)!==13||code(12,4)!=='IHDR')invalid();
+  w=d.getUint32(16);h=d.getUint32(20);
+  let data=false,done=false;
+  for(let i=8;i+12<=end;){
+   const tag=code(i+4,4),next=i+12+d.getUint32(i);
+   if(next>end||(tag==='IHDR'&&i!==8))invalid();
+   if(tag==='acTL'||tag==='fcTL'||tag==='fdAT')still();
+   if(tag==='IDAT')data=true;
+   if(tag==='IEND'){done=next===end&&next===i+12;break}
+   i=next;
+  }
+  if(!data||!done)invalid();
+ }else if(code(0,3)==='\xff\xd8\xff'){
+  mime='image/jpeg';
+  if(d.getUint16(end-2)!==0xffd9)invalid();
+  let scan=false;
+  for(let i=2;i<end-2;){
+   if(a[i]!==255)invalid();
+   while(i<end&&a[i]===255)i++;
+   const tag=a[i++];
+   if(i+2>end)invalid();
+   const len=d.getUint16(i);
+   if(len<2||i+len>end-2)invalid();
+   if(tag===0xda){scan=true;break}
+   if(tag>=0xc0&&tag<=0xcf&&![0xc4,0xc8,0xcc].includes(tag)){
+    if(w||h||len<8)invalid();h=d.getUint16(i+3);w=d.getUint16(i+5);
+   }
+   i+=len;
+  }
+  if(!scan)invalid();
+ }else if(code(0,4)==='RIFF'&&code(8,4)==='WEBP'){
+  mime='image/webp';
+  if(d.getUint32(4,true)!==end-8)invalid();
+  let cw=0,ch=0,i=12;
+  while(i+8<=end){
+   const tag=code(i,4),n=d.getUint32(i+4,true),p=i+8;
+   if(p+n>end)invalid();
+   if(tag==='ANIM'||tag==='ANMF')still();
+   if(tag==='VP8X'){
+    if(n!==10||i!==12)invalid();
+    if(a[p]&2)still();
+    cw=1+a[p+4]+256*a[p+5]+65536*a[p+6];ch=1+a[p+7]+256*a[p+8]+65536*a[p+9];
+   }
+   if(tag==='VP8 '){
+    if(w||n<10||code(p+3,3)!=='\x9d\x01\x2a')invalid();
+    w=d.getUint16(p+6,true)&16383;h=d.getUint16(p+8,true)&16383;
+   }
+   if(tag==='VP8L'){
+    if(w||n<5||a[p]!==47)invalid();const bits=d.getUint32(p+1,true);
+    w=1+(bits&16383);h=1+((bits>>>14)&16383);
+   }
+   i=p+n+(n&1);
+  }
+  if(i!==end||(cw&&(w!==cw||h!==ch)))invalid();
+ }else throw Error('PNG・JPEG・WebP の静止画を選んでください。');
+ if(!w||!h)invalid();
+ if(w>8192||h>8192||w*h>32000000)throw Error('長辺8192px以内、3200万画素以内の画像を選んでください。');
+ if(restoring&&Math.max(w,h)>1920)throw Error('設定内の画像が大きすぎます。画像ファイルから選び直してください。');
+ return {mime,w,h};
+}
+
+let pt34KeyboardSerial=0;
+function drawKeyboard34(view,s){
+ const uid='pt34kb'+(++pt34KeyboardSerial)+'_';
+ const [W,H]=keyboardSize34(s.keyLayout), svgNS='http://www.w3.org/2000/svg';
+ const base=s.board||'#24272c',cap=s.button||'#33363e',glow=s.glow||'#ffbc32';
+ const make=(p,tag,attrs={},t)=>{
+  const n=document.createElementNS?document.createElementNS(svgNS,tag):document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+  if(t!==undefined)n.textContent=t;
+  if(p)p.append(n);return n;
+ };
+ const svg=make(null,'svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':keyLayouts34[s.keyLayout]||'キーボード','data-layout':'keys'});
+ svg.classList.add('pt33-device');
+ const defs=make(svg,'defs'),box=(p,x,y,w,h,r,f,c='none',sw=1)=>make(p,'rect',{x,y,width:w,height:h,rx:r,fill:f,stroke:c,'stroke-width':sw});
+ const path=(p,d,stroke,opacity=1)=>make(p,'path',{d,stroke,fill:'none',opacity});
+ const rgb=h=>[1,3,5].map(n=>parseInt(h.slice(n,n+2),16));
+ const tone=(c,b)=>'#'+rgb(c).map(v=>Math.round(v+(b>0?255-v:v)*b).toString(16).padStart(2,'0')).join('');
+ function ink(c){
+  const [r,g,b]=rgb(c).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b>.18?'#0b0c10':'#fafbff'
+ }
+ function grad(id,c,stops){
+  const node=make(defs,'linearGradient',{id:uid+id,x1:0,x2:0,y1:0,y2:1});
+  for(const [offset,f]of stops)make(node,'stop',{offset,'stop-color':tone(c,f)});
+  return 'url(#'+uid+id+')'
+ }
+ const bezel=grad('rim',base,[[0,.78],[.025,.14],[.27,-.42],[.85,-.72],[1,.44]]);
+ const metal=grad('shell',base,[[0,.28],[.18,.08],[.45,-.16],[.84,.04],[1,-.24]]);
+ box(svg,1,2,W-2,H-3,13,'#101216','#16171a',2);
+ box(svg,2,1,W-4,H-6,13,bezel,'#12141a',2);
+ box(svg,6,5,W-12,H-10,10,s.finish==='metal'?metal:base,'#101117',1.5);
+ if(s.finish==='carbon'){
+  const pattern=make(defs,'pattern',{id:uid+'Carbon',width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(38)'});
+  for(const [x,y] of [[0,0],[6,6]]){
+   box(pattern,x,y,6,6,0,tone(base,-.34));
+   path(pattern,'M'+x+' '+(y+1)+'h5m-5 2h5',tone(base,.3),.72);
+  }
+  box(svg,6,5,W-12,H-10,10,'url(#'+uid+'Carbon)');
+ }
+ if(s.art){
+  const clip=make(defs,'clipPath',{id:uid+'Mask'});box(clip,7,6,W-14,H-12,10,'#ffffff');
+  const p=make(svg,'g',{'clip-path':'url(#'+uid+'Mask)',opacity:(s.artAlpha??100)/100});
+  make(p,'image',{href:s.art,...artFrame35(s,'keys',0,0,W,H),'pointer-events':'none'});
+ }
+ for(const cx of [14,W-14])for(const cy of [14,H-15]){
+  make(svg,'circle',{cx,cy,r:3.6,fill:'#13141a',stroke:'#a7aab2','stroke-width':.75});
+  path(svg,'M'+(cx-1.8)+' '+(cy+1.8)+'l3.6 -3.6','#91979f');
+ }
+ const faceCache=new Map(),keys=[];
+ function surface(c){
+  if(s.finish==='matte')return c;
+  if(!faceCache.has(c))faceCache.set(c,grad('cap'+faceCache.size,c,[[0,.22],[.12,.07],[.6,0],[1,-.2]]));
+  return faceCache.get(c);
+ }
+ const font="'Corporate Logo Rounded ver3 Bold','Corporate Logo Rounded ver3','Corporate Logo Rounded','コーポレート・ロゴ（ラウンド）ver3','Yu Gothic UI','Meiryo','Noto Sans CJK JP',sans-serif";
+ if(!s.art&&(s.keyLayout==='jis'||s.keyLayout==='us')){
+  const plate=make(svg,'g',{'pointer-events':'none',opacity:.84});
+  box(plate,W-260,30,238,40,5,tone(base,-.16),tone(base,.28),1.3);
+  make(plate,'text',{x:W-141,y:57,'font-size':18,'font-weight':700,'font-family':font,'text-anchor':'middle','letter-spacing':3,fill:ink(base)},'PROJECT T');
+ }
+ s.parts.forEach((o,i)=>{
+  if(o.hidden)return;
+  const w=o.w,h=o.h,c=o.color||cap,r=Math.min(6,w/5,h/5);
+  const k=make(svg,'g',{transform:'translate('+(o.x-w/2)+' '+(o.y-h/2)+')','data-key33':i,'aria-label':o.label+' '+o.key});
+  box(k,0,0,w,h,r,tone(c,-.66),tone(c,-.75),1.6);
+  const face=box(k,2,1,Math.max(1,w-4),Math.max(1,h-6),r,surface(c),tone(c,.36),1.2);
+  face.classList.add('keycap34');
+  const title=o.label||keyName34(o.key),tWidth=Array.from(title).reduce((a,v)=>a+(/[^\x00-\x7F]/.test(v)?1:/[MW]/.test(v)?1.05:/[I1]/.test(v)? .54 : .82),0);
+  const size=Math.max(.5,Math.min(28,h*.5,(w-10)/Math.max(tWidth,.72)));
+  const legend=make(k,'text',{x:w/2,y:h*.5+size*.35-2,'font-size':size,'font-family':font,'text-anchor':'middle','font-weight':700,fill:ink(c)},title);
+  if((o.key==='KeyF'||o.key==='KeyJ')&&w>=30)path(k,'M'+(w/2-6)+' '+(h-10)+'h12',ink(c),.5);
+  keys.push({i,k,face,c,legend,down:false});
+ });
+ view.replaceChildren(svg);
+ return function light(pressed){
+  for(const item of keys){
+   const {i,k,face,c,legend}=item,down=!!pressed[i];if(down===item.down)continue;
+   item.down=down;k.classList.toggle('pressed',down);
+   face.setAttribute('fill',down?glow:surface(c));
+   face.setAttribute('stroke',down?tone(glow,.75):tone(c,.36));
+   face.setAttribute('stroke-width',down?2.2:1.2);
+   legend.setAttribute('fill',ink(down?glow:c));
+  }
+ };
+}
+
+function deviceSize34(layout){
+ if(layout==='ps'||layout==='xbox')return [900,540];
+ if(layout==='strip')return [1536,82];
+ if(layout==='grid')return [1152,158];
+ return [980,468];
+}
+function deviceParts34(layout,count=16){
+ const move=(x,y,w,h=w)=>({x,y,w,h}),pad=layout==='ps'||layout==='xbox',ps=layout==='ps',a=[];
+ if(layout==='grid'||layout==='strip'){
+  const n=layout==='strip'?count:Math.ceil(count/2),w=deviceSize34(layout)[0]/n;
+  for(let i=0;i<count;i++)a.push(move(Math.round(w*(i%n+.5)),(i<n?41:117),Math.floor(w)-7,66));
+ }else if(pad){
+  const x=ps?173:322,y=ps?220:334;
+  a.push(move(x,y-51,45,50),move(x,y+51,45,50),move(x-51,y,50,45),move(x+51,y,50,45));
+  const u=ps?725:712,v=ps?216:213;
+  a.push(move(u,v+67,64),move(u+67,v,64),move(u-67,v,64),move(u,v-67,64));
+  a.push(move(187,74,126,38),move(713,74,126,38),move(187,29,108,38),move(713,29,108,38));
+  a.push(move(ps?268:365,ps?148:221,ps?42:58,44),move(ps?632:535,ps?148:221,ps?42:58,44));
+  a.push(move(ps?304:176,ps?334:200,72),move(596,334,72),move(450,ps?308:138,60),move(450,ps?168:257,66,40));
+  a.push(move(110,350,70,44),move(790,350,70,44),move(92,417,70,44),move(808,417,70,44));
+  for(let i=0;i<10;i++)a.push(move(302+(i%5)*74,437+Math.floor(i/5)*60,66,42));
+ }else{
+  if(layout==='leverless')a.push(move(312,311,101),move(228,169,79),move(144,205,79),move(317,159,79));
+  else if(layout==='mix')a.push(move(212,153,72),move(212,233,72),move(132,233,72),move(292,233,72));
+  else a.push(move(208,93,50,38),move(208,341,50,38),move(84,217,38,50),move(332,217,38,50));
+  const xs=[472,584,696,808],ys=[168,133,142,167];
+  [6,7,9,11,4,5,8,10].forEach((k,j)=>{const q=j%4;a[k]=move(xs[q]-(j>3?16:0),ys[q]+(j>3?104:0),87)});
+  const extra=layout==='leverless'?[[200,328,65],[424,367,68],[546,365,68],[64,222,57],[385,100,51],[891,213,58],[136,362,53],[76,355,50]]:[[391,358,67],[556,347,69],[701,354,66],[853,368,63],[382,120,57],[891,213,58],[136,362,53],[76,355,50]];
+  for(const [x,y,r] of extra)a.push(move(x,y,r));
+  for(let i=0;i<10;i++)a.push(move(886-i*69,49,56,30));
+  a.push(move(62,112,50),move(135,109,52));
+ }
+ return a.slice(0,count);
+}
+let pt34DeviceSerial=0;
+function drawDevice34(view,s){
+ const k=s.layout,ps=k==='ps',pad=ps||k==='xbox',rows=k==='grid'||k==='strip';
+ const [W,H]=deviceSize34(k),ns='http://www.w3.org/2000/svg',uid='pt34d'+(++pt34DeviceSerial)+'_';
+ const add=(p,t,attrs={},str)=>{
+  const n=document.createElementNS(ns,t);
+  for(const [a,b] of Object.entries(attrs))if(a==='class')n.classList.add(b);else n.setAttribute(a,b);
+  if(str!=null)n.textContent=str;
+  if(p)p.append(n);return n;
+ };
+ const svg=add(null,'svg',{class:'pt33-device',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':({ps:'PSコントローラー',xbox:'Xbox コントローラー',leverless:'レバーレス',stick:'アーケードコントローラー',mix:'MIXBOX',grid:'2段グリッド',strip:'横一列'})[k],'data-layout':k});
+ const defs=add(svg,'defs'),ref=name=>'url(#'+uid+name+')';
+ const g=(p,x=0,y=0)=>add(p,'g',{transform:'translate('+x+' '+y+')'});
+ const rect=(p,x,y,width,height,rx,fill,stroke='none',sw=1)=>add(p,'rect',{x,y,width,height,rx,fill,stroke,'stroke-width':sw});
+ const dot=(p,cx,cy,r,fill,stroke='none',sw=1)=>add(p,'circle',{cx,cy,r,fill,stroke,'stroke-width':sw});
+ const path=(p,d,fill='none',stroke='none',sw=1)=>add(p,'path',{d,fill,stroke,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const text=(p,x,y,str,size=17,color='#e9ebef',wt=700)=>add(p,'text',{x,y:y+size*.33,'text-anchor':'middle','font-family':'"Corporate Logo Rounded ver3 Bold","Corporate Logo Rounded ver3","Corporate Logo Rounded","コーポレート・ロゴ（ラウンド）ver3","Yu Gothic UI","Meiryo","Noto Sans CJK JP",sans-serif','font-size':size,'font-weight':wt,fill:color},str);
+ const mix=(hex,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-t)+b*t).toString(16).padStart(2,'0')).join('');
+ const ink=hex=>[1,3,5].reduce((v,j,i)=>v+parseInt(hex.slice(j,j+2),16)*[.25,.61,.14][i],0)>148?'#11151b':'#f4f6f9';
+ const gradient=(id,cols,rad=false)=>{
+  const gr=add(defs,rad?'radialGradient':'linearGradient',rad?{id:uid+id,cx:'.30',cy:'.20',r:'.91'}:{id:uid+id,x2:'.07',y2:1});
+  cols.forEach(([offset,c,alpha])=>add(gr,'stop',{offset,'stop-color':c,'stop-opacity':alpha??1}));return ref(id);
+ };
+ const deck=s.board,base=s.button,shine=s.glow;
+ const edge=gradient('edge',[[0,'#f8faff'],[.1,'#838993'],[.43,'#353942'],[.74,'#8d929d'],[1,'#e7eaf0']]);
+ const dark=gradient('dark',[[0,'#444851'],[.4,'#20242a'],[.85,'#12141a'],[1,'#0a0d14']]);
+ const steel=gradient('steel',[[0,'#161b22'],[.25,'#8b93a4'],[.49,'#dfe9f3'],[.58,'#fbfbfd'],[.7,'#858b9c'],[1,'#090d11']]);
+ const reflection=gradient('air',[[0,'#ffffff',.27],[.22,'#ffffff',.01],[.76,'#10121b',.07],[1,'#080b0d',.35]]);
+ const board=s.finish==='matte'?deck:gradient('shell',[[0,mix(deck,255,.21)],[.3,deck],[.77,mix(deck,0,.11)],[1,mix(deck,0,.36)]]);
+ const carbon=add(defs,'pattern',{width:12,height:12,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)',id:uid+'carbon'});
+ rect(carbon,0,0,6,6,0,'#ffffff').setAttribute('opacity',.061);
+ rect(carbon,6,6,6,6,0,'#000000').setAttribute('opacity',.16);
+ const metal=add(defs,'pattern',{width:35,height:6,patternUnits:'userSpaceOnUse',id:uid+'brush'});
+ path(metal,'M0 0.5 H35 M0 4 H35','none','#fff',.54).setAttribute('opacity',.09);
+ const lightInk=ink(shine),muted=ink(deck);
+ function skin(id,x,y,w,h,shape){
+  const clip=add(defs,'clipPath',{id:uid+id});shape(clip,'#fff');
+  const mask=add(svg,'g',{'clip-path':ref(id)});
+  rect(mask,x,y,w,h,0,board);
+  if(s.finish!=='matte')rect(mask,x,y,w,h,0,ref(s.finish==='carbon'?'carbon':'brush'));
+  if(s.art){
+   add(mask,'image',{href:s.art,...artFrame35(s,id,x,y,w,h),opacity:(s.artAlpha??100)/100,'pointer-events':'none'});
+  }
+  if(s.finish!=='matte')rect(mask,x,y,w,h,0,reflection);
+ }
+ const stickMotions=[];let stickDX,stickDY;
+ if(pad){
+  const shell=ps?'M175 92 Q450 76 725 92 C808 93 831 177 868 321 Q916 505 855 522 C804 537 743 395 653 382 Q607 381 545 380 L355 380 Q293 381 247 382 C157 395 96 537 45 522 Q-16 505 32 321 C69 177 92 93 175 92Z':'M176 93 Q450 77 724 93 C812 93 830 162 854 255 C911 470 876 528 821 518 Q787 511 715 428 C697 407 667 399 626 400 H274 C233 399 203 407 185 428 Q113 511 79 518 C24 528 -11 470 46 255 C70 162 88 93 176 93Z';
+  path(g(svg,0,5),shell,'#08090d','#0c0f15',6);
+  path(svg,shell,board,'#11141b',4);
+  skin('shellCut',0,76,900,455,(p,f)=>path(p,shell,f));
+  path(svg,'M70 203 Q109 97 181 96 Q450 81 719 96 Q791 97 830 203','none','#fff',3).setAttribute('opacity',.28);
+  if(ps){
+   path(svg,'M122 444 Q185 307 228 288 Q261 272 284 93 L616 93 Q639 272 672 288 Q715 307 778 444 Q702 365 638 390 Q602 405 559 386 H341 Q298 405 262 390 Q198 365 122 444Z',dark,'#11131c',2);
+   path(svg,'M279 101 L308 216 Q318 242 349 242 H551 Q582 242 592 216 L621 101','#5590f7','#222e4b',2);
+   const touch='M290 97 Q450 86 610 97 L584 208 Q578 231 552 232 H348 Q322 231 316 208Z';
+   path(svg,touch,'#222','#121922',7);
+   skin('padCut',290,90,320,145,(p,f)=>path(p,touch,f));
+   path(svg,touch,'none',edge,2);
+   for(let j=0;j<3;j++)for(let n=j-5;n<=5-j;n++)dot(svg,450+n*10,251+j*8,2.3,'#080a0e');
+   rect(svg,430,353,40,7,4,'#888d98');rect(svg,437,364,26,2,1,'#6c9eed');
+  }else{
+   path(svg,'M332 90 Q450 66 568 90 Q532 185 450 185 Q368 185 332 90',dark,'#090b11',2);
+   path(svg,'M357 96 Q450 88 543 96','none','#f2f5fa',1.8).setAttribute('opacity',.27);
+   path(svg,'M57 245 Q82 304 154 329 Q194 345 201 395 L107 490 Q11 567 57 245 M843 245 Q818 304 746 329 Q706 345 699 395 L793 490 Q889 567 843 245','#02050c').setAttribute('opacity',.18);
+  }
+  if(s.parts.length<17)text(svg,450,ps?309:137,'PT',26,'#eceff5',800);
+  if(s.parts.length>22)rect(svg,255,405,390,s.parts.length>27?124:65,19,dark,'#646b78',2);
+  for(const [x,y,left]of [[ps?304:176,ps?334:200,true],[596,334,false]]){
+   dot(svg,x,y,61,'#22252c','#676b77',2);dot(svg,x,y,54,'#080a0f','#13171d',3);
+   const u=g(svg);if(left)stickMotions.push([u,10]);
+   dot(u,x,y,42,dark,'#050609',3);dot(u,x,y,34,'#15181e','#70757e',1.6);dot(u,x,y,30,dark,'#06080b');
+  }
+  const x=ps?173:322,y=ps?220:334;
+  if(ps)dot(svg,x,y,82,mix(deck,0,.18),mix(deck,255,.4),2);
+  else {dot(svg,x,y,86,dark,'#101216',4);dot(svg,x,y,80,'#0f1219',edge,2)}
+ }else if(!rows){
+  rect(svg,9,21,962,437,30,'#080b11','#040407',4);
+  rect(svg,8,11,964,433,27,dark,edge,2);
+  rect(svg,11,6,958,422,24,edge,'#25282e',2);
+  rect(svg,18,12,944,409,18,'#101115','#131720',3);
+  skin('deck',19,13,942,407,(p,f)=>rect(p,19,13,942,407,17,f));
+  for(const x of [40,940])for(const y of [34,401]){
+   dot(svg,x,y,8,'#111319','#a8aeb6',1.1);dot(svg,x,y,6,edge);
+   path(svg,'M'+(x-3.4)+' '+(y+3.4)+'l6.8 -6.8','none','#2a303a',2);
+  }
+  text(svg,128,49,'PROJECT T',18,muted,850).setAttribute('opacity',.82);
+  if(k==='stick'){
+   dot(svg,208,217,92,'#11131a',edge,2);dot(svg,208,217,85,dark,'#020307',3);
+   dot(svg,208,217,70,'#161921','#363b44',2);dot(svg,208,217,54,dark,'#090a0e',2);
+   dot(svg,208,217,36,'#090b10','#555d65',2);
+   const lever=g(svg);stickMotions.push([lever,25]);
+   rect(lever,193,157,30,74,13,steel,'#050608',2);
+   const ball=g(lever,208,181);
+   dot(ball,4,9,61,'#05060b').setAttribute('opacity',.55);
+   if(s.wood){
+    const wood=s.ball;
+    dot(ball,0,0,61,wood,mix(wood,0,.7),3);
+    dot(add(defs,'clipPath',{id:uid+'wood'}),0,0,60,'#fff');
+    const grain=add(ball,'g',{'clip-path':ref('wood')});
+    const veins=add(grain,'g',{transform:'rotate(-16)'});
+    const layers=[mix(wood,255,.11),mix(wood,0,.27),mix(wood,255,.28),mix(wood,0,.5),mix(wood,255,.07),mix(wood,255,.36),mix(wood,0,.32),wood];
+    for(let j=0;j<33;j++){
+     const y=-71*Math.cos(j*Math.PI/32),dy=(i)=>-71*Math.cos(i*Math.PI/32)-y;
+     const span=dy(j+1),bend=16+y*.08;
+     const d='M-72 '+y+'Q-16 '+(y+bend*1.74)+' 72 '+y;
+     path(veins,d+'v'+span+'Q-16 '+(y+span+bend*1.74)+' -72 '+(y+span)+'Z',layers[j%8],layers[j%8],.85);
+     path(veins,d,'none',mix(wood,0,.58),j%3===0?1.1:.57);
+     path(veins,'M-72 '+(y+span*.4)+' Q-16 '+(y+span*.55+bend*1.74)+' 72 '+(y+span*.36),'none',mix(wood,255,.62),.52);
+    }
+    dot(ball,0,0,61,gradient('varnish',[[0,'#fff6cf',.59],[.36,'#fff2d7',.01],[.69,'#2c1307',.2],[.9,'#2a1107',.78],[1,'#472511',.5]],true),mix(wood,0,.6),1.8);
+   }else dot(ball,0,0,61,gradient('sphere',[[0,mix(s.ball,255,.79)],[.15,mix(s.ball,255,.41)],[.38,s.ball],[.79,mix(s.ball,0,.56)],[.97,mix(s.ball,0,.81)],[1,s.ball]],true),mix(s.ball,0,.67),2);
+   add(ball,'ellipse',{cx:-22,cy:-36,rx:17,ry:8,fill:'#fff',opacity:'.53',transform:'rotate(-23 -22 -36)'});
+   path(ball,'M26 49 Q51 36 54 9','none','#fff',2).setAttribute('opacity',.31);
+  }
+ }
+ if(rows&&s.art){
+  const clip=add(defs,'clipPath',{id:uid+'rows36'});rect(clip,0,0,W,H,0,'#fff');
+  const background=add(svg,'g',{'clip-path':ref('rows36')});
+  add(background,'image',{href:s.art,...artFrame35(s,'rows',0,0,W,H),opacity:s.artAlpha/100,'pointer-events':'none'});
+ }
+ const parts=[],gradients=new Map();
+ const cap=color=>{
+  if(s.finish==='matte')return color;
+  if(!gradients.has(color))gradients.set(color,gradient('btn'+gradients.size,[
+   [0,mix(color,255,.26)],[.24,mix(color,255,.07)],[.73,color],[1,mix(color,0,.38)]
+  ]));return gradients.get(color);
+ };
+ const glyphs={'×':'M-11 -11L11 11M11 -11L-11 11','○':'M-14 0a14 14 0 1 0 28 0a14 14 0 1 0 -28 0','□':'M-12 -12H12V12H-12Z','△':'M0 -15L15 11H-15Z'};
+ const legends={'×':'#8bc9ff','○':'#ff8c87','□':'#ffadd5','△':'#79eaca',A:'#91e850',B:'#ff6357',X:'#6dbbff',Y:'#f8dd47'};
+ s.parts.forEach(({x,y,w,h,label,color,hidden},i)=>{
+  if(hidden)return;
+  const part=g(svg,x,y),m=Math.min(w,h),r=m/2,t=String(label??''),dir=i<4&&['↑','↓','←','→'].includes(t);
+  const c=color||base,fg=ink(c),outline=ink(c)==='#11151b'?mix(c,0,.4):mix(c,255,.48);
+  part.setAttribute('data-key33',String(i));part.setAttribute('aria-label',t);
+  part.classList.add('pt34-part');
+  if(pad&&i===14)stickMotions.push([part,10,x,y]);
+  const colors=[];
+  function active(node,attr,on){
+   colors.push([node,attr,on,node.getAttribute(attr)]);
+  }
+  let face;
+  if(k==='stick'&&i<4){
+   const rot=add(part,'g',{transform:'rotate('+[0,180,270,90][i]+') scale('+((i<2?w:h)/50)+' '+((i<2?h:w)/38)+')'});
+   const hit=rect(rot,-24,-19,48,38,1,'none');hit.setAttribute('pointer-events','all');
+   face=path(rot,'M-19 12L0 -13L19 12Z',color||mix(c,255,.3),'#10141c',1.75);
+   if(!dir)active(text(part,0,3,t,12,ink(color||mix(c,255,.3))),'fill',lightInk);
+  }else if(pad&&i<4){
+   const rot=add(part,'g',{transform:'rotate('+[0,180,270,90][i]+') scale('+((i<2?w:h)/45)+' '+((i<2?h:w)/50)+')'});
+   const shape=ps?'M-16 -24Q-22 -24 -22 -18 V6 L0 26 L22 6 V-18Q22 -24 16 -24Z':'M-23 -22H23V25L0 40L-23 25Z';
+   path(rot,shape,'#10131a','#0b0d10',4.6);
+   face=path(rot,shape,cap(c),outline,1.5);
+   path(rot,'M-13 -21H13','none','#fff',1.7).setAttribute('opacity',.23);
+  }else if((k==='mix'&&i<4)||rows||(pad&&i>=8&&i!==14&&i!==15&&i!==16)||w!==h){
+   const rad=rows?6:pad&&i>=8?Math.min(16,r-1):8;
+   rect(part,-w/2-1,-h/2-1,w+2,h+4,rad+1,'#0c1018','#565965',1.5);
+   face=rect(part,-w/2+1,-h/2+1,w-2,h-3,rad,cap(c),outline,1.4);
+   path(part,'M'+(-w*.3)+' '+(3-h/2)+'h'+(w*.6),'none','#ffffff',1.4).setAttribute('opacity',.25);
+  }else{
+   dot(part,0,1,r+4,edge,'#0d1017',1.2);dot(part,0,1,r+2,'#070a0d');
+   face=dot(part,0,0,r,cap(c),outline,1.5);
+   if(s.finish!=='matte')path(part,'M'+(-r*.63)+' '+(-r*.65)+' Q0 '+(-r*1.1)+' '+(r*.63)+' '+(-r*.65),'none','#ffffff',1.7).setAttribute('opacity',.31);
+  }
+  face.classList.add('face34');
+  active(face,'fill',shine);active(face,'stroke',mix(shine,255,.64));active(face,'stroke-width','3.2');
+  if(k!=='stick'||i>=4){
+   const sym=pad&&i>=4&&i<=7;
+   const accent=sym&&Object.hasOwn(legends,t)&&fg==='#f4f6f9'&&s.platform!=='nintendo'?legends[t]:fg;
+   if(dir){
+    const arrow=add(part,'g',{transform:'rotate('+[0,180,270,90][i]+') scale('+(m/65)+')'});
+    if(pad)active(path(arrow,'M-14 3L0 -14L14 3Z',accent),'fill',lightInk);
+    else active(path(arrow,'M-13 0L0 -14L13 0M0 -13V15','none',accent,4.2),'stroke',lightInk);
+   }else if(ps&&i===12&&t==='Create'){
+    const icon=path(part,'M-8 -1L-12 -6 M0 -4V-10 M8 -1L12 -6 M-10 6Q0 4 10 6','none',fg,3.5);icon.setAttribute('transform','scale('+(m/42)+')');active(icon,'stroke',lightInk);
+   }else if(ps&&i===13&&t==='Options'){
+    const icon=path(part,'M-10 -6H10M-10 0H10M-10 6H10','none',fg,3.15);icon.setAttribute('transform','scale('+(m/42)+')');active(icon,'stroke',lightInk);
+   }else if(Object.hasOwn(glyphs,t)){
+    const icon=path(part,glyphs[t],'none',accent,3.8);icon.setAttribute('transform','scale('+(m/65)+')');active(icon,'stroke',lightInk);
+   }else {
+    const units=Array.from(t).reduce((v,a)=>v+(a.charCodeAt(0)>255?1:.68),0);
+    const fontSize=Math.min(sym?34:i<12?25:19,m*.49,w*.81/Math.max(1,units));
+    active(text(part,0,-1,t,fontSize,accent,sym?900:700),'fill',lightInk);
+   }
+  }
+  parts.push({part,colors,i,last:false});
+ });
+ view.replaceChildren(svg);
+ return function light(values){
+  for(const entry of parts){
+   const on=!!values[entry.i];if(entry.last===on)continue;
+   entry.last=on;entry.part.classList.toggle('pressed',on);
+   for(const [node,attr,active,normal] of entry.colors)node.setAttribute(attr,on?active:normal);
+  }
+  const dx=Number(!!values[3])-Number(!!values[2]),dy=Number(!!values[1])-Number(!!values[0]);
+  if(dx===stickDX&&dy===stickDY)return;
+  stickDX=dx;stickDY=dy;
+  for(const [node,z,x=0,y=0] of stickMotions)node.setAttribute('transform','translate('+(x+dx*z)+' '+(y+dy*z)+')');
+ };
+}
+
+const devices34={ps:'PSコントローラー',xbox:'Xboxコントローラー',leverless:'レバーレス',stick:'アーケードコントローラー',mix:'MIXBOX',keys:'キーボード',grid:'2段グリッド',strip:'横一列'};
+const platforms34={ps:'PlayStation',nintendo:'任天堂',xbox:'Xbox'};
+const legacyKeys34=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyZ','KeyX','KeyC','KeyV','KeyA','KeyS','KeyD','KeyF','KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'];
+const padMap34=[12,13,14,15,0,1,2,3,4,5,6,7,8,9,10,11,...Array.from({length:16},(_,i)=>16+i)];
+const letters34={
+ ps:['×','○','□','△','L1','R1','L2','R2','Create','Options','L3','R3','PS','Touch','P1','P2','P3','P4'],
+ xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS','Xbox','Share','P1','P2','P3','P4'],
+ nintendo:['B','A','Y','X','L','R','ZL','ZR','−','＋','LS','RS','Home','Capture','GL','GR','P3','P4']
+};
+const name34=(platform,i)=>i<4?['↑','↓','←','→'][i]:(letters34[platform][i-4]||'P'+(i-17));
+const limit34=(n,a,b)=>Math.max(a,Math.min(b,n));
+const size34=s=>s.layout==='keys'?keyboardSize34(s.keyLayout):deviceSize34(s.layout);
+function constrain34(part,dims){
+ const [W,H]=dims, w=limit34(Math.round(part.w),12,W),h=limit34(Math.round(part.h),12,H);
+ return {...part,w,h,x:limit34(Math.round(part.x),Math.ceil(w/2),Math.floor(W-w/2)),y:limit34(Math.round(part.y),Math.ceil(h/2),Math.floor(H-h/2))};
+}
+const pieces34=(l,n,p,k)=>l==='keys'?keyboardParts34(k).map(x=>({...x})) :deviceParts34(l,n).map((r,i)=>({
+ x:r.x,y:r.y,w:r.w,h:r.h,label:name34(p,i),key:legacyKeys34[i]||'',pad:padMap34[i],color:'',hidden:false}));
+function fresh34(layout='ps',mode='keyboard',count,keyLayout='jis'){
+ const platform=layout==='ps'?'ps':'xbox';
+ const board=layout==='ps'?'#dfe3ec':layout==='xbox'?'#363a42':'#393d45';
+ const n=count??(['ps','xbox'].includes(layout)?20:['strip','grid'].includes(layout)?12:16);
+ return {v:3,layout,mode,platform,deviceIndex:-1,axes:true,keyLayout,board,button:'#343842',glow:'#ffbc32',ball:'#cf3027',finish:'metal',wood:false,
+ art:'',artFit:'cover',artAltZoom:90,artX:0,artY:0,artZoom:100,artAlpha:100,photo:false,parts:pieces34(layout,n,platform,keyLayout)};
+}
+function platform34(s,p){
+ // Keep user labels and hardware assignments when changing the legend family.
+ return {...s,platform:p,parts:s.parts.map((r,i)=>s.layout==='keys'||r.label!==name34(s.platform,i)?r:{...r,label:name34(p,i)})};
+}
+function validateArt34(s){
+ if(s==='')return '';
+ if(typeof s!=='string'||s.length>580000||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s))throw Error('画像形式が不正です');
+ const [prefix,body]=s.split(','),bytes=atob(body.slice(0,32));
+ if((prefix.includes('png')&&!bytes.startsWith('\x89PNG\r\n\x1a\n'))||(prefix.includes('jpeg')&&!bytes.startsWith('\xff\xd8\xff'))||(prefix.includes('webp')&&!(bytes.startsWith('RIFF')&&bytes.slice(8,12)==='WEBP')))throw Error('画像と形式が一致しません');
+ return s;
+}
+function inputValid(o){
+ const require34=(cond,msg='設定値を確認してください')=>{if(!cond)throw Error(msg)};
+ const opt=(x,d)=>{require34(typeof x==='string'&&Object.hasOwn(d,x));return x};
+ const rgb=x=>{require34(typeof x==='string'&&/^#[0-9a-fA-F]{6}$/.test(x));return x};
+ const bool=x=>{require34(typeof x==='boolean');return x};
+ const number=(x,l,h)=>{require34(Number.isFinite(x)&&x>=l&&x<=h);return x};
+ const integer=(x,l,h)=>{require34(Number.isInteger(x));return number(x,l,h)};
+ const kc=x=>{require34(typeof x==='string'&&(x===''||/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(x))&&x!=='Unidentified','使用できないキーです');return x};
+ require34(o&&typeof o==='object'&&!Array.isArray(o)&&['keyboard','gamepad'].includes(o.mode));
+ const layout=opt(o.layout===undefined?'grid':o.layout,devices34);
+ if(o.v===undefined&&!o.parts){
+  const r=fresh34(layout,o.mode,12);
+  if(o.axes===false)r.axes=false;
+  for(const k of ['keys','pad'])if(o[k]!==undefined){
+   const a=o[k];require34(Array.isArray(a)&&a.length===12&&new Set(a).size===12);
+   a.forEach(v=>k==='keys'?kc(v):integer(v,0,31));
+  }
+  if(layout==='keys'){
+   const keys=o.keys||legacyKeys34.slice(0,12);
+   for(const p of r.parts){const i=keys.indexOf(p.key);p.pad=i<0?-1:(o.pad||padMap34)[i]}
+  }else r.parts.forEach((p,i)=>{if(o.pad)p.pad=o.pad[i];if(o.keys)p.key=o.keys[i]});
+  return r;
+ }
+ require34(o.v===3&&['metal','matte','carbon'].includes(o.finish)&&Array.isArray(o.parts));
+ // The old crop moved a pre-clipped image. Reopen skins with the full source.
+ const legacyFit=o.artFit===undefined;
+ const requested=legacyFit?(o.photo?'crop':'cover'):opt(o.artFit,{fit:true,crop:true,cover:true});
+ const artFit=requested==='fit'?'fit':o.photo?'crop':'cover';
+ const zoomFit=artFit==='fit';
+ const artZoom=integer(o.artZoom,zoomFit?10:100,zoomFit?100:300);
+ const artAltZoom=integer(o.artAltZoom??(zoomFit?100:90),zoomFit?100:10,zoomFit?300:100);
+ const s={v:3,layout,mode:o.mode,keyLayout:opt(o.keyLayout,keyLayouts34),platform:opt(o.platform,platforms34),deviceIndex:integer(o.deviceIndex,-1,15),axes:bool(o.axes),
+  board:rgb(o.board),button:rgb(o.button),glow:rgb(o.glow),ball:rgb(o.ball),finish:o.finish,wood:bool(o.wood),art:validateArt34(o.art),
+  artX:integer(o.artX,-100,100),artY:integer(o.artY,-100,100),artFit,artZoom,artAltZoom,artAlpha:integer(o.artAlpha,0,100),photo:bool(o.photo)&&!!o.art};
+ if(s.art)artRatio35(s.art);
+ const [W,H]=size34(s);
+ integer(o.parts.length,layout==='keys'?1:12,layout==='keys'?180:32);
+ s.parts=o.parts.map(p=>{
+  require34(p&&typeof p.label==='string'&&p.label.length<=24&&!/[<>\u0000-\u001f\u007f]/.test(p.label));
+  return {x:number(p.x,0,W),y:number(p.y,0,H),w:number(p.w,4,W),h:number(p.h,4,H),label:p.label,hidden:bool(p.hidden),color:p.color===''?'':rgb(p.color),...(layout==='keys'?{homeKey:kc(p.homeKey??p.key),homePad:integer(p.homePad??p.pad,-1,127)}:{}),key:kc(p.key),pad:integer(p.pad,-1,127)}
+ });
+ require34(s.parts.some(p=>!p.hidden),'少なくとも1個のボタンを表示してください');
+ return s;
+}
+function safeJSON34(o){return JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')}
+function drawPhoto34(view,s){
+ const [w,h]=size34(s);
+ const add=(p,tag,props)=>{const a=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))a.setAttribute(k,String(v));if(p)p.append(a);return a};
+ const svg=add(null,'svg',{viewBox:'0 0 '+w+' '+h,'data-layout':s.layout,'aria-label':devices34[s.layout],role:'img',overflow:'hidden'});svg.classList.add('pt33-device');
+ add(svg,'image',{...artFrame35(s,'photo',0,0,w,h),href:s.art,opacity:s.artAlpha/100});
+ const group=s.parts.map((p,i)=>{
+  if(p.hidden)return;
+  const g=add(svg,'g',{'data-key33':i,'aria-label':p.label,'pointer-events':'all'});
+  const k=add(g,'rect',{x:p.x-p.w/2,y:p.y-p.h/2,width:p.w,height:p.h,rx:s.layout==='keys'?6:Math.min(p.w,p.h)/2,fill:p.color||s.glow,stroke:'#fff','stroke-width':2,opacity:0});k.classList.add('pt34-hit');
+  return {k,g,down:false};
+ });
+ view.replaceChildren(svg);
+ return a=>group.forEach((v,i)=>{
+  if(!v||v.down===!!a[i])return;
+  v.down=!!a[i];v.g.classList.toggle('pressed',v.down);
+  v.k.setAttribute('opacity',v.down?'0.89':'0');
+ });
+}
+
+// USB vendor identifiers help describe an attached device, never override a user's mapping.
+function detectPad34(id){
+ const s=String(id||'').toLowerCase();
+ const vendor=(v)=>new RegExp('(?:vendor(?:id)?[ :=]+(?:0x)?|vid[_:= ]+|^|[^a-z0-9])'+v+'(?:$|[^a-z0-9])').test(s);
+ if(vendor('054c')||/dual[ -]?(?:shock|sense)|playstation|sony interactive|sony computer entertainment|\bps[345]\b/.test(s))return 'ps';
+ if(vendor('057e')||/nintendo|joy[- ]?con|switch (?:2 )?pro|^pro controller\b/.test(s))return 'nintendo';
+ if(vendor('045e')||/x[- ]?box|xinput standard gamepad/.test(s))return 'xbox';
+ return '';
+}
+function padDown34(b){
+ return b===true||b?.pressed===true||Number(typeof b==='number'?b:b?.value)>.5;
+}
+function gamepadState(p,cfg={}){
+ const b=p?.connected===false?[]:p?.buttons||[],axes=p?.connected===false?[]:p?.axes||[];
+ const direction=cfg.axes!==false?[axes[1]<-.5,axes[1]>.5,axes[0]<-.5,axes[0]>.5]:[];
+ const parts=cfg.parts||(cfg.pad||[12,13,14,15,0,1,2,3,4,5,6,7]).map(pad=>({pad}));
+ return parts.map((part,i)=>{
+  if(part.hidden)return false;
+  if(part.pad>=0&&padDown34(b[part.pad]))return true;
+  const d=cfg.layout==='keys'?['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(part.key):i;
+  return direction[d]===true;
+ });
+}
+function inputMonitor(view,status,cfg,auto=false,readout=null){
+ let active=!!auto,editing=false,disposed=false,focused=true,learned=null,state=cfg;
+ let last=null,demo=null,timer=null,light,deviceLabel='',lastId=null;
+ let listeners='';
+ const held=new Set(),fingers=new Map(),bound=[];
+ const blank=()=>Array(state.parts.length).fill(false);
+ function clear(){held.clear();fingers.clear();demo=null}
+ function draw(){
+  light=(state.photo&&state.art?drawPhoto34:state.layout==='keys'?drawKeyboard34:drawDevice34)(view,state);last=null;
+ }
+ function paint(values,message){
+  if(disposed)return;
+  if(!document.hidden&&(demo||fingers.size)){
+   values=values.slice();
+   const hit=i=>{if(Number.isInteger(i)&&state.parts[i]&&!state.parts[i].hidden)values[i]=true};
+   for(const i of fingers.values())hit(i);
+   if(demo)for(const i of demo)hit(i);
+  }
+  if(!last||last.length!==values.length||values.some((v,i)=>v!==last[i])){
+   light(values);last=values;
+   if(readout)readout.textContent=values.map((on,i)=>on?(state.parts[i].label||state.parts[i].key||'B'+(i+1)):'').filter(Boolean).join(' + ')||'—';
+  }
+  if(status&&status.textContent!==message)status.textContent=message;
+ }
+ function pad(){
+  const list=navigator.getGamepads();
+  const index=state.deviceIndex??-1;
+  for(let i=0;i<list.length;i++){
+   const p=list[i];
+   if(p&&p.connected!==false&&(index<0||(p.index??i)===index))return p;
+  }
+  return null;
+ }
+ function describe(p){
+  if(lastId!==p.id){
+   lastId=p.id;
+   deviceLabel=({ps:'PlayStation',xbox:'Xbox',nintendo:'Nintendo'})[detectPad34(lastId)]||'ゲームパッド';
+  }
+  return deviceLabel+' #'+((p.index??0)+1)+'　'+(p.buttons?.length||0)+'ボタン'+(p.mapping!=='standard'?'　配列を要確認':'');
+ }
+ function learnPad(p){
+  const current=learned,prev=current.buttons;
+  if(!p){current.buttons=null;return}
+  const key=(p.index??0)+'|'+p.id;
+  const next=Array.from(p.buttons||[]).slice(0,128).map(padDown34);
+  current.buttons=next;
+  if(prev&&key===current.device){
+   const n=next.findIndex((v,i)=>v&&!prev[i]);
+   if(n>=0)return finish(n);
+  }
+  current.device=key;
+ }
+ function tick(){
+  if(disposed)return;
+  if(document.hidden){paint(blank(),'非表示のため停止中');return}
+  if(learned?.kind==='keyboard'){paint(blank(),'割り当てるキーを押してください');return}
+  if(!active&&!learned){paint(blank(),'入力監視停止');return}
+  if(!learned&&state.mode==='keyboard'){
+   paint(state.parts.map(p=>!!(focused&&!p.hidden&&p.key&&held.has(p.key))),focused?'キーボード受付中':'画面を選択してください');return;
+  }
+  let p;
+  try{p=pad()}catch{
+   if(learned)finish(null);
+   paint(blank(),'この環境ではゲームパッドを読み取れません');return;
+  }
+  const noPad='接続後、ゲームパッドのボタンを押してください';
+  if(learned){
+   paint(blank(),p?describe(p)+'　割り当てるボタンを押してください':noPad);
+   learnPad(p);return;
+  }
+  paint(p?gamepadState(p,state):blank(),p?'接続中　'+describe(p):noPad);
+ }
+ function keyboard(e){
+  if(!focused||document.hidden||(!active&&!learned)||e.repeat||e.defaultPrevented||e.isComposing||!e.code||e.code==='Unidentified')return;
+  const t=e.target;
+  if(t?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t?.tagName))return;
+  const mod=/^(?:Control|Meta|Alt|Shift)(?:Right|Left)$/.test(e.code);
+  const chord=!!(e.metaKey||e.ctrlKey||e.altKey);
+  if(!mod&&chord&&learned)return;
+  const actionable=['BUTTON','A','SUMMARY'].includes(t?.tagName);
+  if(learned){
+   if(learned.kind==='keyboard'){
+    if(!mod)e.preventDefault();
+    finish(e.code);
+   }
+   return;
+  }
+  if(state.mode!=='keyboard'||(actionable&&['Space','Enter','NumpadEnter'].includes(e.code)))return;
+  if(state.parts.some(p=>!p.hidden&&p.key===e.code)){
+   // Keep browser/OS shortcuts and keyboard focus navigation available.
+   if(!mod&&!chord&&/^(Arrow(Up|Down|Left|Right)|Space|Home|End|PageUp|PageDown|Backspace)$/.test(e.code))e.preventDefault();
+   held.add(e.code);tick();
+  }
+ }
+ function keyup(e){if(held.delete(e.code))tick()}
+ function release(e){if(fingers.delete(e.pointerId)){sync();tick()}}
+ function bind(target,type,fn){target.addEventListener(type,fn);bound.push(()=>target.removeEventListener(type,fn))}
+ function unbind(){
+  if(timer!==null){clearInterval(timer);timer=null}
+  for(const off of bound.splice(0))off();
+ }
+ function blur(){focused=false;reset()}
+ function focus(){focused=true;reset()}
+ function hide(){if(document.hidden){clear();if(learned)return finish(null)}sync();tick()}
+ function disconnected(e){
+  if((state.deviceIndex??-1)>=0&&e.gamepad&&e.gamepad.index!==state.deviceIndex)return;
+  if(learned?.kind==='gamepad'){learned.buttons=null;return}
+  if(state.mode==='gamepad'&&!learned)paint(blank(),'ゲームパッド切断');
+ }
+ function sync(){
+  const needed=disposed||(!active&&!learned&&!fingers.size&&!demo)?'':
+   [active||learned?(learned?.kind||state.mode):'preview',!!fingers.size,!!document.hidden].join('/');
+  if(listeners===needed)return;
+  listeners=needed;unbind();if(!needed)return;
+  bind(window,'blur',blur);bind(window,'focus',focus);bind(document,'visibilitychange',hide);
+  if(fingers.size)for(const type of ['pointerup','pointercancel','lostpointercapture'])bind(window,type,release);
+  if(active||learned){
+   if((learned?.kind||state.mode)==='gamepad'){
+    bind(window,'gamepaddisconnected',disconnected);
+    if(!document.hidden)timer=setInterval(tick,16);
+   }else{
+    bind(window,'keydown',keyboard);bind(window,'keyup',keyup);
+    bind(document,'focusin',()=>{held.clear();tick()});
+   }
+  }
+ }
+ function finish(value){
+  if(!learned)return;
+  const cb=learned.callback;learned=null;clear();sync();tick();
+  cb(value);
+ }
+ function reset(){if(learned)return finish(null);clear();sync();tick()}
+ function stop(){active=false;reset()}
+ function start(){if(!disposed){active=true;focused=true;reset()}}
+ function learn(kind,callback){
+  if(disposed||!['keyboard','gamepad'].includes(kind)||typeof callback!=='function')return;
+  if(learned)finish(null);
+  clear();focused=true;learned={kind,callback};sync();tick();
+ }
+ if(readout){
+  on(view,'pointerdown',e=>{
+   if(editing||disposed||learned||e.button!==0||document.hidden)return;
+   for(let t=e.target;t&&t!==view;t=t.parentNode){
+    const index=t.getAttribute?.('data-key33');
+    if(index!=null&&state.parts[Number(index)]&&!state.parts[Number(index)].hidden){
+     e.preventDefault();try{view.setPointerCapture(e.pointerId)}catch{}
+     fingers.set(e.pointerId,Number(index));sync();tick();break;
+    }
+   }
+  });
+ }
+ clean.push(()=>{disposed=true;active=false;learned=null;clear();unbind()});
+ draw();sync();tick();
+ return {start,stop,active:()=>active,reset,learn,cancelLearn:()=>finish(null),
+  edit(flag){editing=!!flag;fingers.clear();sync();tick()},
+  tryKeys(indices){demo=indices;sync();tick()},
+  change(next){if(disposed)return;if(learned)finish(null);state=next;draw();reset()}
+ };
+}
+
+
+const view=document.getElementById('keys'),status=document.getElementById('status');
+let cfg;
+try{
+ let raw=document.getElementById('pt-input-state')?.textContent;
+ if(raw==='null'){
+  const hash=location.hash;
+  if(hash.length>65550)throw Error();
+  const direct=/^#pt6=(keyboard|gamepad)\.(ps|xbox|leverless|stick|keys|mix|grid|strip)$/.exec(hash);
+  if(direct)raw=JSON.stringify(inputValid({mode:direct[1],layout:direct[2]}));
+  else{
+   const m=/^#(pt6v3|pt6v2|share)=([a-zA-Z0-9_-]{1,65536})$/.exec(hash);
+   if(!m)throw Error();
+   const bin=atob(m[2].replace(/-/g,'+').replace(/_/g,'/'));
+   let p=JSON.parse(m[1]==='pt6v3'?new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,c=>c.charCodeAt(0))):bin);
+   const stack=[[p,0]];let nodes=0;while(stack.length){const [x,depth]=stack.pop();if(!x||typeof x!=='object')continue;if(depth>36)throw Error();for(const k of Object.keys(x)){if(++nodes>20000||['__proto__','constructor','prototype'].includes(k))throw Error();if(x[k]&&typeof x[k]==='object')stack.push([x[k],depth+1])}}
+   if(m[1]==='share'){if(p?.v!==1||p.id!=='overlay-6'||p.o?.state?.v||typeof p.o?.channel!=='string'||!/^[a-z0-9]{8,64}$/.test(p.o.channel))throw Error();p=p.o.state}
+   if((m[1]==='pt6v3'&&p?.v!==3)||(m[1]==='pt6v2'&&p?.v!==undefined)||p?.art)throw Error();
+   raw=JSON.stringify(inputValid(p));
+  }
+ }
+ if(!raw||raw.length>750000)throw Error();
+ const parsed=JSON.parse(raw);
+ if(parsed?.v!==3)throw Error();
+ cfg=inputValid(parsed);
+}catch{
+ view.textContent='設定を読み込めません。表示用HTMLを作り直してください。';
+ return;
+}
+const monitor=inputMonitor(view,status,cfg,true);
+window.addEventListener('pagehide',()=>monitor.stop());window.addEventListener('pageshow',()=>monitor.start());
+})();
+</script></body></html>
