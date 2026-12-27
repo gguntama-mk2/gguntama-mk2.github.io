@@ -19,7 +19,11 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
+    env:
+      # 取り込みが 60 秒ほとんど進まないときは、待ち続けずにやり直す（checkout は 3 回まで試す）
+      GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+      GIT_HTTP_LOW_SPEED_TIME: '60'
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -28,6 +32,18 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          # 便利ツールの大きい部品（約 480MB）は、毎回は取り込まない。下の控えを使う
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/release/pt57/pack-*.bin
+      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        continue-on-error: true
+        with:
+          path: release/pt57/pack-*.bin
+          key: pt57-packs-${{ hashFiles('release/pt57/manifest.json') }}
+      - name: Check the large tool files (fetch from git only when missing)
+        run: node release/pt57_packs.cjs
       - name: Build release files (no network install)
         run: |
           set -euo pipefail
