@@ -22,6 +22,7 @@ async function images(page,frame,label){
  assert.deepEqual(bad,[],label+' broken image');
 }
 async function png(page,frame,id,label){
+ if(id==='7')await frame.getByRole('button',{name:'架空サンプルを入力',exact:true}).click();
  if(id==='11'){
   await frame.getByLabel('大会名',{exact:true}).fill('PT57.3 test');
   await frame.locator('input[placeholder="選手名"]').first().fill('PLAYER T');
@@ -31,7 +32,7 @@ async function png(page,frame,id,label){
   for(const name of ['左キャラ','右キャラ']){const s=frame.getByLabel(name,{exact:true}),val=await s.locator('option').nth(1).getAttribute('value');await s.selectOption(val)}
   const style=frame.getByLabel('キャラ画像',{exact:true});if(await style.count())await style.selectOption('chest');
  }
- const buttons=frame.getByRole('button',{name:'PNG保存',exact:true});
+ const buttons=frame.getByRole('button',{name:/^PNG保存(?: |$)/});
  if(!await buttons.filter({visible:true}).count()){
   const summary=frame.locator('summary').filter({hasText:'画像プレビュー・PNG保存'});if(await summary.count())await summary.first().click()
  }
@@ -46,7 +47,7 @@ async function png(page,frame,id,label){
  }
  throw Error(label+' no PNG download')
 }
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});let passes=0,pngs=0,lists=0;
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});let passes=0,pngs=0,lists=0;const failures=[];
  try{for(const mobile of [false,true]){
   const device=mobile?'M':'PC',context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1858,height:914},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,acceptDownloads:true});
   const external=[];await context.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin===origin||['data:','blob:','about:'].includes(u.protocol))return route.continue();external.push(u.hostname);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({registered:false})})});
@@ -63,6 +64,7 @@ async function png(page,frame,id,label){
    assert(await nav.isVisible());if(mobile)await bottom(page,frame,true,device+'/'+theme+'/list');await images(page,frame,device+'/'+theme+'/list');lists++;
    for(let j=0;j<ids.length;j++){
     const id=ids[j],label=device+'/'+theme+'/'+id;
+    try{
     if(j===0)await frame.locator('.pt-catalog-row[data-id="'+id+'"]').click();
     else await frame.locator('#nav [data-id="'+id+'"]').evaluate(e=>e.click());
     await frame.locator('body.workspace-mode').waitFor();await frame.locator('#nav [data-id="'+id+'"][aria-current="true"]').waitFor({state:'attached'});
@@ -81,14 +83,15 @@ async function png(page,frame,id,label){
     }
     if(id==='11'){const widths=await frame.locator('.pt57-date input:not([type=date])').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().width));assert(widths.length===3&&Math.max(...widths)-Math.min(...widths)<4,label+' date alignment')}
     if(mobile&&['21','22'].includes(id))assert(await frame.locator('.g48-row').first().isVisible(),label+' horizontal chart missing');
-    if(theme==='gold'&&pngIds.includes(id)){await png(page,frame,id,label);pngs++}
+    if(theme==='gold'&&pngIds.includes(id)){try{await png(page,frame,id,label);pngs++}catch(e){failures.push('PNG '+label+': '+e.message);console.error(failures.at(-1))}}
     await bottom(page,frame,mobile,label);await images(page,frame,label);passes++;console.log('TOOL PASS '+label);
+    }catch(e){failures.push('TOOL '+label+': '+e.message);console.error(failures.at(-1))}
    }
    await frame.locator('#priority-controls .pt-back').evaluate(e=>e.click());await frame.locator('.pt-catalog-row').first().waitFor();await page.waitForFunction(()=>!document.documentElement.classList.contains('pt57-tool-open'));await settle(page);
    assert(await nav.isVisible());assert((await page.evaluate(()=>scrollY))<=2,device+'/'+theme+' catalog scroll reset');
   }
   assert.equal(errors.length,0,errors.join('\n'));assert.equal(csp.length,0,csp.join('\n'));assert.equal(assetFailures.length,0,assetFailures.join('\n'));console.log(JSON.stringify({device,externalBlocked:external.length,errors:errors.length,csp:csp.length,assetFailures:assetFailures.length}));await context.close();
  }
- console.log('PT573_TOOL_PASS='+passes+'/120 PNG='+pngs+'/14 CATALOG='+lists+'/12');
+ console.log('PT573_TOOL_PASS='+passes+'/120 PNG='+pngs+'/14 CATALOG='+lists+'/12');assert.equal(failures.length,0,failures.join('\n'));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
