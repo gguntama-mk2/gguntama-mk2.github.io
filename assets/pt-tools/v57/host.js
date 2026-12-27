@@ -9,7 +9,7 @@ const themes=['gold','navy','heat','steel','jade','dojo'],origin=location.origin
 let current='',ready=false,height=950,dock=false,raf=0;
 const post=d=>f.contentWindow?.postMessage(d,origin);
 function theme(){const t=html.dataset.theme||'gold';if(ready&&themes.includes(t))post({ptTest27:'theme',theme:t})}
-function view(){if(nav)nav.hidden=!!current;html.classList.toggle('pt57-tool-open',!!current);hText.textContent=labels[current]||'便利ツール';f.title=hText.textContent;document.title=hText.textContent+' | PROJECT T'}
+function view(){if(nav){nav.hidden=!!current;if(current)nav.style.setProperty('display','none','important');else nav.style.removeProperty('display')}html.classList.toggle('pt57-tool-open',!!current);hText.textContent=labels[current]||'便利ツール';f.title=hText.textContent;document.title=hText.textContent+' | PROJECT T'}
 function viewport(){const next=!!current&&!mobile&&f.clientWidth>=741;const r=f.getBoundingClientRect();if(dock!==next){dock=next;html.classList.toggle('pt57-docked',dock);if(dock)scrollTo(0,0)}const target=dock?Math.max(260,innerHeight-r.top-12):height;if(f.style.height!==target+'px')f.style.height=target+'px';if(ready)post({ptTest27:'tierViewport',top:Math.max(0,-r.top),bottom:Math.max(0,Math.min(target,innerHeight-r.top)),frameTop:r.top,screenHeight:Math.max(1,innerHeight-Math.max(0,r.top)),docked:dock})}
 function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;viewport()})}
 function list(){if(mobile)document.getElementById('a-menu-dialog')?.close();else window.MN?.close();if(ready&&current)post({pt31:'tools'});else scrollTo(0,0)}
