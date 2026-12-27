@@ -4,6 +4,11 @@
 html.pt57-tool-open :is(.pagenav,header.a-shell nav.a-nav)[hidden]{display:none!important}
 html.pt57-docked,html.pt57-docked body{overflow:hidden!important}
 #pt-tools.pt57-host{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding-bottom:env(safe-area-inset-bottom,0px)}
-html[data-pt-variant='m'] #pt-tools.pt57-host{padding:0 6px env(safe-area-inset-bottom,0px)}
+/* Reserve the exact fixed-band height (including the device's safe area). */
+html[data-pt-variant='m']{--pt57-bottom-band:calc(72px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(var(--pt57-bottom-band) + 12px)}
+html[data-pt-variant='m'] body::after{height:var(--pt57-bottom-band)}
+html[data-pt-variant='m'] #pt-tools.pt57-host{padding:0 6px calc(var(--pt57-bottom-band) + 12px)}
+/* An asynchronously resized iframe must not become the outer scroll anchor. */
+#pt57Frame{overflow-anchor:none}
 @media(min-width:761px){html:not([data-pt-variant='m']) .pt57-title{font-size:1.3125rem}}
 @media(max-width:760px){.pt57-title{font-size:1.0625rem}}

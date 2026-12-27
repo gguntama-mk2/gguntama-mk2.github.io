@@ -1,0 +1,29 @@
+name: PT57.3 candidate browser acceptance
+on:
+  push:
+    branches: [pt57-3-ui-20261228]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact release without Wavu access
+        run: |
+          sha256sum --strict -c release/SHA256SUMS.txt
+          node release/build_site.cjs _site
+      - name: Install isolated Chrome test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Verify remaining M preview and PC/M VS export cases
+        env:
+          PT573_FOCUSED: "1"
+        run: node tests/pt573-browser.cjs _site

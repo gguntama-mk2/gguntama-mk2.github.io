@@ -177,6 +177,11 @@
       const other = col.offsetHeight - pvBox.offsetHeight;      // プレビューの枠以外の高さ
       z = Math.max(0.4, Math.min(1, (window.innerHeight - 24 - other) / (fh + 2)));
     }
+    // Only the embedded PT57 editor: fit the entire overlay to its actual column.
+    // Keep the original CSS pixel dimensions and the generated OBS URL unchanged.
+    if (document.documentElement.hasAttribute("data-pt57-obs-editor") && pvBox.clientWidth > 0) {
+      z = Math.min(z, Math.max(1, pvBox.clientWidth - 2) / w);
+    }
     frame.style.zoom = String(z);
     sizeNote.textContent = "推奨サイズ：幅 " + w + " × 高さ " + hh + " px" + (z < 1 ? "（画面に収めるため " + Math.round(z * 100) + "% に縮小して表示しています）" : "");
   }
