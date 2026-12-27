@@ -1,7 +1,7 @@
 name: PT57.3 candidate browser acceptance
 on:
   push:
-    branches: [pt57-3-ui-20261228]
+    branches: [pt57-3a-ui-20261228]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Verify remaining M preview and PC/M VS export cases
+      - name: Verify all six themes and stable nested editor scroll
         env:
-          PT573_FOCUSED: "1"
+          PT573_OBS: "1"
         run: node tests/pt573-browser.cjs _site

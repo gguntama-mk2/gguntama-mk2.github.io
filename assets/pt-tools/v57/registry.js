@@ -9,6 +9,6 @@
  function receive(e){if(e.origin!==origin||!frame||e.source!==frame.contentWindow||!e.data||e.data.pt57Obs!=='height')return;const h=e.data.height;if(Number.isFinite(h)&&h>=100&&h<=50000)frame.style.height=Math.ceil(h)+'px'}
  addEventListener('message',receive);
  function dispose(){frame?.remove();frame=null}
- function mount(root){dispose();frame=document.createElement('iframe');frame.className='pt57-real-obs';frame.title='戦績ジェネレーター';frame.allow='clipboard-write';frame.src=new URL('../../../tools-obs-editor57.html',location.href).href;root.append(frame)}
+ function mount(root){dispose();frame=document.createElement('iframe');frame.className='pt57-real-obs';frame.title='戦績ジェネレーター';frame.allow='clipboard-write';frame.src=new URL('../../../tools-obs-editor57.html?v=573a',location.href).href;root.append(frame)}
  return Object.freeze({mount,dispose})})();
  

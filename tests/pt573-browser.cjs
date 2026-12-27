@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(process.argv[2]||'_site'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{try{const f=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!f.startsWith(root+path.sep)||!fs.statSync(f).isFile())throw Error();res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)}catch{res.writeHead(404);res.end('not found')}});
-const focused=process.env.PT573_FOCUSED==='1';
+const focused=process.env.PT573_FOCUSED==='1',obsOnly=process.env.PT573_OBS==='1';
 const ids=['2','6','7','9','10','11','12','21','22','41'],themes=['gold','navy','heat','steel','jade','dojo'],pngIds=['7','9','10','11','12','21','22'];
 const settle=async page=>{await page.waitForTimeout(100);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))};
 async function bottom(page,frame,mobile,label){
@@ -63,7 +63,7 @@ async function png(page,frame,id,label){
    await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
    await frame.locator('html[data-theme="'+theme+'"]').waitFor({state:'attached'});
    assert(await nav.isVisible());if(mobile)await bottom(page,frame,true,device+'/'+theme+'/list');await images(page,frame,device+'/'+theme+'/list');lists++;
-   const testIds=focused?(mobile?(theme==='gold'?['2','12']:['2']):['12']):ids;
+   const testIds=obsOnly?['2']:focused?(mobile?(theme==='gold'?['2','12']:['2']):['12']):ids;
    for(let j=0;j<testIds.length;j++){
     const id=testIds[j],label=device+'/'+theme+'/'+id;
     try{
@@ -78,6 +78,7 @@ async function png(page,frame,id,label){
     assert(pos.outer<=2&&pos.article<=2,label+' scroll reset '+JSON.stringify(pos));
     if(id==='2'){
      const real=frame.frameLocator('iframe.pt57-real-obs');await real.locator('#ptToolsObs .ptt-grid').waitFor({timeout:20000});
+     if(obsOnly){for(const name of ['シーズン','全期間']){const b=real.getByRole('button',{name,exact:true});if(await b.getAttribute('aria-pressed')!=='true')await b.click()}}
      const box=real.locator('.ptt-pv');await box.scrollIntoViewIfNeeded();await real.locator('.ptt-note').filter({hasText:'推奨サイズ：幅'}).waitFor({timeout:12000});
      const v=await box.evaluate(e=>({view:e.clientWidth,inner:e.querySelector('iframe').getBoundingClientRect().width,scroll:e.scrollWidth}));
      assert(v.inner<=v.view+1&&v.scroll<=v.view+1,label+' preview overflows '+JSON.stringify(v));
@@ -86,7 +87,23 @@ async function png(page,frame,id,label){
     if(id==='11'){const widths=await frame.locator('.pt57-date input:not([type=date])').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().width));assert(widths.length===3&&Math.max(...widths)-Math.min(...widths)<4,label+' date alignment')}
     if(mobile&&['21','22'].includes(id))assert(await frame.locator('.g48-row').first().isVisible(),label+' horizontal chart missing');
     if(theme==='gold'&&pngIds.includes(id)){try{await png(page,frame,id,label);pngs++}catch(e){failures.push('PNG '+label+': '+e.message);console.error(failures.at(-1))}}
-    await bottom(page,frame,mobile,label);await images(page,frame,label);passes++;console.log('TOOL PASS '+label);
+    await bottom(page,frame,mobile,label);
+    if(obsOnly){
+     const real=frame.frameLocator('iframe.pt57-real-obs');const measurements=[];
+     for(let n=0;n<3;n++){
+      await page.waitForTimeout(250);
+      measurements.push(await real.locator('html').evaluate(e=>{const d=e.ownerDocument,m=d.querySelector('#pt-tools'),r=m.getBoundingClientRect();return {client:e.clientHeight,scroll:e.scrollHeight,main:r.bottom,width:m.clientWidth,overflow:getComputedStyle(e).overflowY}}));
+     }
+     assert(measurements.every(v=>v.overflow==='hidden'&&v.scroll<=v.client+2&&v.main<=v.client+2),label+' nested editor overflow '+JSON.stringify(measurements));
+     assert(Math.max(...measurements.map(v=>v.width))-Math.min(...measurements.map(v=>v.width))<=1&&Math.max(...measurements.map(v=>v.client))-Math.min(...measurements.map(v=>v.client))<=2,label+' editor height/width unstable '+JSON.stringify(measurements));
+     if(mobile){
+      await bottom(page,frame,true,label);
+      const v=await page.evaluate(()=>{const outer=document.querySelector('#pt57Frame'),nested=outer.contentDocument.querySelector('iframe.pt57-real-obs'),d=nested.contentDocument,b=[...d.querySelectorAll('button')].filter(e=>e.textContent==='URLをコピー').at(-1),a=outer.getBoundingClientRect(),c=nested.getBoundingClientRect();return {bottom:a.top+c.top+b.getBoundingClientRect().bottom,visible:innerHeight-parseFloat(getComputedStyle(document.body,'::after').height),editorBottom:a.top+c.top+d.getElementById('pt-tools').getBoundingClientRect().bottom,outerY:scrollY}});
+      assert(v.bottom<=v.visible+2&&v.editorBottom<=v.visible+2,label+' preview bottom clipped '+JSON.stringify(v));console.log('M LAST BUTTON '+label+' '+JSON.stringify(v))
+     }
+     console.log('STABLE EDITOR '+label+' '+JSON.stringify(measurements))
+    }
+    await images(page,frame,label);passes++;console.log('TOOL PASS '+label);
     }catch(e){failures.push('TOOL '+label+': '+e.message);console.error(failures.at(-1))}
    }
    await frame.locator('#priority-controls .pt-back').evaluate(e=>e.click());await frame.locator('.pt-catalog-row').first().waitFor();await page.waitForFunction(()=>!document.documentElement.classList.contains('pt57-tool-open'));await settle(page);
@@ -94,6 +111,6 @@ async function png(page,frame,id,label){
   }
   assert.equal(errors.length,0,errors.join('\n'));assert.equal(csp.length,0,csp.join('\n'));assert.equal(assetFailures.length,0,assetFailures.join('\n'));console.log(JSON.stringify({device,externalBlocked:external.length,errors:errors.length,csp:csp.length,assetFailures:assetFailures.length}));await context.close();
  }
- console.log('PT573_TOOL_PASS='+passes+'/'+(focused?8:120)+' PNG='+pngs+'/'+(focused?2:14)+' CATALOG='+lists+'/'+(focused?7:12));assert.equal(failures.length,0,failures.join('\n'));
+ console.log('PT573_TOOL_PASS='+passes+'/'+(obsOnly?12:focused?8:120)+' PNG='+pngs+'/'+(obsOnly?0:focused?2:14)+' CATALOG='+lists+'/'+(obsOnly?12:focused?7:12));assert.equal(failures.length,0,failures.join('\n'));
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
