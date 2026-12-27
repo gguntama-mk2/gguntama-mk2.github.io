@@ -1,6 +1,7 @@
 /* PROJECT T：来場者の数を数える部品（全ページ共通。公開用の組み立てで各ページに入る）。
    送るのは「どのページか・PCかスマホか・今日はじめてか・どのサイトから来たか（サイト名だけ）・ダウンロードや便利ツールの保存・コピーなどを押したか」だけ。
    名前・ID・Cookie・入力した内容は送らない。同じ人かどうかの判断は、このブラウザの中だけで行う。
+   ログイン中の人だけ、別に「どのページを・いつ・どれだけの時間見たか」を自分の API へ送る（下の trail。お知らせを出したあとから。ログインしていなければ残らない）。
    数えたくない端末は、アドレスの後ろに ?ptcount=off を付けて 1 回開く（戻すときは ?ptcount=on）。 */
 (function () {
   "use strict";
@@ -63,6 +64,61 @@
     put(sessionStorage, KEY, "1");
     return get(sessionStorage, KEY + "-from") || outside();
   }
+  /* ログイン中の閲覧の記録。アドレスの全文や入力した内容は送らない。画面を見ていない時間は数えない */
+  var trail = (function () {
+    var TRAIL = "https://api.project-t-god.com/api/v1/trail", SEEN = "pt-trail-notice1", WAIT = "pt-trail-wait", LOGOUT_WAIT = 600e3;
+    var cur = null, shown = 0, hiddenAt = 0;
+    var ready = function () { return get(localStorage, SEEN) === "1"; };
+    function secs() { return cur ? Math.floor((cur.ms + (shown ? Date.now() - shown : 0)) / 1000) : 0; }
+    function post(v, t) {
+      var n = ready() ? 1 : 0;
+      try {
+        return fetch(TRAIL, { method: "POST", body: JSON.stringify({ v: 1, k: v.k, p: v.p, d: phone ? "sp" : "pc", t: Math.min(t, 86400), n: n }), credentials: "include", keepalive: true, cache: "no-store", referrerPolicy: "no-referrer" })
+          .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) answer(j.on === true, n); }).catch(function () { });
+      } catch (e) { /* 送れなくても、ページの動きには影響させない */ }
+    }
+    function answer(on, n) {
+      if (!on) { put(sessionStorage, WAIT, String(Date.now())); cur = null; return; }      // ログインしていない：10分は送らない
+      try { sessionStorage.removeItem(WAIT); } catch (e) { /* 保存できないブラウザ */ }
+      if (!n) notice();
+    }
+    function key() { var a = new Uint8Array(10), o = ""; crypto.getRandomValues(a); for (var i = 0; i < 10; i++) o += ("0" + a[i].toString(16)).slice(-2); return o; }
+    function open(p) {
+      close();
+      if (p !== "login" && Date.now() - Number(get(sessionStorage, WAIT) || 0) < LOGOUT_WAIT) return;
+      cur = { k: key(), p: p, ms: 0, sent: 0 }; shown = document.visibilityState === "hidden" ? 0 : Date.now();
+      post(cur, 0);
+    }
+    function close() { if (!cur) return; pause(); cur = null; }
+    function pause() {
+      if (!cur) return;
+      if (shown) { cur.ms += Date.now() - shown; shown = 0; }
+      var t = secs();
+      if (t > cur.sent && ready()) { cur.sent = t; post(cur, t); }
+    }
+    function resume() {
+      if (!cur || shown) return;
+      if (Date.now() - hiddenAt > 1800e3) { open(cur.p); return; }                          // 30分以上あいたら、新しい閲覧として数える
+      shown = Date.now();
+    }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { hiddenAt = Date.now(); pause(); } else resume(); });
+    window.addEventListener("pagehide", function () { hiddenAt = Date.now(); pause(); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) resume(); });
+    /* お知らせ：プライバシーポリシーの改定。出したあとから記録を始める */
+    function notice() {
+      if (document.getElementById("pt-trail-notice")) return;
+      var box = document.createElement("div"), a = document.createElement("a"), b = document.createElement("button"), t = document.createElement("p");
+      box.id = "pt-trail-notice"; box.setAttribute("role", "region"); box.setAttribute("aria-label", "お知らせ");
+      box.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483646;margin:0 auto;max-width:640px;padding:14px 16px;border-radius:12px;background:#17191c;color:#fff;border:1px solid #d5d7db;font:14px/1.65 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
+      t.style.cssText = "margin:0 0 10px"; t.textContent = "プライバシーポリシーを改定しました。サイトの改善と安全のため、ログイン中に開いたページの種類・日時・見ていた時間を、アカウントと結び付けて最長90日間保存します。見られるのは運営者だけです。";
+      a.href = "privacy.html"; a.textContent = "くわしく見る"; a.style.cssText = "color:#ffd873;margin-right:16px;text-decoration:underline";
+      b.type = "button"; b.textContent = "閉じる"; b.style.cssText = "min-height:36px;padding:4px 18px;border-radius:8px;border:1px solid #d5d7db;background:#2b2f36;color:#fff;font:inherit;cursor:pointer";
+      b.addEventListener("click", function () { box.remove(); });
+      box.appendChild(t); box.appendChild(a); box.appendChild(b); document.body.appendChild(box);
+      if (put(localStorage, SEEN, "1") && cur) { cur.ms = 0; cur.sent = 0; cur.k = key(); shown = document.visibilityState === "hidden" ? 0 : Date.now(); post(cur, 0); }
+    }
+    return { open: open };
+  })();
   var last = null, timer = 0;
   function page() {
     var p = pageOf();
@@ -71,6 +127,7 @@
     var b = { p: p }, r = from();
     if (r && (r === "direct" || /^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r))) b.r = r;
     send(b, p, true);
+    trail.open(p);
   }
   function start() {
     if (document.prerendering) { document.addEventListener("prerenderingchange", start, { once: true }); return; }
@@ -101,6 +158,7 @@
       var next = Object.prototype.hasOwnProperty.call(TOOLS, e.data.id) ? TOOLS[e.data.id] : "";
       if (next === tool) return;
       tool = next;
+      trail.open(tool ? "tool-" + tool : "tools");
       if (tool) send({ e: "tool:" + tool + ":open" }, "tool:" + tool + ":open", false);
     });
     function pressed(e) {
