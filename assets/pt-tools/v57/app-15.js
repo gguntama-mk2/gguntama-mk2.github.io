@@ -3,7 +3,7 @@
  const themes=['gold','navy','heat','steel','jade','dojo'];
  const html=document.documentElement,main=document.querySelector('main');
  const list=document.querySelector('#nav'),menu=document.querySelector('.tool-menu');
- let last=-1,raf=0,lastActive=null,wasDesktop=false;
+ let last=-1,lastId=null,raf=0,lastActive=null,wasDesktop=false;
  const docked=()=>html.dataset.docked33==='on';
  function revealActive(){
   const current=list?.querySelector('[aria-current="true"]');
@@ -34,7 +34,7 @@
      }
     }
     const h=Math.ceil(bottom+(window.scrollY||0)+16);
-    if(h>=50&&h<=100000&&h!==last){last=h;parent.postMessage({ptTest27:'height',height:h},(window.origin==='null'||window.origin.startsWith('file:'))?'*':window.origin)}
+    if(h>=50&&h<=100000&&(h!==last||lastId!==active)){last=h;lastId=active;parent.postMessage({ptTest27:'height',id:active,height:h},(window.origin==='null'||window.origin.startsWith('file:'))?'*':window.origin)}
    }
    if(document.body.classList.contains('workspace-mode'))revealActive();
   });
@@ -46,7 +46,7 @@
    wasDesktop=enabled;lastActive=null;last=-1;
    html.dataset.docked33=enabled?'on':'off';
    if(enabled&&article&&window.scrollY)article.scrollTop=window.scrollY;
-   if(!enabled&&prev>0&&document.body.classList.contains('workspace-mode'))parent.postMessage({ptTest27:'restoreScroll33',scroll:prev},(window.origin==='null'||window.origin.startsWith('file:'))?'*':window.origin);
+   if(!enabled&&prev>0&&document.body.classList.contains('workspace-mode'))parent.postMessage({ptTest27:'restoreScroll33',id:active,scroll:prev},(window.origin==='null'||window.origin.startsWith('file:'))?'*':window.origin);
   }
   measure();
  }
