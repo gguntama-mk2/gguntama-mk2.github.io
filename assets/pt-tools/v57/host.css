@@ -1,0 +1,9 @@
+@font-face{font-family:'PT57 Dela';src:url('media/eb2f6b66d192b3c4f962.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+.pt57-title{font-family:'PT57 Dela','Dela Gothic One',sans-serif!important;font-weight:400!important;font-synthesis:none;overflow-wrap:anywhere}
+#pt57Frame{display:block;width:100%;height:950px;min-width:0;border:0;color-scheme:normal;grid-column:1/-1}
+html.pt57-tool-open :is(.pagenav,header.a-shell nav.a-nav)[hidden]{display:none!important}
+html.pt57-docked,html.pt57-docked body{overflow:hidden!important}
+#pt-tools.pt57-host{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+html[data-pt-variant='m'] #pt-tools.pt57-host{padding:0 6px env(safe-area-inset-bottom,0px)}
+@media(min-width:761px){html:not([data-pt-variant='m']) .pt57-title{font-size:1.3125rem}}
+@media(max-width:760px){.pt57-title{font-size:1.0625rem}}

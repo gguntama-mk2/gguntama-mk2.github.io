@@ -1,0 +1,27 @@
+name: PT57 candidate browser acceptance
+on:
+  push:
+    branches: [pt57-production-integration-20261227]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact release without Wavu access
+        run: |
+          sha256sum --strict -c release/SHA256SUMS.txt
+          node release/build_site.cjs _site
+      - name: Install isolated Chrome test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Open PC and M all tools with external requests blocked
+        run: node tests/pt57-browser.cjs _site
