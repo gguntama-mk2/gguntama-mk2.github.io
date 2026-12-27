@@ -1,5 +1,5 @@
 /* PROJECT T：来場者の数を数える部品（全ページ共通。公開用の組み立てで各ページに入る）。
-   送るのは「どのページか・PCかスマホか・今日はじめてか・どのサイトから来たか（サイト名だけ）・ダウンロードなどを押したか」だけ。
+   送るのは「どのページか・PCかスマホか・今日はじめてか・どのサイトから来たか（サイト名だけ）・ダウンロードや便利ツールの保存・コピーなどを押したか」だけ。
    名前・ID・Cookie・入力した内容は送らない。同じ人かどうかの判断は、このブラウザの中だけで行う。
    数えたくない端末は、アドレスの後ろに ?ptcount=off を付けて 1 回開く（戻すときは ?ptcount=on）。 */
 (function () {
@@ -78,22 +78,50 @@
     page();
     if (kind === "*") new MutationObserver(function () { clearTimeout(timer); timer = setTimeout(page, 700); }).observe(root, { attributes: true, attributeFilter: ["data-page"] });
   }
-  /* 押されたもの：Recorder のダウンロード、戦績ジェネレーターの「URLをコピー」 */
+  /* 押されたもの：Recorder のダウンロード */
   function click(e) {
     if (!e.isTrusted || (e.type === "auxclick" && e.button !== 1)) return;
-    var path = e.composedPath ? e.composedPath() : [e.target], tools = false, copy = false;
+    var path = e.composedPath ? e.composedPath() : [e.target];
     for (var i = 0; i < path.length; i++) {
       var el = path[i];
-      if (!el || el.nodeType !== 1) continue;
-      if (el.tagName === "A") {
-        var m = /^https:\/\/github\.com\/gguntama-mk2\/gguntama-mk2\.github\.io\/releases\/download\/(recorder-[A-Za-z0-9.-]{1,40})\/[^\/]+\.exe$/.exec(el.href);
-        if (m) { var k = "dl:" + m[1].toLowerCase(); send({ e: k }, k, false); return; }
-      }
-      if (el.tagName === "BUTTON" && el.textContent === "URLをコピー") copy = true;
-      if (el.id === "ptToolsObs") tools = true;
+      if (!el || el.nodeType !== 1 || el.tagName !== "A") continue;
+      var m = /^https:\/\/github\.com\/gguntama-mk2\/gguntama-mk2\.github\.io\/releases\/download\/(recorder-[A-Za-z0-9.-]{1,40})\/[^\/]+\.exe$/.exec(el.href);
+      if (m) { var k = "dl:" + m[1].toLowerCase(); send({ e: k }, k, false); return; }
     }
-    if (tools && copy && e.type === "click") send({ e: "gen:copy" }, "gen:copy", false);
   }
+  /* 便利ツール：どのツールを開いたか、結果を保存・コピー・変換したか（ツールの種類だけ。作った内容・入力した文字は送らない）。
+     ツールは枠（iframe）の中で動くため、枠の中の「押した」をここで受け取る。戦績ジェネレーターの「URLをコピー」は、前からの名前（gen:copy）で数える */
+  var TOOLS = { "2": "generator", "6": "input", "7": "profile", "9": "tier", "10": "matchup", "11": "standings", "12": "thumbnail", "21": "usage", "22": "rank", "41": "notation" };
+  var USE = /^(?:(?:PNG|JPEG)保存|画像をコピー|投稿文をコピー|画像付き共有を開く|X投稿画面を開く|表示専用(?:HTMLを保存|URLを生成)|共有URL|共有コード(?:を)?(?:生成|コピー)|共有内容コピー|設定共有URL生成|QR生成|コピー$|変換$|変換結果を使って逆変換)/;
+  function tools() {
+    var frame = document.getElementById("pt57Frame"), tool = "", seen = [];
+    if (!frame) return;
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || e.data.pt31 !== "view") return;
+      var next = Object.prototype.hasOwnProperty.call(TOOLS, e.data.id) ? TOOLS[e.data.id] : "";
+      if (next === tool) return;
+      tool = next;
+      if (tool) send({ e: "tool:" + tool + ":open" }, "tool:" + tool + ":open", false);
+    });
+    function pressed(e) {
+      if (!e.isTrusted || !tool || !e.target || !e.target.closest) return;
+      var b = e.target.closest("button"), t = b && !b.disabled ? b.textContent.trim() : "";
+      if (tool === "generator" ? t !== "URLをコピー" : !USE.test(t)) return;
+      var k = tool === "generator" ? "gen:copy" : "tool:" + tool + ":use";
+      send({ e: k }, k, false);
+    }
+    function watch(f) {                                // 枠と、その中の枠（戦績ジェネレーター）を見る
+      var d; try { d = f.contentDocument; } catch (e) { return; }
+      if (!d || seen.indexOf(d) >= 0) return;
+      seen.push(d);
+      d.addEventListener("click", pressed, true);
+      d.addEventListener("load", function (e) { if (e.target && e.target.tagName === "IFRAME") watch(e.target); }, true);
+      Array.prototype.forEach.call(d.querySelectorAll("iframe"), watch);
+    }
+    frame.addEventListener("load", function () { watch(frame); });
+    if (frame.contentDocument && frame.contentDocument.readyState !== "loading" && frame.contentDocument.URL !== "about:blank") watch(frame);
+  }
+  if (kind === "tools") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tools, { once: true }); else tools(); }
   window.addEventListener("click", click, true);
   window.addEventListener("auxclick", click, true);
   if (document.readyState === "complete") setTimeout(start, 0); else window.addEventListener("load", function () { setTimeout(start, 0); }, { once: true });
