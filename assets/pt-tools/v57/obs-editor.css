@@ -1,4 +1,7 @@
-html,body{margin:0;padding:0;background:transparent!important;overflow-x:hidden;color:var(--text,#eee)}#pt-tools{margin:0;padding:2px;max-width:none}#pt-tools *{box-sizing:border-box}#ptToolsObs .ptt-grid>div{min-width:0}
+html,body{margin:0;padding:0;background:transparent!important;overflow:hidden!important;color:var(--text,#eee)}#pt-tools{margin:0;padding:2px;max-width:none}#pt-tools *{box-sizing:border-box}#ptToolsObs .ptt-grid>div{min-width:0}
 /* The intrinsic overlay width is set by tools01.js; prevent the legacy 100% minimum from defeating zoom. */
 #ptToolsObs .ptt-pv{min-height:0;overflow:hidden}
 #ptToolsObs .ptt-pv iframe{min-width:0;max-width:none;margin-inline:auto}
+
+/* The outer tool host owns vertical scrolling. A nested scrollbar changes the editor width, causing height/width feedback. */
+html,body{scrollbar-gutter:auto!important}
