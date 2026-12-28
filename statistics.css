@@ -41,7 +41,6 @@
 .summary-tile>strong{font-size:clamp(22px,2.6vw,34px);white-space:nowrap}
 .summary-tile>small{line-height:1.4;display:block}
 .section-head{margin-bottom:15px}.section-head h2{font-size:clamp(20px,2.2vw,26px)}
-.mobile-tabs{display:none}
 .data-panel{min-height:300px;overflow:hidden}
 .panel-head{background:linear-gradient(100deg,#24282d,#15181b)}
 .search-wrap input{width:min(30vw,245px);max-width:245px;height:44px;font-size:14px}

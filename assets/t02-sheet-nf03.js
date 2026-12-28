@@ -23,7 +23,7 @@ function readDisplaySettings(){
  }
 }
 function displayControl(host,label,key){
- const b=btn(label,()=>{const p=$(displayIds[key]);if(p&&typeof p.onclick==='function')p.click();syncDisplay(false);},'cmdtgl');
+ const b=btn(label,()=>{++bulkVersion;const p=$(displayIds[key]);if(p&&typeof p.onclick==='function')p.click();syncDisplay(false);},'cmdtgl');
  b.dataset.t02Display=key;displayButtons[key]=b;host.append(b);readDisplaySettings();return b;
 }
 function setVisible(node,visible){if(!node)return;const hidden=!visible,aria=String(hidden);if(node.hidden!==hidden)node.hidden=hidden;if(node.getAttribute('aria-hidden')!==aria)node.setAttribute('aria-hidden',aria);}
@@ -204,8 +204,9 @@ function sourceCardFor(m){
 function sourceUnavailable(){setStatus('操作未反映','キャラクター切替または読み込み中です。表示更新後にもう一度操作してください。');}
 function resyncAfterClick(e){
  const t=e.target;
+ if(t?.closest?.('#charBtn,#chargrid,#t02List,#spFilterButton,#spIo,#spReset'))++bulkVersion;
  // These M-only controls update their own presentation/filter state directly.
- if(t&&typeof t.closest==='function'&&t.closest('#spFilterButton,#spSettingsButton,#ui01ClearSearch,#t02Seg,#t02More,#filterPanel,#filterChips,#t02MemoRecovery,[data-t02-display]'))return;
+ if(t&&typeof t.closest==='function'&&t.closest('#expAllB,#colAllB,#spFilterButton,#spSettingsButton,#ui01ClearSearch,#t02Seg,#t02More,#filterPanel,#filterChips,#t02MemoRecovery,[data-t02-display]'))return;
  resyncAll();
 }
 // AUTO_FIX04: volatile recovery copies only; no storage, no automatic forwarding.
@@ -281,6 +282,8 @@ function cardFor(m){
  detail.append(extra);ready=true;
  }
  const setOpen=o=>{if(o)ensureDetail();card.classList.toggle('open',o);detail.hidden=!o;hd.setAttribute('aria-expanded',String(o));};
+ card._t02SetOpen=setOpen;
+ card._t02Prepare=()=>{ensureDetail();syncCells();card._t02display(false);};
  card._t02display=followOpen=>{
   const c=followOpen?sourceCardFor(m):null;
   if(followOpen&&c){setOpen(c.classList.contains('open'));if(c.classList.contains('open'))syncCells();}
@@ -314,12 +317,102 @@ function filteredMoves(){
  const q=state.query.trim().toLowerCase();
  return sortMoves(MOVES.filter(m=>{if(state.prog!=='all'||state.bookmark){const p=pst(m.i,sourceCardFor(m));if(state.prog==='done'&&!p.done)return false;if(state.prog==='todo'&&p.done)return false;if(state.bookmark&&!p.rv)return false;}return matchQuery(m,q)&&passFilters(m);}));
 }
+// Keep the two native controls and operate on the current, filtered cards only.
+let bulkVersion=0;
+function updateDetailControls(ready){
+ for(const id of ['expAllB','colAllB']){
+  const b=$(id);
+  if(b?.closest('#spSettingsPanel'))b.disabled=!ready;
+ }
+}
+// Build the expensive details while closed. A cancelled operation has no open rows to undo.
+function setVisibleDetails(wantOpen){
+ const version=++bulkVersion,list=listHost,model=$('list'),cid=curChar;
+ if(!list?.isConnected||!model||!cid||cid!==current||cid!==loadedChar||
+    typeof answerCardMoves==='undefined'||typeof fillBody!=='function'||
+    answerReuseToken||ptCardFrame04!==null)return sourceUnavailable();
+ const render=renderToken,selection=selSeq,answer=showAns;
+ const active=()=>version===bulkVersion&&list===listHost&&list.isConnected&&model.isConnected&&
+  cid===current&&cid===curChar&&cid===loadedChar&&selection===selSeq&&render===renderToken&&
+  !answerReuseToken&&ptCardFrame04===null&&answer===showAns&&(!window.pageNow||window.pageNow()==='sheet');
+ const moves=new Map(MOVES.map(m=>[String(m.i),m]));
+ const rows=Array.from(list.querySelectorAll('article.move-card[data-i]'),card=>{
+  const move=moves.get(card.dataset.i),source=move&&sourceCardFor(move);
+  return {card,move,source,native:answerCardMoves.get(source),head:source?.querySelector('.head'),
+   body:source?.querySelector('.body'),open:source?.classList.contains('open')};
+ });
+ if(!rows.length)return;
+ function same(r){
+  const {card,move,source,native,head,body,open}=r;
+  return !!native&&card.parentElement===list&&source.parentElement===model&&
+   card.dataset.i===source.dataset.i&&source.dataset.i===String(move.i)&&
+   answerCardMoves.get(source)===native&&M.includes(native)&&
+   head?.parentElement===source&&body?.parentElement===source&&typeof head.onclick==='function'&&
+   source.classList.contains('open')===open&&card.classList.contains('open')===open&&opened.has(native.i)===open;
+ }
+ if(!rows.every(same))return sourceUnavailable();
+ const changed=rows.filter(r=>r.open!==wantOpen);
+ if(!changed.length)return;
+ function commit(){
+  // A delayed resync can leave every source row intact. Check identity, not the timer counter.
+  const visible=filteredMoves().slice(0,shownN);
+  if(!active()||visible.length!==rows.length||rows.some((r,i)=>visible[i]!==r.move||!same(r))||
+     (wantOpen&&changed.some(r=>!r.body.firstChild)))return;
+  try{
+   for(const r of changed){
+    r.head.onclick();
+    if(r.source.classList.contains('open')!==wantOpen||opened.has(r.native.i)!==wantOpen)throw Error('detail state');
+    r.card._t02SetOpen(wantOpen);
+   }
+   if(wantOpen)shApply();
+  }catch(error){
+   // Only this synchronous section can have changed a row. Restore the exact prior state.
+   for(const r of changed){
+    if(r.open)opened.add(r.native.i);else opened.delete(r.native.i);
+    r.source.classList.toggle('open',r.open);
+    r.head.setAttribute('aria-expanded',String(r.open));
+    r.card._t02SetOpen(r.open);
+   }
+   sourceUnavailable();
+  }
+ }
+ if(!wantOpen)return commit();
+ let i=0;
+ function prepare(){
+  if(!active())return;
+  try{
+   const end=Math.min(i+10,changed.length);
+   for(;i<end;i++){
+    const r=changed[i];
+    if(!same(r))return;
+    if(!r.body.firstChild)fillBody(r.body,r.native);
+    r.card._t02Prepare();
+   }
+  }catch(error){sourceUnavailable();return;}
+  if(i<changed.length)requestAnimationFrame(prepare);
+  else commit();
+ }
+ prepare();
+}
+function attachDetailControls(){
+ const a=$('expAllB'),b=$('colAllB'),panel=$('spSettingsPanel');
+ if(!a||!b||!panel||a.parentElement!==b.parentElement||!a.parentElement.classList.contains('tgls'))return;
+ const section=mk('div','sp-set-grp');
+ b.setAttribute('aria-label','表示中の技の詳細をすべて閉じる');
+ section.append(mk('h3','','表示中の技の詳細'),a.parentElement);
+ panel.firstElementChild.after(section);
+ updateDetailControls(!!listHost?.querySelector('article.move-card[data-i]'));
+ a.onclick=()=>setVisibleDetails(true);
+ b.onclick=()=>setVisibleDetails(false);
+}
 function renderMoves(preparedItems){
+ ++bulkVersion;
  attachMemoRecovery();const list=listHost;if(!list)return;readDisplaySettings();const previous=ui01ActionFocus(list);list.replaceChildren();
- if(!MOVES.length){const fb=fallbackCard();list.append(fb);setStatus('データ未接続','技データを読み込めません（件数は表示しません）');
+ if(!MOVES.length){updateDetailControls(false);const fb=fallbackCard();list.append(fb);setStatus('データ未接続','技データを読み込めません（件数は表示しません）');
   const q=state.query.trim();if(q){fb.hidden=true;list.append(info('検索結果なし','技データを接続していないため検索は実行できません。'));}ui01RestoreFocus(list,previous);return;}
  const items=preparedItems||filteredMoves();
  setStatus('実データ','全 '+MOVES.length+' 技'+(items.length!==MOVES.length?' ／ 該当 '+items.length+' 技':'')+'。チェック・ブックマーク・メモはこの端末に保存されます');
+ updateDetailControls(items.length>0);
  if(!items.length){list.append(info('条件に合う技がありません。','検索語や絞り込みを変えてください。'));ui01RestoreFocus(list,previous);return;}
  const vis=items.slice(0,shownN),made=[],batch=document.createDocumentFragment();
  for(const m of vis){const r=cardFor(m);batch.append(r.card);made.push([m,r.nm]);}list.append(batch);
@@ -430,6 +523,7 @@ function mount(){
  const root=mk('div','');root.id='t02Sheet';host.append(root);
  try{buildSheet(root);buildFilterPanel();}catch(error){root.remove();console.error('[Current_UI01] sheet overlay mount failed',error);return;}
  host.classList.add('ui01-ready');
+ attachDetailControls();
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeFilter(true);}else trapTab(e);});
  window.addEventListener('popstate',()=>{if(suppressPop){suppressPop=false;return;}if(filterOpen)closeFilter(true,true);});
  window.addEventListener('hashchange',()=>{if(filterOpen)closeFilter(false);});

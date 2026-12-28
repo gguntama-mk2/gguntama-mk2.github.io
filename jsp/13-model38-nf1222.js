@@ -224,8 +224,46 @@ const list=$("list");let press=null;const pop=$("pop");let popCell=null;list.add
 list.addEventListener("contextmenu",e=>{const cell=e.target.closest(".cell");if(!cell)return;e.preventDefault();if(e.pointerType==="mouse"||e.button===2){if(!cell.classList.contains("na"))showAnswer(cell,cell.closest(".card"));}});list.addEventListener("click",e=>{const cell=e.target.closest(".cell");if(!cell||e.detail!==0||cell.classList.contains("na"))return;const card=cell.closest(".card"),m=M.find(x=>x.i=== +card.dataset.i);const next=cell.getAttribute("aria-checked")!=="true";setCheck(m,cell.dataset.col,next,true);cell.setAttribute("aria-checked",String(next));afterChange(m,card);});function hidePop(){pop.classList.remove("show");if(popCell)popCell.classList.remove("peek");popCell=null;}
 function showAnswer(cell,card){const m=M.find(x=>x.i=== +card.dataset.i);const col=COLMAP[cell.dataset.col];const ans=m.a[col.id];if(popCell)popCell.classList.remove("peek");popCell=cell;cell.classList.add("peek");pop.innerHTML="";const q=document.createElement("div");q.className="q";q.textContent=m.name+"　/　"+col.label;const a=document.createElement("div");a.className="a"+(ans?"":" empty");setAns(a,ans||"未登録",col.id);pop.append(q,a);const vv=window.visualViewport;const sc=vv&&vv.scale?vv.scale:1;const ps=(window.CSS&&CSS.supports&&CSS.supports("scale","1")&&Math.abs(sc-1)>0.02)?1/sc:1;const VL=(vv?vv.offsetLeft:0)+8*ps,VR=(vv?vv.offsetLeft+vv.width:window.innerWidth)-8*ps;const VT=(vv?vv.offsetTop:0)+8*ps;pop.style.transition="none";pop.classList.remove("show","below");pop.style.setProperty("--ps",ps);pop.style.maxWidth=Math.max(120,Math.min(300,window.innerWidth-16))+"px";pop.style.left="0px";pop.style.top="0px";const r=cell.getBoundingClientRect();const w=pop.offsetWidth,h=pop.offsetHeight;const fw=w*ps,fh=h*ps;const topLimit=Math.max($("charBtn").closest(".top").getBoundingClientRect().bottom+sqStuckH()+8*ps,VT);const cx=r.left+r.width/2;const FL=Math.max(VL,Math.min(cx-fw/2,VR-fw));let below=false,edge=r.top-14*ps;if(edge-fh<topLimit){below=true;edge=r.bottom+14*ps;}
 const ax=Math.max(16,Math.min(w-16,(cx-FL)/ps));const left=FL-ax*(1-ps);const top=below?edge:edge-h;pop.style.left=left+"px";pop.style.top=top+"px";pop.classList.toggle("below",below);pop.style.setProperty("--ax",ax+"px");pop.style.setProperty("--ox",ax+"px");pop.style.setProperty("--oy",below?"0%":"100%");pop.style.setProperty("--rise",below?"-10px":"10px");void pop.offsetWidth;pop.style.transition="";void pop.offsetWidth;pop.classList.add("show");}
-document.addEventListener("pointerdown",e=>{if(!e.target.closest(".cell"))hidePop();else if(popCell&&e.target.closest(".cell")!==popCell)hidePop();},true);window.addEventListener("scroll",hidePop,{passive:true});window.addEventListener("resize",hidePop);if(window.visualViewport)window.visualViewport.addEventListener("resize",hidePop);document.addEventListener("keydown",e=>{if(e.key==="Escape"){hidePop();closeSheets();}});$("q").addEventListener("input",e=>{query=normQ(e.target.value);renderList();});$("seg").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;filter=b.dataset.f;$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList();});let openSheet=null,cfAct=null;function showSheet(el){closeSheets();openSheet=el;el.classList.add("show");el.setAttribute("aria-hidden","false");$("scrim").classList.add("show");}
-function closeSheets(){document.querySelectorAll(".sheet.show").forEach(s=>{s.classList.remove("show");s.setAttribute("aria-hidden","true");});$("scrim").classList.remove("show");openSheet=null;cfAct=null;}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".cell"))hidePop();else if(popCell&&e.target.closest(".cell")!==popCell)hidePop();},true);window.addEventListener("scroll",hidePop,{passive:true});window.addEventListener("resize",hidePop);if(window.visualViewport)window.visualViewport.addEventListener("resize",hidePop);document.addEventListener("keydown",e=>{if(e.key==="Escape"){hidePop();closeSheets();}});$("q").addEventListener("input",e=>{query=normQ(e.target.value);renderList();});$("seg").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;filter=b.dataset.f;$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList();});
+let openSheet=null,cfAct=null,sheetTrigger=null;
+// Closed sheets remain in the DOM for the settings buttons' existing click relays.
+document.querySelectorAll('.sheet[role="dialog"][aria-hidden="true"]').forEach(s=>{s.inert=true;});
+function keepSheetFocus(e){
+  if(!openSheet||e.key!=="Tab"||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
+  const items=Array.from(openSheet.querySelectorAll("button,input,select,textarea,a[href],[tabindex]"))
+    .filter(n=>n.tabIndex>=0&&!n.matches(":disabled")&&!n.closest("[inert]")&&n.getClientRects().length&&getComputedStyle(n).visibility==="visible");
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1],active=document.activeElement;
+  if(!openSheet.contains(active)||active===(e.shiftKey?first:last)){
+    e.preventDefault();
+    (e.shiftKey?last:first).focus();
+  }
+}
+function showSheet(el){
+  closeSheets();
+  sheetTrigger=document.activeElement;
+  openSheet=el;
+  el.inert=false;
+  el.classList.add("show");
+  el.setAttribute("aria-hidden","false");
+  $("scrim").classList.add("show");
+  document.addEventListener("keydown",keepSheetFocus);
+  el.querySelector("button[data-close]")?.focus({preventScroll:true});
+}
+function closeSheets(){
+  document.removeEventListener("keydown",keepSheetFocus);
+  const back=sheetTrigger;
+  sheetTrigger=null;
+  document.querySelectorAll(".sheet.show").forEach(s=>{
+    s.inert=true;
+    s.classList.remove("show");
+    s.setAttribute("aria-hidden","true");
+  });
+  $("scrim").classList.remove("show");
+  openSheet=null;
+  cfAct=null;
+  if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});
+}
 $("scrim").onclick=closeSheets;document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);function charProgress(c){let d=0,t=0;(PTMV.isLazy(c.id)?PTMV.light(c.id):c.moves).forEach((raw,idx)=>{const i=moveId(raw,idx);const off=(typeof raw==="object"&&raw.off)||[];COLS.forEach(col=>{if(!off.includes(col.id)){t++;if(state[key(c.id,i,col.id)])d++;}});});return{d,t};}
 const PIC_SEL=".th, .chbtn, .chr";function inPic(e){const p=e.composedPath?e.composedPath():[e.target];return p.some(n=>n&&n.nodeType===1&&n.matches&&n.matches(PIC_SEL));}
 ["contextmenu","dragstart"].forEach(t=>document.addEventListener(t,e=>{if(inPic(e))e.preventDefault();},true));document.addEventListener("copy",e=>{if(!e.clipboardData|| !window.getSelection)return;const s=window.getSelection();if(!s||s.isCollapsed|| !s.rangeCount)return;const touch=n=>{for(let i=0;i<s.rangeCount;i++){try{if(s.getRangeAt(i).intersectsNode(n))return true;}catch(x){}}return false;};const hit=[...document.querySelectorAll("img.th, #hoHost")].some(touch);if(hit){e.preventDefault();e.clipboardData.setData("text/plain",String(s));}},true);const PTIMG=(function(){const done=Object.create(null);const pend=new Map();let io=null,sw=false;function go(im,s){im.addEventListener("load",()=>{done[s]=1;},{once:true});im.src=s;}
