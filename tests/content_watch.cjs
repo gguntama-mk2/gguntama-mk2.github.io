@@ -12,6 +12,7 @@ const get = async (url, n = 3) => { for (let i = 1; ; i++) try { const r = await
 
 (async () => {
   const pubText = await get(API + 'community/published'), pub = JSON.parse(pubText), data = pub.data, people = data.players.filter(p => !p.hidden);
+  const sheet = JSON.parse(await get(API + 'checksheet/overrides')).characters, punish = JSON.parse(await get(API + 'net-published')).characters;
   const live = JSON.parse(await get(SITE + 'combos-live.json'));
   /* 古い下書き：公開データより人も大会も少ない、昔の状態をまねる */
   const oldDraft = JSON.stringify({ ...data, players: data.players.slice(0, 5), tournaments: [], events: [] });
@@ -80,6 +81,46 @@ const get = async (url, n = 3) => { for (let i = 1; ; i++) try { const r = await
     const counts = await page.evaluate(async ids => { const out = {}; for (const id of ids) { current = id; renderChars(); onCharChanged(); await new Promise(z => setTimeout(z, 250)); out[id] = document.getElementById('cbHost').shadowRoot.querySelectorAll('.combo').length; } return out; }, Object.keys(live.combos));
     const wrong = Object.keys(live.combos).filter(id => counts[id] !== live.combos[id].filter(c => c.av === undefined).length).map(id => [id, counts[id], live.combos[id].filter(c => c.av === undefined).length]);
     check(tag + ' コンボ ' + Object.keys(live.combos).length + '人分の数が、公開した数と同じ', !wrong.length, wrong);
+    if (!leftovers) {                // 古い下書きの影響を受けない機能なので、1 回だけ確かめる
+    /* 技チェックシート：公開した技の名前・コマンド・発生が、公開した順番で全部出るか */
+    await page.evaluate(() => setPage('sheet'));
+    await page.waitForFunction(() => window.PTOVR && window.PTOVR.status === 'ok', null, { timeout: 60000 }).catch(() => {});
+    const state = await page.evaluate(() => window.PTOVR ? window.PTOVR.status + ' ' + window.PTOVR.reason : 'なし');
+    check(tag + ' 技チェックシートが公開データを受け取る', state.startsWith('ok'), state);
+    const show = id => page.evaluate(async id => { current = id; renderChars(); onCharChanged(); }, id);
+    const flat = x => String(x).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+    const fits = (row, w) => !!row && flat(row[0]) === flat(w[0]) && (row[1] === null || flat(row[1]).includes(flat(w[1]))), same = (rows, want) => want.every((w, i) => fits(rows[i], w));
+    const badSheet = [];
+    let moves = 0;
+    for (const id of Object.keys(sheet)) {
+      const want = sheet[id].moves.map(m => [m.name, (m.a && m.a.command) || ""]); moves += want.length;
+      await page.evaluate(id => { if (typeof selectChar === 'function') selectChar(id); else { current = id; renderChars(); renderTable(); } }, id);
+      const read = () => page.evaluate(() => [...document.querySelectorAll('#body tr[data-k], #list article.card')].map(t => { const n = t.querySelector('.nt'); return [n ? n.textContent : '', t.dataset.q === undefined ? null : t.dataset.q]; }));
+      let rows = await read();
+      for (let i = 0; i < 200 && !(rows.length === want.length && same(rows, want)); i++) { await page.waitForTimeout(100); rows = await read(); }
+      const miss = want.filter((w, i) => !fits(rows[i], w));
+      if (rows.length !== want.length || miss.length) badSheet.push([id, '画面' + rows.length, '公開' + want.length, miss.slice(0, 3)]);
+    }
+    check(tag + ' 技チェックシート ' + Object.keys(sheet).length + '人・' + moves + '技が、公開した内容と同じ', !badSheet.length, badSheet);
+    /* 確定反撃：管理者が決めた枠（出す技・出さない枠）のとおりに出るか */
+    await page.evaluate(() => setPage('punish')); await page.waitForTimeout(5000);
+    const badPunish = []; let slots = 0;
+    for (const id of Object.keys(punish)) {
+      await show(id); await page.waitForTimeout(150);
+      for (const kind of ['stand', 'crouch']) {
+        const mine = punish[id].ovr.filter(o => o.slot_id.startsWith(kind + ':') && o.mode !== 'auto'); if (!mine.length) continue;
+        const got = await page.evaluate(async label => {
+          const root = document.getElementById('pnHost').shadowRoot, b = [...root.querySelectorAll('button')].find(x => x.textContent.trim() === label); if (b) b.click(); await new Promise(z => setTimeout(z, 80));
+          return Object.fromEntries([...root.querySelectorAll('#pn-body section.fr')].map(s => [parseInt(s.querySelector('h3 .n').textContent), [...s.querySelectorAll('.pc .nm')].map(e => e.textContent.trim())]));
+        }, kind === 'stand' ? '立ち' : 'しゃがみ');
+        for (const o of mine) {
+          slots++; const f = Number(o.slot_id.split(':')[1]), names = got[f] || [], want = o.mode === 'manual' ? o.moves.filter(m => m.n).map(m => m.n) : [];
+          if (o.mode === 'hidden' ? names.length : want.some(w => !names.includes(w)) || names.length !== o.moves.length) badPunish.push([id, o.slot_id, o.mode, '画面', names.slice(0, 6), '公開', want.slice(0, 6)]);
+        }
+      }
+    }
+    check(tag + ' 確定反撃 ' + Object.keys(punish).length + '人・' + slots + '枠が、公開した内容と同じ', !badPunish.length, badPunish);
+    }
     check(tag + ' エラーなし', !errors.length, errors); await c.close();
   }
   /* 解体新書：公開した記事が全部、一覧に出るか */

@@ -434,7 +434,7 @@ function sheetPage(){var p=de.getAttribute("data-page");return p===null||p==="sh
 function fetchRows(id,ctl){
  var base=window.PROJECT_T_AUTH_API_BASE||"",tm;
  var query=id===null?"":"?char_id="+encodeURIComponent(id);
- var timeout=new Promise(function(_,reject){tm=setTimeout(function(){if(ctl)ctl.abort();reject(new Error("timeout"));},TIMEOUT_MS);});
+ var timeout=new Promise(function(_,reject){tm=setTimeout(function(){if(ctl)ctl.abort();reject(new Error("timeout"));},TIMEOUT_MS*(id===null?4:2));});
  var job=Promise.resolve().then(function(){return fetch(base+"/api/v1/checksheet/overrides"+query,{credentials:"omit",signal:ctl?ctl.signal:undefined,headers:{Accept:"application/json"}});}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){if(t.length>(id===null?MAX_CHARS:1000000))throw new Error("too large");return JSON.parse(t);});
  return Promise.race([job,timeout]).finally(function(){clearTimeout(tm);});
 }
@@ -466,6 +466,9 @@ function readyApply(payload,expected,knownId){
   resolve(true);
  }catch(e){if(knownId===null)fullReady=false;else loaded.delete(knownId);reject(e);}});});
 }
+/* 通信が遅い・途切れたときに、だまって元のデータのままにしない：2回までやり直し、だめなら画面で知らせる（pt-fresh01.js が missing を見る） */
+var tries=Object.create(null),fullTries=0;
+st.missing=function(){return !fullReady&&(st.status==="failed"||(typeof current!=="undefined"&&failed.has(current)));};
 function recordFailure(e){st.status="failed";st.reason=String(e&&e.message||e);}
 function requestFull(){
  if(fullReady)return Promise.resolve(true);
@@ -481,7 +484,7 @@ function requestChar(id){
  started=true;st.status="loading";
  var gen=epoch,ctl=window.AbortController?new AbortController():null,slot={ctl:ctl};
  inflight.set(id,slot);
- fetchRows(id,ctl).then(function(d){return readyApply(d,gen,id);}).catch(function(e){if(gen===epoch){failed.add(id);recordFailure(e);}}).finally(function(){if(inflight.get(id)===slot)inflight.delete(id);});
+ fetchRows(id,ctl).then(function(d){return readyApply(d,gen,id);}).catch(function(e){if(gen!==epoch)return;tries[id]=(tries[id]||0)+1;if(tries[id]<=2){st.status="retry";setTimeout(route,tries[id]*4000);}else{failed.add(id);recordFailure(e);}}).finally(function(){if(inflight.get(id)===slot)inflight.delete(id);});
 }
 function hasUnconfirmedBookmarks(id){
  // PC selector displays all bookmark counts. Preserve its authoritative
@@ -499,7 +502,7 @@ function route(){
   return;
  }
  if(!sheetPage()||typeof current==="undefined"||!validId(current)||hasUnconfirmedBookmarks(current)){
-  if(!fullTried)requestFull().catch(function(){});
+  if(!fullTried)requestFull().catch(function(){if(++fullTries<=2){st.status="retry";setTimeout(function(){if(!fullReady&&!fullJob){fullTried=false;route();}},fullTries*4000);}});
   return;
  }
  requestChar(current);

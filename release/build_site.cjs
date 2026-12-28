@@ -56,7 +56,7 @@ function addVisit(f, s) {
   const src = c[1].trim().split(/\s+/).filter(x => x !== "'none'"); if (!src.includes(API)) src.push(API);
   s = s.replace(m[0], () => m[1] + m[2].replace(c[0], () => 'connect-src ' + src.join(' ')) + m[3]);
   const n = s.search(/<\/head>/i); if (n < 0) fail(f + ': visit head');
-  return s.slice(0, n) + '<script src="pt-visit01.js?v=3" defer></script><script src="pt-fresh01.js?v=1" defer></script>' + s.slice(n);
+  return s.slice(0, n) + '<script src="pt-visit01.js?v=3" defer></script><script src="pt-fresh01.js?v=2" defer></script>' + s.slice(n);
 }
 /* 検索に出すページ（release_config.json の search_pages）だけ、noindex を外し、題名と説明を検索向けにする。
    PC版とスマホ版は、同じ内容の組として知らせる（正式なアドレスは PC版）。元のページのファイルは変えない */

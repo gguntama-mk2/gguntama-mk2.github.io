@@ -5,7 +5,7 @@
   var API = "https://api.project-t-god.com/api/v1/public-revisions";
   if (location.hostname !== "www.project-t-god.com" || window.top !== window.self) return;
   var GAP = 60e3, EVERY = 300e3, base = null, last = 0, busy = false, hidden = "";
-  var NAMES = { community: "プレイヤー・大会・予定", kaitai: "解体新書", images: "画像", combo_videos: "コンボの動画", move_icons: "技のアイコン", move_media: "技の動画", checksheet: "技の情報" };
+  var NAMES = { community: "プレイヤー・大会・予定", kaitai: "解体新書", images: "画像", combo_videos: "コンボの動画", move_icons: "技のアイコン", move_media: "技の動画", checksheet: "技の情報", punish: "確定反撃" };
   var ask = function () {
     return fetch(API, { credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && j.schema === 1 && j.rev && typeof j.rev === "object" ? j.rev : null; }).catch(function () { return null; });
@@ -24,9 +24,13 @@
         var v = shown(); old = old.filter(function (k) { return k !== "community" || v === null; });
         if (v !== null && v !== rev.community) old.unshift("community");
       }
-      if (old.length) tell(old, JSON.stringify(rev)); else close();
+      if (old.length) tell("新しい内容が公開されました（" + old.map(function (k) { return NAMES[k]; }).join("、") + "）。いまの画面は古い内容です。", JSON.stringify(rev));
+      else if (failed()) tell("技の情報を受け取れませんでした。いまの画面は、最新ではないことがあります。", "failed");
+      else close();
     });
   }
+  /* 技の情報を受け取れなかったとき（通信が切れたなど）：元のデータのまま出ていることを知らせる */
+  function failed() { var o = window.PTOVR; return !!o && (typeof o.missing === "function" ? o.missing() === true : o.status === "failed"); }
   // A modal must remain actionable even on small screens where the notification
   // overlaps its header. Keep the pending notice, not an extra request.
   var pending = null, watch = null, renderedSig = null;
@@ -77,19 +81,19 @@
     }
     if (bar && renderedSig === pending.sig) return;
     removeBar();
-    render(pending.list, pending.sig);
+    render(pending.message, pending.sig);
   }
-  function tell(list, sig) {
+  function tell(message, sig) {
     if (sig === hidden || !document.body) return;
-    pending = {list:list, sig:sig};
+    pending = {message:message, sig:sig};
     startWatch();
     showPending();
   }
-  function render(list, sig) {
+  function render(message, sig) {
     var bar = document.createElement("div"), t = document.createElement("span"), go = document.createElement("button"), no = document.createElement("button");
     bar.id = "pt-fresh-bar"; bar.setAttribute("role", "status");
     bar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483645;margin:0 auto;max-width:640px;padding:12px 16px;border-radius:12px;background:#17191c;color:#fff;border:1px solid #ffd873;font:14px/1.6 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center";
-    t.style.cssText = "flex:1 1 240px"; t.textContent = "新しい内容が公開されました（" + list.map(function (k) { return NAMES[k]; }).join("、") + "）。いまの画面は古い内容です。";
+    t.style.cssText = "flex:1 1 240px"; t.textContent = message;
     [go, no].forEach(function (b) { b.type = "button"; b.style.cssText = "min-height:36px;padding:4px 16px;border-radius:8px;border:1px solid #d5d7db;background:#2b2f36;color:#fff;font:inherit;cursor:pointer"; });
     go.style.background = "#ffd873"; go.style.color = "#17191c"; go.textContent = "読み直す"; no.textContent = "あとで";
     go.addEventListener("click", function () { location.reload(); });
