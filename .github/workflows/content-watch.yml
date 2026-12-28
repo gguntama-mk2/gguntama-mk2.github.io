@@ -1,0 +1,31 @@
+name: PROJECT T content watch
+# 「公開した内容」と「画面に出る内容」が食い違っていないかを、毎日とサイトの公開のたびに確かめる。
+# 見るだけで、サイト・データ・設定は何も変えない。食い違いがあると、この実行が失敗になり GitHub から知らせが届く。
+on:
+  schedule:
+    - cron: '23 1 * * *'        # 毎日 10:23（日本時間）
+  workflow_run:
+    workflows: ['PROJECT T site release']
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: content-watch
+  cancel-in-progress: true
+jobs:
+  watch:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tests
+      - name: 見張り用のブラウザを用意
+        run: |
+          npm install --no-save --no-audit --no-fund --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps --only-shell chromium
+      - name: 公開した内容と画面を照らし合わせる
+        run: node tests/content_watch.cjs

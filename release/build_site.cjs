@@ -56,7 +56,7 @@ function addVisit(f, s) {
   const src = c[1].trim().split(/\s+/).filter(x => x !== "'none'"); if (!src.includes(API)) src.push(API);
   s = s.replace(m[0], () => m[1] + m[2].replace(c[0], () => 'connect-src ' + src.join(' ')) + m[3]);
   const n = s.search(/<\/head>/i); if (n < 0) fail(f + ': visit head');
-  return s.slice(0, n) + '<script src="pt-visit01.js?v=3" defer></script>' + s.slice(n);
+  return s.slice(0, n) + '<script src="pt-visit01.js?v=3" defer></script><script src="pt-fresh01.js?v=1" defer></script>' + s.slice(n);
 }
 /* 検索に出すページ（release_config.json の search_pages）だけ、noindex を外し、題名と説明を検索向けにする。
    PC版とスマホ版は、同じ内容の組として知らせる（正式なアドレスは PC版）。元のページのファイルは変えない */
@@ -89,6 +89,17 @@ function guardHtml(f, s) {
   const at = /<meta[^>]*http-equiv="Content-Security-Policy"[^>]*>/i.exec(s) || /<meta[^>]*charset[^>]*>/i.exec(s); if (!at) fail(f + ': head');
   const p = at.index + at[0].length;
   return s.slice(0, p) + '<script src="' + depth + 'pt-guard.js"></script>' + s.slice(p);
+}
+/* ブラウザに残った管理者の下書きを、公開した内容より優先して出す作りを、公開前に止める（2026-12-28 のプレイヤーページの不具合の再発防止）。
+   管理者の下書き（PROJECT_T_ADMIN_…）を読むファイルは、確認用の表示（?ptpreview=1）かどうかを先に確かめていること */
+function draftGuard() {
+  for (const f of keep) {
+    if (!/\.(m?js|html)$/.test(f) || f.startsWith('assets/pt-tools/v57/') || f.startsWith('pt-ocr/')) continue;
+    const s = fs.readFileSync(path.join(OUT, f), 'utf8');
+    for (let i = s.indexOf('PROJECT_T_ADMIN_'); i >= 0; i = s.indexOf('PROJECT_T_ADMIN_', i + 1))
+      if (!/get\(\s*['"`]ptpreview['"`]\s*\)\s*!==?\s*['"`]1['"`]\s*\)\s*return null/.test(s.slice(Math.max(0, i - 400), i)))
+        fail(f + ': 管理者の下書きを、ふだんの表示で使っています（?ptpreview=1 のときだけにしてください）');
+  }
 }
 (async () => {
   if (!OUT.startsWith(ROOT + path.sep) && !OUT.startsWith('/tmp/')) fail('output path');
@@ -129,7 +140,9 @@ function guardHtml(f, s) {
     if (crypto.createHash('sha256').update(f).digest('hex') !== '8bee381dcacb3b955c7ad83ef5231238a57c22f9ecd2df453cdf1a500f3e6720') fail('PT57 fallback checksum');
     fs.writeFileSync(path.join(OUT, 'assets/pt-tools/v57/stats-current.js'), f);
     stat.pt57.statistics = {state:'fallback', asOf:'2026-12-25', reason:String(e.message).slice(0,180)};
+    console.log('::warning::便利ツールのキャラ使用率・勝率が、2026-12-25 の控えのままです（' + String(e.message).slice(0, 120) + '）');
   }
+  draftGuard();
   for (const f of cfg.must_exist) if (!fs.existsSync(path.join(OUT, f))) fail('missing ' + f);
   for (const f of cfg.exclude_files) if (!tracked.includes(f)) stat.notes.push({ file: f, note: 'exclude entry no longer exists' });
   console.log(JSON.stringify(stat, null, 1));
