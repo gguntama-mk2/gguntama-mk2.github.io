@@ -50,7 +50,7 @@ async function main(){
  console.log('PASS '+file+' saved dates '+dates.length);
  const waitResult=async(kind)=>{const r=results[kind];await page.waitForFunction(({matches,available,days})=>{
  const status=document.getElementById('period-message')?.textContent||'',total=document.getElementById('bf53-total-matches')?.textContent||'';
- return document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false'&&status.includes('収録 '+available+'/'+days+'日')&&total.replace(/[,，]/g,'').includes('全バージョン合計 '+matches+'試合');
+ return document.querySelector('#period-tabs')?.getAttribute('aria-busy')==='false'&&status.includes('収録 '+available+'/'+days+'日')&&['全バージョン合計 ','選んだ期間の全バージョンを合算 / '].some(prefix=>total.replace(/[,，]/g,'').includes(prefix+matches+'試合'));
  },{matches:r.matchCount,available:r.availableDays,days:r.elapsedDays},{timeout:90000});console.log('PASS '+file+' '+kind+' '+r.availableDays+' '+r.matchCount)};
  const choose=async(id,value)=>{
  const field=page.locator('#'+id);
