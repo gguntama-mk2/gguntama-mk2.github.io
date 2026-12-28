@@ -27,10 +27,65 @@
       if (old.length) tell(old, JSON.stringify(rev)); else close();
     });
   }
-  function close() { var b = document.getElementById("pt-fresh-bar"); if (b) b.remove(); }
+  // A modal must remain actionable even on small screens where the notification
+  // overlaps its header. Keep the pending notice, not an extra request.
+  var pending = null, watch = null, renderedSig = null;
+  var MODALS = 'dialog[open],[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]';
+  function modalVisible() {
+    return Array.from(document.querySelectorAll(MODALS)).some(function (d) {
+      if (d.closest('[hidden],[inert],[aria-hidden="true"]') || !d.getClientRects().length) return false;
+      var style = getComputedStyle(d);
+      return style.visibility !== "hidden" && style.visibility !== "collapse";
+    });
+  }
+  function related(n) {
+    return n.nodeType === 1 && (n.matches(MODALS) || !!n.querySelector(MODALS));
+  }
+  function startWatch() {
+    if (watch) return;
+    watch = new MutationObserver(function (changes) {
+      if (!pending) return;
+      // Ignore the notice's own DOM changes and unrelated card/table updates.
+      if (changes.some(function (m) {
+        if (m.type === "attributes") {
+          return m.attributeName === "role" || m.attributeName === "aria-modal" ||
+            m.attributeName === "open" || related(m.target);
+        }
+        return Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).some(related);
+      })) showPending();
+    });
+    watch.observe(document.body, {subtree:true,childList:true,attributes:true,
+      attributeFilter:["role","aria-modal","aria-hidden","open","hidden","inert","class","style"]});
+  }
+  function removeBar() {
+    var b = document.getElementById("pt-fresh-bar");
+    if (b) b.remove();
+    renderedSig = null;
+  }
+  function close() {
+    pending = null;
+    if (watch) { watch.disconnect(); watch = null; }
+    removeBar();
+  }
+  function showPending() {
+    if (!pending) return;
+    var bar = document.getElementById("pt-fresh-bar"), blocked = modalVisible();
+    if (blocked) {
+      // Removing the notice also removes its controls from keyboard traversal.
+      if (bar) removeBar();
+      return;
+    }
+    if (bar && renderedSig === pending.sig) return;
+    removeBar();
+    render(pending.list, pending.sig);
+  }
   function tell(list, sig) {
     if (sig === hidden || !document.body) return;
-    close();
+    pending = {list:list, sig:sig};
+    startWatch();
+    showPending();
+  }
+  function render(list, sig) {
     var bar = document.createElement("div"), t = document.createElement("span"), go = document.createElement("button"), no = document.createElement("button");
     bar.id = "pt-fresh-bar"; bar.setAttribute("role", "status");
     bar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2147483645;margin:0 auto;max-width:640px;padding:12px 16px;border-radius:12px;background:#17191c;color:#fff;border:1px solid #ffd873;font:14px/1.6 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center";
@@ -39,7 +94,7 @@
     go.style.background = "#ffd873"; go.style.color = "#17191c"; go.textContent = "読み直す"; no.textContent = "あとで";
     go.addEventListener("click", function () { location.reload(); });
     no.addEventListener("click", function () { hidden = sig; close(); });
-    bar.appendChild(t); bar.appendChild(go); bar.appendChild(no); document.body.appendChild(bar);
+    bar.appendChild(t); bar.appendChild(go); bar.appendChild(no); document.body.appendChild(bar); renderedSig = sig;
   }
   function start() { setTimeout(function () { check(); setInterval(check, EVERY); }, 8000); }
   document.addEventListener("visibilitychange", check);
