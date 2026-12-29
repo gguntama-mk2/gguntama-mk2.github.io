@@ -43,7 +43,37 @@ jobs:
           path: release/pt57/pack-*.bin
           key: pt57-packs-${{ hashFiles('release/pt57/manifest.json') }}
       - name: Check the large tool files (fetch from git only when missing)
-        run: node release/pt57_packs.cjs
+        env:
+          PT57_READ_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          # Scope the existing read-only workflow token to the cache recovery step.
+          # Do not persist it in the repository, or expose it to the release builder.
+          export GIT_CONFIG_COUNT=3
+          export GIT_CONFIG_KEY_0=credential.useHttpPath
+          export GIT_CONFIG_VALUE_0=true
+          export GIT_CONFIG_KEY_1=credential.helper
+          export GIT_CONFIG_VALUE_1=
+          export GIT_CONFIG_KEY_2=credential.helper
+          export GIT_CONFIG_VALUE_2='!f() {
+            [ "$1" = get ] || return 0
+            protocol= host= path=
+            while IFS= read -r line && [ -n "$line" ]; do
+              case "$line" in
+                protocol=*) protocol=${line#protocol=} ;;
+                host=*) host=${line#host=} ;;
+                path=*) path=${line#path=} ;;
+              esac
+            done
+            [ "$protocol" = https ] && [ "$host" = github.com ] || return 0
+            case "$path" in
+              gguntama-mk2/gguntama-mk2.github.io|gguntama-mk2/gguntama-mk2.github.io.git)
+                [ -n "${PT57_READ_TOKEN:-}" ] || return 0
+                printf "username=x-access-token\\npassword=%s\\n" "$PT57_READ_TOKEN" ;;
+            esac
+          }; f'
+          node release/pt57_packs.cjs
       - name: Build release files (no network install)
         run: |
           set -euo pipefail
