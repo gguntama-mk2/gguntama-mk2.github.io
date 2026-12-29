@@ -56,3 +56,13 @@ html:has(#pt-live){scrollbar-gutter:stable}
 #pt-live .ptl-viewers .ptl-row-hide{grid-column:1/-1;margin-top:1px}
 @container ptlive (max-width:700px){#pt-live #live-status,#pt-live #live-observed{min-height:3.2em}}
 @container ptlive (max-width:340px){#pt-live .ptl-row-profile span{display:none}}
+
+/* Verified 204 only. Text from this page's last successful Twitch observation. */
+#pt-live .ptl-prior{margin:12px 0 0;padding:12px 14px;border:1px solid var(--ptl-frame);border-radius:9px;background:var(--ptl-panel);color:var(--ptl-text);min-width:0}
+#pt-live .ptl-prior h3{font-weight:700;font-family:inherit;font-size:15px;line-height:1.5;margin:0;color:var(--ptl-text)}
+#pt-live .ptl-prior p{font-size:12px;line-height:1.6;margin:2px 0 9px;color:var(--ptl-sub);overflow-wrap:anywhere}
+#pt-live .ptl-prior ul{margin:0;padding:0;list-style:none;max-height:min(48vh,420px);overflow:auto}
+#pt-live .ptl-prior li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:12px;padding:8px 0;line-height:1.5;font-size:14px;border-top:1px solid var(--ptl-frame)}
+#pt-live .ptl-prior :is(strong,span){min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#pt-live .ptl-prior span{color:var(--ptl-sub)}
+@container ptlive (max-width:600px){#pt-live .ptl-prior li{grid-template-columns:minmax(0,1fr);gap:1px;font-size:13px}}

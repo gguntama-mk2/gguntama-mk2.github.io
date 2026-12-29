@@ -22,7 +22,19 @@
   if(!d||d.schema!=='pt-live-history/1'||!Array.isArray(d.items)||!Array.isArray(d.channels))throw Error('legacy');
   return {...d,schema:'pt-live-history/2',items:d.items.map(r=>({...r,provider:'twitch'})),channels:d.channels.map(r=>({...r,provider:'twitch',login:'twitch:'+r.login})),available:{twitch:true,youtube:false,chzzk:false}};
  }
- async function read(r){
+ async function read(r,allowWait=false){
+  // Only the Twitch v1 endpoint has a signed, bodyless planned-wait protocol.
+  if(allowWait&&r.status===204&&r.headers.get('x-pt-live-state')==='waiting'){
+   const raw=r.headers.get('retry-after')||'',delay=Number(raw);
+   if(/^\d{2,3}$/.test(raw)&&delay>=60&&delay<=180){
+    if(r.body!==null){
+     const rd=r.body.getReader();
+     try{const part=await rd.read();if(!part.done||part.value!==undefined)throw Error('nonempty wait');}
+     finally{try{await rd.cancel();}catch(_){}rd.releaseLock();}
+    }
+    throw Object.assign(Error('planned wait'),{plannedWait:true});
+   }
+  }
   if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Object.assign(Error('response'),{refused:r.status===503});
   const rd=r.body.getReader(),dec=new TextDecoder('utf-8',{fatal:true});let n=0,s='';
   try{for(;;){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error('size');s+=dec.decode(value,{stream:true});}return JSON.parse(s+dec.decode());}
@@ -58,7 +70,7 @@
   stopPending();const id=epoch;pending=q;busy=true;box.setAttribute('aria-busy','true');
   $('live-past-status').textContent=last?'履歴を確認中…（現在の表示を保持）':'読み込み中…';
   const c=new AbortController();active=c;const t=setTimeout(()=>c.abort(),10000);
-  const request=async url=>read(await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal}));
+  const request=async url=>read(await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal}),url.startsWith(V1+'?'));
   try{
    let d,note='';
    if(q.provider==='chzzk'){
@@ -104,8 +116,12 @@
    }
    remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);
    commit(q,d,note);
-  }catch(_){
+  }catch(error){
    if(id===epoch){
+    if(error.plannedWait===true&&!c.signal.aborted){
+     $('live-past-status').textContent=last?'Twitchの次回確認待ちです。直前の確認済み履歴を表示しています。':'Twitchの次回確認待ちです。自動更新までお待ちください。';
+     return;
+    }
     $('live-past-status').textContent=last?'履歴の切替・更新ができませんでした。直前の表示を保持しています。':'配信履歴を読み込めませんでした。時間をおいて自動で再確認します。';
    }
   }finally{clearTimeout(t);if(id===epoch){busy=false;active=null;pending=null;box.removeAttribute('aria-busy');}}

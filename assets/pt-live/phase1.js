@@ -5,7 +5,9 @@
  const ENDPOINT='https://api.project-t-god.com/api/live/v1/streams';
  const MAX=1024*1024,TTL=600,COOLDOWN=60000,AUTO=300;
  // These are scheduling hints only. A hint can never extend the 600s lease.
- const STEP=COOLDOWN/1000,INITIAL_GAP=556,SETTLE=4,WAIT_CAP=300;
+ // The first planned handover is at expiry. Do not ask at 584s and
+ // then wait out the 60s cooldown. A learned gap still takes precedence.
+ const STEP=COOLDOWN/1000,INITIAL_GAP=TTL,SETTLE=4,WAIT_CAP=300;
  let expectedGap=INITIAL_GAP,confirmed=null,problem=false,plannedAge=AUTO;
  let retryAt=0,waitStarted=null,failures=0;
  const monotonic=()=>performance.now();
@@ -22,8 +24,41 @@
  const recentHistory=new Map();let recentKey='',recentExpiry=Infinity;
  // Memory-only prior verified observation; never a current LIVE card.
  let lastTwitchObservation=null;
+ // PC/M have no legacy preview mount. Keep the prior observation outside
+ // both the active list and the 30-day history. No fetch, image or storage.
+ let priorPanel=null,priorKey='';
+ function renderPrior(missing,q,lang){
+  const saved=lastTwitchObservation,t=age();
+  const allowed=enabled&&missing.includes('twitch')&&waitStarted!==null&&waiting()
+   &&saved&&confirmed&&saved.stamp===confirmed.stamp&&t>=TTL&&t<TTL+WAIT_CAP;
+  const rows=allowed?saved.rows.filter(r=>{
+   const l=r.language?.split('-')[0]||'';
+   return !prefs.hide.has('twitch:'+r.login)
+    &&(!q||(r.name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))
+    &&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));
+  }):[];
+  if(!rows.length){
+   priorPanel?.remove();priorPanel=null;priorKey='';return;
+  }
+  rows.sort((a,b)=>Number(prefs.fav.has('twitch:'+b.login))-Number(prefs.fav.has('twitch:'+a.login)));
+  const key=JSON.stringify([saved.stamp,rows.map(r=>r.login)]);
+  if(priorPanel&&priorKey===key)return;
+  const panel=text('section','','ptl-prior'),heading=text('h3','Twitch 前回の記録');
+  heading.id='live-prior-title';panel.id='live-twitch-previous';
+  panel.setAttribute('aria-labelledby',heading.id);
+  const entries=text('ul','');
+  for(const r of rows){
+   const row=text('li',''),name=text('strong',r.name),title=text('span',r.title);
+   name.dir=title.dir='auto';name.title=r.name;title.title=r.title;
+   row.append(name,title);entries.append(row);
+  }
+  panel.append(heading,text('p',clockLabel(saved.stamp)+' · 現在の配信状況は未確認です。'),entries);
+  if(priorPanel)priorPanel.replaceWith(panel);else list.after(panel);
+  priorPanel=panel;priorKey=key;
+ }
  function renderRecent(missing,q,lang){
-  const box=$('live-recent-preview'),target=$('live-recent-rows');if(!box||!target)return;
+  const box=$('live-recent-preview'),target=$('live-recent-rows');
+  if(!box||!target)return renderPrior(missing,q,lang);
   const cutoff=now()-86400, selected=[];
   if(enabled&&!lang)for(const service of missing){
    const seen=new Set();
@@ -169,6 +204,29 @@
   if(waitStarted!==null)return monotonic()-waitStarted<WAIT_CAP*1000;
   return confirmed!==null&&age()>=TTL&&age()<TTL+STEP;
  }
+ // Display-only. Never authorize an old card or a request from this state.
+ const hint=$('live-recheck'),notice=$('live-status');
+ if(hint){hint.className='ptl-note';notice.after(hint);}
+ function checking(){
+  return !problem&&loading&&waitStarted===null&&confirmed&&age()>=TTL&&age()<TTL+WAIT_CAP;
+ }
+ function displayWait(){return waiting()||checking();}
+ function showRecheck(){
+  if(!hint)return;
+  let next='';
+  if(enabled&&activeProvider()&&displayWait()){
+   // lastAttempt is reset at dispatch. Do not display a new timer in flight.
+   const due=Math.max(lastAttempt+COOLDOWN,retryAt,
+    waitStarted===null&&confirmed?confirmed.origin+plannedAge*1000:0);
+   const left=Math.ceil((due-monotonic())/1000);
+   next=loading||left<=0?'Twitch：一覧を確認中':'Twitch：次の確認まであと'+left+'秒';
+  }
+  if(hint.textContent!==next)hint.textContent=next;
+  hint.hidden=!next;
+  // Keep the stable status accessible. Do not announce a changing timer.
+  const cls=next&&notice.textContent==='Twitch：次の確認待ち'?'ptl-note ptl-sr':'ptl-note';
+  if(notice.className!==cls)notice.className=cls;
+ }
  async function requireEmpty204(response){
   // A network 204 can expose an already-ended ReadableStream in Chromium.
   // A constructed Response(null, ...) instead exposes a null body.
@@ -192,6 +250,9 @@
   // The marker is never inserted in either history or matched with an end.
   if(waitStarted===null)waitStarted=received;
   if(received-waitStarted>=WAIT_CAP*1000)throw Error('late wait');
+  // A 204 carries no generation. A mismatched wait must not become
+  // eligible on a later render just because the local clock advanced.
+  if(age()<TTL||age()>=TTL+WAIT_CAP)lastTwitchObservation=null;
   snapshot=null;
   if(confirmed){confirmed.retired=true;confirmed.members.length=0;}
   problem=false;retryAt=lastAttempt+delay*1000;
@@ -228,10 +289,10 @@
   problem=false;retryAt=0;waitStarted=null;failures=0;
   // Cooldown starts at request dispatch. Do not count transfer time twice.
   plannedAge=plan(Math.max(0,age()-Math.floor((monotonic()-lastAttempt)/1000)));
-  if(next){
-   lastTwitchObservation={stamp,rows:rows.map(r=>({provider:'twitch',login:loginOf(r),name:r.display_name,title:r.title,last_seen:stamp}))};
-   remember(data);
-  }
+  // A fully revalidated same-generation 200 can recover after a refusal.
+  // It neither advances the observation stamp nor appends a journal entry.
+  lastTwitchObservation={stamp,rows:rows.map(r=>({provider:'twitch',login:loginOf(r),name:r.display_name,title:r.title,language:r.language,last_seen:stamp}))};
+  if(next)remember(data);
  }
  function clockLabel(stamp){
   const d=new Date((stamp+9*3600)*1000),pad=n=>String(n).padStart(2,'0');
@@ -251,7 +312,7 @@
  const noticeFor=notice=>provider==='chzzk'?'CHZZK：まだ取得されていません':notice;
  function showStatus(available,count,filtered,partial){
   const active=enabled&&(activeProvider()||ytActive()),box=$('live-empty');
-  const pending=activeProvider()&&active&&!available&&waiting();
+  const pending=activeProvider()&&active&&!available&&displayWait();
   let state='inactive',title='現在表示できる配信情報はありません',detail=provider==='chzzk'?'CHZZKの配信情報はまだ取得していません。':'配信情報を取得できるようになると、ここに表示します。';
   if(available&&!count&&partial){
    state='partial';title='一部の配信状況を確認中';
@@ -270,12 +331,7 @@
    detail='時間をおいて自動で再確認します。';
   }
   const label=[activeProvider()&&active&&confirmed?(yt?.enabled?'Twitch ':'')+'最終確認　'+clockLabel(confirmed.stamp):'',ytActive()&&yt.stamp()!==null?'YouTube 最終確認　'+clockLabel(yt.stamp())+(yt.busy?.()?'（再確認中）':''):''].filter(Boolean).join(' / ');
-  const hint=$('live-recheck');
-  if(hint){
-   const seconds=Math.ceil((retryAt-monotonic())/1000);
-   hint.hidden=!pending||seconds<=0;
-   if(!hint.hidden)hint.textContent='一覧の自動更新まで あと'+seconds+'秒';
-  }
+  showRecheck();
   const observed=label||'最終確認　—';
   if($('live-observed').textContent!==observed)$('live-observed').textContent=observed;
   box.hidden=count>0;
@@ -393,7 +449,7 @@
   tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.liveProvider===provider)));
   $('live-list-title').textContent=listTitles[provider];
   $('live-twitch-status').textContent='Twitch';
-  const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,waiting(),yt?.busy?.(),yt?.connecting?.());
+  const status=availability(enabled&&activeProvider(),ytActive(),twitchAvailable,youtubeAvailable,displayWait(),yt?.busy?.(),yt?.connecting?.());
   $('live-status').textContent=noticeFor(status.notice);
   const allRows=[...(twitchAvailable?snapshot.rows:[]),...(youtubeAvailable?yt.rows():[])];
   const matched=available?allRows.filter(r=>{const l=r.language?.split('-')[0]||'';return (!q||(r.display_name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))&&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));}):[];
@@ -459,6 +515,11 @@
  function guardResume(){
   const w=Date.now(),m=monotonic(),wallGap=w-wallSample,elapsed=m-monoSample;
   wallSample=w;monoSample=m;
+  // A clock discontinuity cannot revive a previous observation.
+  if(lastTwitchObservation&&(wallGap<0||elapsed<0||Math.abs(wallGap-elapsed)>2000)){
+   lastTwitchObservation=null;
+   if(priorPanel){priorPanel.remove();priorPanel=null;priorKey='';}
+  }
   if((document.hidden||slept)&&wallGap-elapsed>2000){
    if(loading)suspensions++;
    if(confirmed)confirmed.origin-=wallGap-elapsed;
@@ -470,14 +531,9 @@
   const m=monotonic(),box=$('live-empty');
   if(lastTwitchObservation&&confirmed&&age()>=TTL+WAIT_CAP){lastTwitchObservation=null;render();}
   if(now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
-     (box.dataset.state==='waiting'&&!waiting())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),waiting(),yt?.busy?.(),yt?.connecting?.()).notice))render();
+     (box.dataset.state==='waiting'&&!displayWait())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),displayWait(),yt?.busy?.(),yt?.connecting?.()).notice))render();
   else{
-   const hint=$('live-recheck');
-   if(hint&&!hint.hidden){
-    const left=Math.ceil((retryAt-m)/1000);
-    if(left>0)hint.textContent='一覧の自動更新まで あと'+left+'秒';
-    else hint.hidden=true;
-   }
+   showRecheck();
    if(cards.size&&!document.hidden&&Math.floor(now()/60)!==shownMinute)render();
    if(refresh.disabled&&!loading&&activeProvider()&&m>=retryAt&&m-lastAttempt>=COOLDOWN)updateControls();
   }
