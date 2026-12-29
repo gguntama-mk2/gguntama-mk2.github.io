@@ -16,13 +16,14 @@ if(NOFETCH){st.status="disabled";return;}
    complete snapshot on routes/actions which consume all characters. */
 var started=false, fullReady=false, fullJob=null, fullTried=false, epoch=0;
 var loaded=new Set(), appliedPart=new Set(), inflight=new Map(), failed=new Set();
+var progressIndex=null,progressJob=null;
 var de=document.documentElement, countsStarted=false, mo=null;
 var nonMovePages=new Set(["home","login","players","tournaments","glossary","stage","vs","download","guide","privacy","price"]);
 function validId(id){return typeof id==="string"&&/^[a-z0-9_-]{1,64}$/.test(id)&&typeof CHARACTERS!=="undefined"&&CHARACTERS.some(function(c){return c.id===id;});}
 function sheetPage(){var p=de.getAttribute("data-page");return p===null||p==="sheet";}
-function fetchRows(id,ctl){
+function fetchRows(id,ctl,progress){
  var base=window.PROJECT_T_AUTH_API_BASE||"",tm;
- var query=id===null?"":"?char_id="+encodeURIComponent(id);
+ var query=progress?"?view=progress":id===null?"":"?char_id="+encodeURIComponent(id);
  var timeout=new Promise(function(_,reject){tm=setTimeout(function(){if(ctl)ctl.abort();reject(new Error("timeout"));},TIMEOUT_MS*(id===null?4:2));});
  var job=Promise.resolve().then(function(){return fetch(base+"/api/v1/checksheet/overrides"+query,{credentials:"omit",signal:ctl?ctl.signal:undefined,headers:{Accept:"application/json"}});}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){if(t.length>(id===null?MAX_CHARS:1000000))throw new Error("too large");return JSON.parse(t);});
  return Promise.race([job,timeout]).finally(function(){clearTimeout(tm);});
@@ -68,19 +69,49 @@ function requestFull(){
  fullJob=fetchRows(null,ctl).then(function(d){return readyApply(d,gen,null);}).catch(function(e){recordFailure(e);throw e;}).finally(function(){fullJob=null;});
  return fullJob;
 }
+function requestProgress(){
+ if(fullReady)return Promise.resolve(true);
+ if(fullJob)return fullJob;
+ if(progressIndex)return Promise.resolve(true);
+ if(progressJob)return progressJob;
+ var gen=epoch,ctl=window.AbortController?new AbortController():null;
+ progressJob=fetchRows(null,ctl,true).then(function(d){
+  if(gen!==epoch)return fullJob||Promise.resolve(fullReady);
+  // Old server ignores the new query; reuse its full result rather than download twice.
+  if(d&&d.view===undefined){
+   var g=++epoch;inflight.forEach(function(x){if(x.ctl)x.ctl.abort();});inflight.clear();
+   started=true;fullTried=true;
+   return readyApply(d,g,null);
+  }
+  var ch=d&&d.characters, out=Object.create(null);
+  if(!d||d.schema!==1||d.view!=="progress"||!ch||typeof ch!=="object"||Array.isArray(ch))throw new Error("bad progress shape");
+  if(!Array.isArray(d.off)||!d.off.length||d.off.length>MAX_MOVES*100)throw new Error("bad progress catalog");
+  var catalog=d.off.map(function(row){
+   if(!Array.isArray(row))throw new Error("bad progress off");
+   return row.filter(function(c){return typeof c==="string"&&/^[a-z][A-Za-z0-9_]{0,23}$/.test(c);}).slice(0,40);
+  });
+  Object.keys(ch).forEach(function(k){
+   if(!/^[a-z0-9_-]{1,64}$/.test(k)||!Array.isArray(ch[k])||ch[k].length>MAX_MOVES)throw new Error("bad progress character");
+   if(!validId(k))return; // A newer server may already publish an unknown character.
+   var seen=new Set();
+   out[k]=ch[k].map(function(m){
+    if(!Array.isArray(m)||m.length!==2||!Number.isInteger(m[0])||m[0]<0||seen.has(m[0])||!Number.isInteger(m[1])||m[1]<0||m[1]>=catalog.length)throw new Error("bad progress id");
+    seen.add(m[0]);
+    return {k:m[0],off:catalog[m[1]]};
+   });
+  });
+  if(Array.from(appliedPart).some(function(k){return !Object.prototype.hasOwnProperty.call(out,k);}))throw new Error("公開版が更新されました。画面を再読み込みしてください。");
+  progressIndex=out;return true;
+ }).finally(function(){progressJob=null;});
+ return progressJob;
+}
+st.progressFor=function(id){return !fullReady&&!loaded.has(id)&&progressIndex&&Object.prototype.hasOwnProperty.call(progressIndex,id)?progressIndex[id]:null;};
 function requestChar(id){
  if(!validId(id)||fullReady||fullJob||loaded.has(id)||failed.has(id)||inflight.has(id))return;
  started=true;st.status="loading";
  var gen=epoch,ctl=window.AbortController?new AbortController():null,slot={ctl:ctl};
  inflight.set(id,slot);
  fetchRows(id,ctl).then(function(d){return readyApply(d,gen,id);}).catch(function(e){if(gen!==epoch)return;tries[id]=(tries[id]||0)+1;if(tries[id]<=2){st.status="retry";setTimeout(route,tries[id]*4000);}else{failed.add(id);recordFailure(e);}}).finally(function(){if(inflight.get(id)===slot)inflight.delete(id);});
-}
-function hasUnconfirmedBookmarks(id){
- // PC selector displays all bookmark counts. Preserve its authoritative
- // snapshot if a bookmark exists for a character not yet confirmed.
- return typeof reviews!=="undefined"&&reviews&&Object.keys(reviews).some(function(k){
-  var other=k.split(":")[0];return reviews[k]===true&&other!==id&&validId(other)&&!loaded.has(other);
- });
 }
 function route(){
  if(fullReady||fullJob)return;
@@ -90,7 +121,7 @@ function route(){
   if(p==="home"&&!countsStarted&&!started){countsStarted=true;counts();}
   return;
  }
- if(!sheetPage()||typeof current==="undefined"||!validId(current)||hasUnconfirmedBookmarks(current)){
+ if(!sheetPage()||typeof current==="undefined"||!validId(current)){
   if(!fullTried)requestFull().catch(function(){if(++fullTries<=2){st.status="retry";setTimeout(function(){if(!fullReady&&!fullJob){fullTried=false;route();}},fullTries*4000);}});
   return;
  }
@@ -106,7 +137,7 @@ function guardAction(id,kind){
   var self=this,pg=de.getAttribute("data-page"),input=kind==="import"?document.getElementById("ioText"):null;
   var value=input?input.value:null;
   el.disabled=true;el.setAttribute("aria-busy","true");
-  requestFull().then(function(ok){
+  (kind==="selector"?requestProgress():requestFull()).then(function(ok){
    if(!ok||!el.isConnected||de.getAttribute("data-page")!==pg)return;
    if(kind==="import"){
     var dlg=document.getElementById("ioDlg"),panel=document.getElementById("ioSheet");
