@@ -48,7 +48,7 @@ jobs:
           GIT_TERMINAL_PROMPT: '0'
         run: |
           set -euo pipefail
-          # Scope the existing read-only workflow token to the cache recovery step.
+          # Scope the existing workflow token (contents: read) to the cache recovery step.
           # Do not persist it in the repository, or expose it to the release builder.
           export GIT_CONFIG_COUNT=3
           export GIT_CONFIG_KEY_0=credential.useHttpPath
@@ -67,8 +67,9 @@ jobs:
               esac
             done
             [ "$protocol" = https ] && [ "$host" = github.com ] || return 0
+            [ -n "${GITHUB_REPOSITORY:-}" ] || return 0
             case "$path" in
-              gguntama-mk2/gguntama-mk2.github.io|gguntama-mk2/gguntama-mk2.github.io.git)
+              "$GITHUB_REPOSITORY"|"$GITHUB_REPOSITORY.git")
                 [ -n "${PT57_READ_TOKEN:-}" ] || return 0
                 printf "username=x-access-token\\npassword=%s\\n" "$PT57_READ_TOKEN" ;;
             esac
