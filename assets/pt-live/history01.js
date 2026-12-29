@@ -5,6 +5,9 @@
  const V1='https://api.project-t-god.com/api/live/v1/history',API='https://api.project-t-god.com/api/live/v2/history',MAX=512*1024,REFRESH=600000;
  const W=['日','月','火','水','木','金','土'];
  let page=1,channel='',provider='all',busy=false,last=null,timer=null,epoch=0,active=null,pending=null,lastNote='';
+ // A planned wait keeps the requested filter separate from the rendered
+ // history. Only a successful response may change the selected tab or rows.
+ let waitingScope=null,twitchRetryAt=0,deferred=null;
  let drawnChannels=null,drawnRows=null,drawnPager=null,drawnSummary=null;
  const cache=new Map(),views=new Map(),CACHE_MAX=16;
  const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
@@ -32,7 +35,7 @@
      try{const part=await rd.read();if(!part.done||part.value!==undefined)throw Error('nonempty wait');}
      finally{try{await rd.cancel();}catch(_){}rd.releaseLock();}
     }
-    throw Object.assign(Error('planned wait'),{plannedWait:true});
+    throw Object.assign(Error('planned wait'),{plannedWait:true,delay});
    }
   }
   if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Object.assign(Error('response'),{refused:r.status===503});
@@ -49,7 +52,20 @@
   if(performance.now()-v.at>=REFRESH){cache.delete(key);return null;}
   cache.delete(key);cache.set(key,v);return v;
  }
+ // Reuse the existing history refresh. If it falls inside Retry-After,
+ // postpone that same tick instead of adding an independent polling loop.
+ function refreshDue(){
+  if(document.hidden||busy)return;
+  const left=twitchRetryAt-performance.now();
+  if(waitingScope&&left>0){
+   if(deferred===null)deferred=setTimeout(()=>{deferred=null;refreshDue();},Math.ceil(left));
+   return;
+  }
+  load(page,false,waitingScope,true);
+ }
  function stopPending(){
+  if(deferred!==null){clearTimeout(deferred);deferred=null;}
+  waitingScope=null;
   ++epoch;if(active)active.abort();active=null;pending=null;busy=false;box.removeAttribute('aria-busy');
  }
  function commit(q,d,note){
@@ -61,8 +77,9 @@
  async function load(p,replace=false,scope=null,force=false){
   const q=scope||{provider,channel,page:p};const key=scopeKey(q);
   if(busy&&!replace)return;if(pending&&scopeKey(pending)===key&&!force)return;
+  if(waitingScope&&key===scopeKey(waitingScope)&&performance.now()<twitchRetryAt)return;
   if(last&&key===scopeKey(current())&&!force){
-   if(busy){stopPending();$('live-past-status').textContent=lastNote;}
+   if(busy||waitingScope){stopPending();$('live-past-status').textContent=lastNote;}
    return;
   }
   const prior=saved(q);
@@ -70,7 +87,11 @@
   stopPending();const id=epoch;pending=q;busy=true;box.setAttribute('aria-busy','true');
   $('live-past-status').textContent=last?'履歴を確認中…（現在の表示を保持）':'読み込み中…';
   const c=new AbortController();active=c;const t=setTimeout(()=>c.abort(),10000);
-  const request=async url=>read(await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal}),url.startsWith(V1+'?'));
+  const request=async url=>{
+   const twitch=url.startsWith(V1+'?');
+   if(twitch&&performance.now()<twitchRetryAt)throw Object.assign(Error('planned wait'),{plannedWait:true});
+   return read(await fetch(url,{method:'GET',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal}),twitch);
+  };
   try{
    let d,note='';
    if(q.provider==='chzzk'){
@@ -119,6 +140,8 @@
   }catch(error){
    if(id===epoch){
     if(error.plannedWait===true&&!c.signal.aborted){
+     if(error.delay!==undefined)twitchRetryAt=performance.now()+error.delay*1000;
+     waitingScope={...q};
      $('live-past-status').textContent=last?'Twitchの次回確認待ちです。直前の確認済み履歴を表示しています。':'Twitchの次回確認待ちです。自動更新までお待ちください。';
      return;
     }
@@ -215,13 +238,13 @@
  for(const b of box.querySelectorAll('[data-history-provider]'))b.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();
   const p=b.dataset.historyProvider;if(!['all','youtube','twitch','chzzk'].includes(p))return;
-  if(p===provider&&last){if(busy){stopPending();$('live-past-status').textContent=lastNote;}return;}
+  if(p===provider&&last){if(busy||waitingScope){stopPending();$('live-past-status').textContent=lastNote;}return;}
   const v=views.get(p)||{channel:'',page:1};load(v.page,true,{provider:p,channel:v.channel,page:v.page});
  });
  // Start after the LIVE list so the two do not ask the server at the same moment (also at each refresh).
  box.hidden=false;$('live-past-status').textContent='読み込み中…';
  setTimeout(()=>{
-  if(!last&&!busy)load(page);
-  timer=setInterval(()=>{if(!document.hidden&&!busy)load(page,false,null,true);},REFRESH);
+  if(!last&&!busy){if(waitingScope)refreshDue();else load(page);}
+  timer=setInterval(refreshDue,REFRESH);
  },1500);
 })();
