@@ -98,6 +98,34 @@
     };
   }
 
+  const PHASE1_API = "https://api.project-t-god.com/api/v1/tools/obs/phase1?id=";
+  function livePhase1(id) {
+    const st = { list: [], byc: {}, totals: null, error: null, scanning: true, last: 0, history: [], coverage: null, kind: null };
+    async function load() {
+      try {
+        const res = await fetch(PHASE1_API + encodeURIComponent(id), { credentials: "omit", referrerPolicy: "no-referrer" });
+        let j = null; try { j = await res.json(); } catch (_) {}
+        if (!res.ok) { st.error = WHY[j && j.error] || (res.status === 429 || res.status === 503 ? WHY.busy : WHY.unavailable); st.scanning = false; return; }
+        if (!j || !Array.isArray(j.matches)) throw new Error("form");
+        st.list = j.matches.filter(m => m && typeof m.t === "number" && typeof m.win === "boolean");
+        st.history = Array.isArray(j.history) ? j.history : st.list; st.coverage = {complete:false,from:null,through:null}; st.kind = j.kind || null;
+        st.totals = cleanTotals(j.totals); st.byc = cleanByc(j.by_chara);
+        st.last = Number(j.updated_at) > 0 ? Number(j.updated_at)*1000 : 0; st.scanning = !!j.scanning; st.error = j.error ? (WHY[j.error] || WHY.unavailable) : null;
+      } catch (_) { st.error = WHY.unavailable; st.scanning=false; }
+
+    }
+    return {
+      // 最初の読み込み：サーバーが直近の分をさかのぼり終えるまで、少しずつ様子を見る（最長 4 分）
+      async start() { await load(); },
+      async tick() { await load(); },
+      data() {
+        const top = st.list[0];
+        return { player: top ? { name: top.name, my: top.my, rank: top.rank, power: top.power } : null, matches: st.list, byc: st.byc, totals: st.totals, source: "live",
+          error: st.error, scanning: st.scanning, last: st.last, history: st.history, coverage: st.coverage, kind: st.kind };
+      }
+    };
+  }
+
   // ---------- 集計 ----------
   function dayStart(nowSec, hour) { // 日本時間で区切る
     const j = new Date((nowSec + 9 * 3600) * 1000);
@@ -112,7 +140,10 @@
   const ITEMS = [
     ["name", "プレイヤー名"], ["face", "使用キャラの目元画像"], ["rank", "段位"], ["power", "鉄拳力"], ["pdelta", "本日の鉄拳力増減"],
     ["wl", "勝敗数"], ["rate", "勝率"], ["games", "試合数"], ["c_today", "キャラ別戦績：本日"], ["c_stream", "キャラ別戦績：表示開始後"], ["c_last", "キャラ別戦績：直近の試合"], ["c_season", "キャラ別戦績：シーズン"], ["c_all", "キャラ別戦績：全期間"], ["streak", "連勝・連敗"], ["best", "本日の最多連勝"],
-    ["recent", "直近の対戦履歴"], ["opp", "対戦相手キャラの表示"], ["matchup", "直近の相手キャラに対する勝率"], ["upd", "最終確認時刻"]
+    ["recent", "直近の対戦履歴"], ["opp", "対戦相手キャラの表示"], ["matchup", "直近の相手キャラに対する勝率"], ["upd", "最終確認時刻"],
+    ["x_opponent","直近の対戦相手情報"],["x_h2h","同一相手との通算成績"],["x_char","対キャラ勝率ランキング"],
+    ["x_peak","最高到達段位（全期間・キャラ別）"],["x_best","歴代最多連勝"],["x_event","昇格・降格イベント"],["x_rankday","本日の段位変動"],
+    ["x_rating","レーティング推移（Wavu）"],["x_stage","ステージ別勝率"],["x_rounds","ラウンド内容"],["x_pace","本日のプレイ時間・試合ペース（推定）"]
   ];
   const RANGES = [["today", "本日"], ["stream", "表示開始後"], ["last", "直近の試合"], ["season", "シーズン"], ["all", "全期間"]];
   // フォント：配信する PC に入っているものを使う（読み込みはしない）。「自分で入力」は名前だけを URL に入れる
@@ -129,7 +160,7 @@
   const LOOKS = [["std", "標準", 1], ["outline", "縁取り文字", 1], ["shadow", "影つき文字", 1], ["mini", "ミニ", 1], ["big", "数値を大きく表示", 1], ["glass", "ガラス風", 1],
     ["nstd", "枠なし標準", 0], ["noutline", "枠なし縁取り文字", 0], ["nshadow", "枠なし影つき文字", 0], ["nmini", "枠なしミニ", 0], ["nbig", "枠なし数値を大きく表示", 0]];
   const DEF = { id: "", src: "live", f: "wide", look: "std", rng: "today,season", n: "10", items: "name,face,rank,power,pdelta,wl,rate,streak,recent,upd",
-    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l", tc: "", sc: "", bc: "", lc: "", wc: "", xc: "", oc: "", bo: "" };
+    br: "pdelta,streak", fs: "20", bg: "dark", tr: "1", col: "1", day: "0", sea: "cur", ff: "", fn: "", start: "", ch: "", ord: "", al: "l", tc: "", sc: "", bc: "", lc: "", wc: "", xc: "", oc: "", bo: "", minmatch: "5", h2hr: "all" };
   // 項目の一覧。以前の URL にある「chara」（キャラ別戦績）は、選ばれていた集計期間ぶんの「キャラ別戦績：◯◯」に置き換える
   function itemList(raw, rng) {
     const l = String(raw).split(","), rs = String(rng).split(",");
@@ -148,13 +179,14 @@
       id: String(o.id).trim().slice(0, 40), src: one(o.src, ["live", "demo"], "live"), f: one(o.f, ["wide", "tall", "bar", "text"], "wide"),
       look: one(o.look, LOOKS.map(x => x[0]), "std"),
       rng: o.rng.split(",").filter(x => RANGES.some(r => r[0] === x)), n: Math.min(30, Math.max(1, parseInt(o.n, 10) || 10)),
-      items: itemList(o.items, o.rng), br: o.br.split(",").filter(Boolean).slice(0, 20),
+      items: itemList(o.items, o.rng), br: o.br.split(",").filter(Boolean).slice(0, itemList(o.items,o.rng).some(k=>k.startsWith("x_")) ? 40 : 20),
       fs: Math.min(60, Math.max(10, parseInt(o.fs, 10) || 20)), bg: one(o.bg, ["dark", "light", "none"], "dark"), tr: o.tr !== "0", col: o.col !== "0",
       day: o.day === "5" ? 5 : 0, sea: one(o.sea, ["cur"].concat(SEASONS.map(x => x[0])), "cur"),
       ff: one(o.ff, FONTS.map(x => x[0]), ""), fn: cleanFont(o.fn), start: parseInt(o.start, 10) || 0,
       tc: cleanColor(o.tc), sc: cleanColor(o.sc), bc: cleanColor(o.bc), lc: cleanColor(o.lc), wc: cleanColor(o.wc), xc: cleanColor(o.xc), oc: cleanColor(o.oc),
       bo: o.bo === "" || o.bo == null || isNaN(parseInt(o.bo, 10)) ? "" : Math.min(100, Math.max(0, parseInt(o.bo, 10))),
       ord: o.ord.split(",").filter(x => /^[a-z]{1,10}(_[a-z]{1,10})?$/.test(x)).slice(0, 40), al: one(o.al, ["l", "c", "r"], "l"),
+      minmatch: Math.min(100, Math.max(1, parseInt(o.minmatch, 10) || 5)), h2hr: one(o.h2hr, ["all","selected"], "all"),
       ch: one(String(o.ch), ROWS.map(r => String(r[0])), "")   // 使用キャラの手動設定（空＝自動：直近の試合のキャラ）
     };
   }
@@ -165,9 +197,11 @@
     p.set("col", s.col ? "1" : "0"); p.set("day", String(s.day)); p.set("sea", s.sea);
     if (s.ch !== "" && s.ch != null) p.set("ch", String(s.ch)); if (s.ord && s.ord.length) p.set("ord", s.ord.join(","));
     for (const c of COLORS) if (s[c[0]]) p.set(c[0], s[c[0]]); if (s.bo !== "" && s.bo != null) p.set("bo", String(s.bo)); if (s.al && s.al !== "l") p.set("al", s.al); if (s.ff) p.set("ff", s.ff); if (s.ff === "custom" && s.fn) p.set("fn", s.fn); if (s.start) p.set("start", String(s.start));
+    if (s.minmatch !== 5 && s.minmatch != null) p.set("minmatch", String(s.minmatch));
+    if (s.h2hr === "selected") p.set("h2hr", "selected");
     return p.toString();
   }
 
-  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, LOOKS, COLORS, orderKeys, demo, live, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
+  G.PTObs = Object.freeze({ chara, charaJp, eyeUrl, rank, ROWS, LOOKS, COLORS, orderKeys, demo, live, livePhase1, dayStart, stats, streak, bestWin, ITEMS, RANGES, DEF, parse, build,
     SEASONS, seasonNow, pairStats, FONTS, fontStack, cleanFont });
 })(window);

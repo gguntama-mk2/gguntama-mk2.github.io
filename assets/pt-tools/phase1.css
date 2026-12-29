@@ -1,0 +1,4 @@
+/* Scoped to opt-in blocks only: existing overlays are unchanged. */
+.xp{min-width:5em;max-width:22em;white-space:normal;overflow-wrap:anywhere}
+.xp .v{font-size:.86em;line-height:1.35}.xp .xl{display:block;margin:.13em 0}.xp .xs{font-size:.73em;font-weight:400;color:var(--sub);display:block}.xp .xrow{display:flex;align-items:center;gap:.3em;justify-content:space-between}.xp .xname{flex:1;min-width:0}.xp .eye{width:2.3em;height:1em}.xp .xchart{display:block;width:13em;max-width:100%;height:auto;overflow:visible}.xp .xbadge{display:inline-block;padding:.1em .45em;border:1px solid currentColor;border-radius:.3em}.xp .xbadge.w,.xp .xbadge.l{animation:xpflash 1s ease-out 2}@keyframes xpflash{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.xp .xbadge{animation:none!important}}
+body.f-text .xp .eye,body.f-text .xp .rk img{display:none}

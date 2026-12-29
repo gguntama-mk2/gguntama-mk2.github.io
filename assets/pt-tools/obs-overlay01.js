@@ -43,6 +43,7 @@
     root.innerHTML = markup;
     lastMarkup = markup;
   }
+  const P=window.PTPhase1, extended=S.items.some(k=>k.startsWith("x_")), tracker=P?.makeTracker(); let expire=0;
 
   function blocks(d) {
     const now = Math.floor(Date.now() / 1000), m = d.matches, pl = d.player || {}, tot = d.totals;
@@ -117,9 +118,10 @@
     }
     if (has("upd")) {
       let t = "サンプル表示";
-      if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : "最終確認：" + (a > 0 ? a + "分前" : "たった今")) + "（反映まで数分かかる場合があります）"; }
+      if (d.source === "live") { const a = Math.round((Date.now() - (d.last || Date.now())) / 60000); t = (d.scanning ? "読み込み中…" : extended && !d.last ? "最終確認：—" : "最終確認：" + (a > 0 ? a + "分前" : "たった今")) + "（反映まで数分かかる場合があります）"; }
       out.push(["upd", `<span class="note">${esc(t)}</span>`]);
     }
+    if(extended&&P){const ev=tracker.update(d,Date.now());out.push(...P.render(d,S,now,ev));if(ev&&!expire){expire=setTimeout(()=>{expire=0;render();},8100);}}
     const ord = T.orderKeys(out.map(x => x[0]), S.ord), pos = new Map(ord.map((k, i) => [k, i]));
     return out.slice().sort((x, y) => pos.get(x[0]) - pos.get(y[0]));   // 並び順の設定（ord）があれば、その順に並べ替える
   }
@@ -137,14 +139,15 @@
     paint(`<div class="p">${h}</div>`);
   }
   async function boot() {
+    if (extended && (!P || typeof T.livePhase1 !== "function")) { root.textContent = "戦績表示を更新してください。"; return; }
     if (S.src === "live" && S.id) {
-      const w = T.live(S.id);
+      const w = extended ? T.livePhase1(S.id) : T.live(S.id);
       const first = w.start(); // 読み込み中も途中の結果を出す
       const pump = () => { data = w.data(); render(); if (data.scanning) setTimeout(pump, 3000); }; pump();
       await first; data = w.data(); render();
       let busy = false;
       setInterval(async () => { if (busy || document.hidden) return; busy = true; await w.tick(); data = w.data(); render(); busy = false; }, 60000);
-    } else { data = T.demo(S.id); render(); }
+    } else { data = T.demo(S.id); if(extended)data=P.demo(data,Math.floor(Date.now()/1000)); render(); }
     setInterval(render, 30000);
   }
   // 作成画面のプレビューに入っているときは、表示の大きさが変わるたびに、親の画面へ知らせる（プレビューの枠を、スクロールなしで収まる大きさにするため）

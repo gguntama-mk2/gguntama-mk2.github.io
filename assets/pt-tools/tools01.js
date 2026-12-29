@@ -44,7 +44,7 @@
   }
   preSel.addEventListener("change", () => {
     const p = load(KEY, {})[preSel.value]; if (!p) return;
-    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; chSel.value = S.ch; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n);
+    S = T.parse("?" + p.q); css = p.css || ""; cssIn.value = css; idIn.value = S.id; seaSel.value = S.sea; chSel.value = S.ch; ffSel.value = S.ff; fnIn.value = S.fn; syncFont(); fsIn.value = S.fs; nSel.value = String(S.n); minIn.value=S.minmatch;h2hSel.value=S.h2hr;
     mount.querySelectorAll(".ptt-seg").forEach(b => b._sync && b._sync()); syncChecks(); syncColors(); changed(); say("「" + preSel.value + "」を読み込みました。");
   });
   const savePre = h("button", { type: "button", class: "ptt-btn", text: "名前を付けて保存", on: { click: () => {
@@ -66,7 +66,7 @@
   const checks = h("div", { class: "ptt-checks" });
   for (const [k, label] of T.ITEMS) {
     const cb = h("input", { type: "checkbox", value: k });
-    cb.addEventListener("change", () => { const s = new Set(S.items); cb.checked ? s.add(k) : s.delete(k); S.items = T.ITEMS.map(i => i[0]).filter(x => s.has(x)); changed(); });
+    cb.addEventListener("change", () => { const s = new Set(S.items); cb.checked ? s.add(k) : s.delete(k); S.items = T.ITEMS.map(i => i[0]).filter(x => s.has(x)); if(k.startsWith("x_")){const br=new Set(S.br);cb.checked?br.add(k):br.delete(k);S.br=[...br];} changed(); });
     checks.append(h("label", null, cb, label));
   }
   function syncChecks() { checks.querySelectorAll("input").forEach(cb => { cb.checked = S.items.includes(cb.value); }); }
@@ -79,6 +79,10 @@
   // 7. 集計・表示設定
   const nSel = h("select", { class: "ptt-in", "aria-label": "直近の対象試合数" }, ...[5, 10, 15, 20].map(n => h("option", { value: String(n), text: n + " 試合" })));
   nSel.value = String(S.n); nSel.addEventListener("change", () => { S.n = Number(nSel.value); changed(); });
+  const minIn=h("input",{class:"ptt-in",type:"number",min:"1",max:"100","aria-label":"最低試合数"}); minIn.value=S.minmatch;
+  minIn.addEventListener("change",()=>{S.minmatch=Math.max(1,Math.min(100,parseInt(minIn.value,10)||5));minIn.value=S.minmatch;changed();});
+  const h2hSel=h("select",{class:"ptt-in","aria-label":"同一相手の集計範囲"},h("option",{value:"all",text:"全期間（既定）"}),h("option",{value:"selected",text:"選択した集計期間"}));
+  h2hSel.value=S.h2hr;h2hSel.addEventListener("change",()=>{S.h2hr=h2hSel.value;changed();});
   // 8. 改行設定
   const chips = h("div", { class: "ptt-chips", "aria-label": "表示項目の改行設定" });
   function blockKeys() {
@@ -88,6 +92,7 @@
     if (has("wl") || has("rate") || has("games")) for (const r of S.rng) out.push(["r_" + r, T.RANGES.find(x => x[0] === r)[1] + "の戦績"]);
     for (const r of T.RANGES) if (has("c_" + r[0])) out.push(["c_" + r[0], "キャラ別・" + r[1]]);
     for (const k of ["streak", "best", "matchup", "recent", "upd"]) if (has(k)) out.push([k, { streak: "連勝・連敗", best: "最多連勝", matchup: "対キャラ勝率", recent: "対戦履歴", upd: "最終確認時刻" }[k]]);
+    for (const [k,label] of T.ITEMS) if(k.startsWith("x_") && has(k)) out.push([k,label]);
     return out;
   }
   function drawChips() {
@@ -147,9 +152,9 @@
   let realPreview = false;
   const pvNote = h("small", { text: "サンプル表示" });
   const realBtn = h("button", { type: "button", class: "ptt-btn", text: "実際の戦績でプレビュー", on: { click: () => {
-    if (realPreview) { realPreview = false; changed(); say("サンプル表示に切り替えました。"); return; }
+    if (realPreview && S.src==="live") { realPreview = false; changed(); say("サンプル表示に切り替えました。"); return; }
     if (!S.id) { say("TEKKEN IDを入力してください。"); idIn.focus(); return; }
-    realPreview = true; changed(); say("戦績を取得しています。初回は表示まで数分かかる場合があります。");
+    realPreview = true; S.src="live"; srcSeg._sync(); changed(); say("戦績を取得しています。初回は表示まで数分かかる場合があります。");
   } } });
   const sizeNote = h("p", { class: "ptt-note" });
   const pvBox = h("div", { class: "ptt-pv" }, frame);
@@ -162,7 +167,7 @@
 
   function overlayUrl(preview) {
     const s = Object.assign({}, S, { id: S.id });
-    if (preview) s.src = realPreview ? "live" : "demo";
+    if (preview) s.src = realPreview && S.src==="live" ? "live" : "demo";
     if (!s.id) s.src = "demo";
     return new URL("obs-overlay.html?" + T.build(s), location.href).href;
   }
@@ -200,7 +205,7 @@
       const url = overlayUrl(false); urlIn.value = url; openLink.href = url;
       const pv = overlayUrl(true); if (frame.src !== pv) frame.src = pv;
       drawChips(); save(LAST, T.build(S));
-      const real = realPreview && !!S.id; pvNote.textContent = real ? "実際の戦績" : "サンプル表示"; realBtn.textContent = real ? "サンプル表示に戻す" : "実際の戦績でプレビュー";
+      const real = realPreview && !!S.id && S.src==="live"; pvNote.textContent = real ? "実際の戦績" : "サンプル表示"; realBtn.textContent = real ? "サンプル表示に戻す" : "実際の戦績でプレビュー";
       if (!S.id) say("TEKKEN IDが未入力のため、サンプル表示用URLを作成しています。");
     }, 250);
   }
@@ -217,7 +222,7 @@
       sec("6. 表示項目", null, checks,
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "使用キャラクター（顔の表示）：" }), chSel),
         h("p", { class: "ptt-note", text: "「自動」は直近の試合で使ったキャラを表示します。「手動」を選ぶと、選んだキャラを固定で表示します（「使用キャラの顔」にチェックが入っているとき）。" })),
-      sec("7. 集計・表示設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の対象試合数" }), nSel, h("span", { class: "ptt-note", text: "日付の切り替え時刻（日本時間）" }), seg("day", [["0", "0時"], ["5", "5時"]]))),
+      sec("7. 集計・表示設定", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "直近の対象試合数" }), nSel, h("span", { class: "ptt-note", text: "日付の切り替え時刻（日本時間）" }), seg("day", [["0", "0時"], ["5", "5時"]])), h("div",{class:"ptt-row"},h("span",{class:"ptt-note",text:"ランキング最低試合数"}),minIn,h("span",{class:"ptt-note",text:"同一相手の集計範囲"}),h2hSel),h("p",{class:"ptt-note",text:"昇降格は直近2試合の同一キャラの段位差のみ。プレイ時間は15分以内の試合間隔の合計（推定）。新項目は取得済みの公開記録のみを使用します。未登録IDは表示開始後の既存定期取得で観測した分のみ。全期間の未確認区間を明示します。"})),
       sec("8. 配置・改行設定", "◀▶で項目の並び順を入れ替え／項目間のボタンで改行を切り替え", chips,
         h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "行の寄せ方：" }), seg("al", [["l", "左寄せ"], ["c", "中央"], ["r", "右寄せ"]]))),
       sec("9. フォント・背景", null, h("div", { class: "ptt-row" }, h("span", { class: "ptt-note", text: "文字サイズ（px）" }), fsIn, h("span", { class: "ptt-note", text: "背景" }), seg("bg", [["dark", "ダーク"], ["light", "ライト"], ["none", "なし"]])),
