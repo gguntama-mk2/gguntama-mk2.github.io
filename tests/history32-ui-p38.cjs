@@ -32,6 +32,9 @@ async function main(){
  for(const s of year.scopes){const t=results.last365.scopes.find(x=>x.patch===s.patch);assert.deepEqual(t.days,s.days);
  for(const [k,m] of Object.entries(s.metrics)){const z=t.metrics[k];assert.equal(z.sample_count,m.sample_count);assert.equal(z.rows.length,m.rows.length);const map=new Map(z.rows.map(r=>[JSON.stringify(r.id),r]));for(const row of m.rows){const v=map.get(JSON.stringify(row[0]));assert.equal(v.days_with_published_row,row[1]);assert.equal(v.count,row[2]);if(row.length===4)assert.equal(v.wins,row[3]);}}}
  console.log('PASS REAL_ANNUAL_ALL_METRICS '+year.available_days+' '+year.match_count);
+ const resumed=await engine.run('range',{from:'2024-12-02',to:'2025-02-20'},{index:idx,roots,fetcher});
+ assert(resumed.ready);assert.equal(resumed.availableDays,77);assert.equal(resumed.matchCount,53580943);
+ console.log('PASS RESUME09 RANGE '+resumed.availableDays+' '+resumed.matchCount);
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true});
  try{for(const [file,width] of [['analytics.html',1440],['m-analytics.html',390]]){
