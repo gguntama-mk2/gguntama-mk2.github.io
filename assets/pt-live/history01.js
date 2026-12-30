@@ -12,6 +12,9 @@
  const cache=new Map(),views=new Map(),CACHE_MAX=16;
  const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
  const current=()=>({provider,channel,page});
+ const expected=q=>q.provider==='all'?['twitch','youtube']:q.provider==='chzzk'?[]:[q.provider];
+ const missing=(q,d)=>expected(q).filter(p=>d.available?.[p]!==true);
+ const complete=(q,d)=>missing(q,d).length===0;
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;};
  const ok=v=>Number.isSafeInteger(v)&&v>=0;
  const jst=t=>{const d=new Date((t+9*3600)*1000);return {m:d.getUTCMonth()+1,d:d.getUTCDate(),w:W[d.getUTCDay()],h:String(d.getUTCHours()).padStart(2,'0'),i:String(d.getUTCMinutes()).padStart(2,'0')};};
@@ -114,9 +117,24 @@
     catch(e){if(q.provider!=='all'||c.signal.aborted||q.channel.startsWith('youtube:'))throw e;d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
    }
    if(id!==epoch)return;
-   if(!valid(d))throw Error('data');
-   if(q.provider==='youtube'&&d.available?.youtube!==true)note='YouTubeの履歴を確認できません。';
-   if(q.provider==='all'&&!note&&d.available?.youtube!==true)note='YouTubeの履歴は未取得または確認待ちです。';
+   if(!valid(d)||d.items.some(r=>d.available?.[r.provider]!==true)||d.channels.some(r=>d.available?.[r.provider]!==true))throw Error('data');
+   const absent=missing(q,d);
+   if(absent.length){
+    const unavailable=absent.map(label).join('・')+'の履歴を確認できません。';
+    const oldNote=unavailable+'直前の確認済み履歴を表示しています。';
+    if(last&&key===scopeKey(current())&&expected(q).some(p=>last.available?.[p]===true&&d.available?.[p]!==true)){
+     lastNote=oldNote+(complete(q,last)?'':'（一部のサービスのみ）');
+     $('live-past-status').textContent=lastNote;return;
+    }
+    if(prior&&complete(q,prior.d)){commit(q,prior.d,oldNote);return;}
+    // Never replace a specific provider/channel or page with a guessed zero
+    // or a differently paginated partial result. Keep the current view.
+    if(q.provider!=='all'||absent.length===expected(q).length||
+       (q.channel&&absent.includes(q.channel.split(':')[0]))||q.page!==1){
+     $('live-past-status').textContent=unavailable+(last?'現在の表示を保持しています。':'自動更新までお待ちください。');return;
+    }
+    note=unavailable+'確認できた'+expected(q).filter(p=>!absent.includes(p)).map(label).join('・')+'のみ表示しています。';
+   }
    // Only fresh, validated, unfiltered first-page public history; no additional request.
    if(q.page===1&&!q.channel&&q.provider!=='chzzk'){
     const scopes=q.provider==='all'?['twitch','youtube']:[q.provider];
@@ -128,14 +146,9 @@
      document.dispatchEvent(new CustomEvent('pt-live-recent-history',{detail:{service,rows}}));
     }
    }
-   // A partial outage cannot replace an already verified same-scope table.
-   // Keep its old counts and rows together; do not mix incomplete totals.
-   const lost=last&&scopeKey(q)===scopeKey(current())&&['twitch','youtube'].some(x=>last.available?.[x]===true&&d.available?.[x]!==true);
-   if(lost){
-    lastNote='一部の履歴を確認できません。直前の確認済み履歴を表示しています。';
-    $('live-past-status').textContent=lastNote;return;
-   }
-   remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);
+   // Cache only complete views. Incomplete counts must never become the
+   // basis for a later filter/page switch.
+   if(complete(q,d)){remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);}
    commit(q,d,note);
   }catch(error){
    if(id===epoch){
@@ -172,11 +185,11 @@
    drawnChannels=channelsKey;
   }
   const who=channel?(d.channels.find(c=>c.login===channel)?.name||channel)+'　':'';
-  const summaryKey=JSON.stringify([scope,who,s.streams,s.channels,ok(d.observed_at)?d.observed_at:null]);
+  const partial=!complete(current(),d),summaryKey=JSON.stringify([scope,who,partial,s.streams,s.channels,ok(d.observed_at)?d.observed_at:null]);
   if(summaryKey!==drawnSummary){
    const sum=$('live-past-summary');sum.replaceChildren();
    const fact=(k,v)=>{const p=el('span','','ptl-past-fact');p.append(el('small',k),el('strong',v));sum.append(p);};
-   fact(who+'配信回数',s.streams+'回');fact('配信者',s.channels+'人');
+   fact(who+(partial?'確認済み分の':'')+'配信回数',s.streams+'回');fact(partial?'確認済み分の配信者':'配信者',s.channels+'人');
    fact('履歴の最終確認',ok(d.observed_at)?day(d.observed_at)+' '+hm(d.observed_at):'—');
    drawnSummary=summaryKey;
   }
