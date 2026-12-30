@@ -138,7 +138,11 @@ const th=(tbl,k,label,st,cls,tip)=>{const on=st.k===k;return '<th scope="col" cl
 const nameVal=id=>id===null||id===undefined?null:C.name(id);
 const keyName=key=>key[0]===null?null:key.map(v=>v===null?'￿':C.name(v)).join('\u0001');
 let lastS=null;
+// M版だけの3文字表記。元は鉄拳7・タッグ2のゲーム内略号（BRY・KAZ・DVJ・AKI・KNM など）。名前から読み取れない略号と、8で増えたキャラは英語名の先頭3文字にする
+const CHAR3={'ALISA':'ALI','ANNA':'ANN','ARMOR KING':'AKI','ASUKA':'ASU','AZUCENA':'AZU','BOB':'BOB','BRYAN':'BRY','CLAUDIO':'CLA','CLIVE':'CLI','DEVIL JIN':'DVJ','DRAGUNOV':'DRA','EDDY':'EDD','FAHKUMRAM':'FAH','FENG':'FEN','HEIHACHI':'HEI','HWOARANG':'HWO','JACK-8':'JAC','JIN':'JIN','JUN':'JUN','KAZUYA':'KAZ','KING':'KIN','KUMA':'KUM','KUNIMITSU':'KNM','LARS':'LAR','LAW':'LAW','LEE':'LEE','LEO':'LEO','LEROY':'LER','LIDIA':'LID','LILI':'LIL','MIARY ZO':'MIA','NINA':'NIN','PANDA':'PAN','PAUL':'PAU','RAVEN':'RAV','REINA':'REI','ROGER JR.':'ROG','SHAHEEN':'SHA','STEVE':'STE','VICTOR':'VIC','XIAOYU':'XIA','YOSHIMITSU':'YOS','YUJIRO HANMA':'YUJ','ZAFINA':'ZAF'};
+const short3=id=>{const n=C.name(id);return CHAR3[n]||n.replace(/[^A-Z0-9]/gi,'').slice(0,3).toUpperCase()};
 const lab=id=>C.label(id,'en');
+const labT=id=>!mCharLabels?lab(id):!C.has(id)?'<span class="cname">不明</span>':'<span class="cname s3" title="'+esc(C.jp(id)+'（'+C.name(id)+'）')+'"><span class="eyeimg pe'+id+'" aria-hidden="true"></span><span aria-label="'+esc(C.jp(id))+'">'+short3(id)+'</span></span>';
 function paint(s){lastS=s;for(const [k,v] of [['試合',s.total.total],['勝率',rate(s.total)],['勝率分母',s.total.denominator],['勝',s.total.wins],['敗',s.total.losses],['分',s.total.draws],['未確定',s.total.unknown]]){const e=document.createElement('div'),b=document.createElement('strong');e.className='metric';e.textContent=k;b.className='v';b.textContent=v;e.append(b);$('total').append(e)}for(const r of s.recent){const e=document.createElement('span');e.className='marker '+(r.result==='?'?'unknown':r.result);e.textContent=r.result;e.title=r.at;$('recent').append(e)}if(!s.recent.length){const e=document.createElement('p');e.className='empty';e.textContent='この条件に合う直近の試合はありません。';$('recent').append(e)}$('recentStats').textContent=`${s.recent_metrics.total}件 / 勝率 ${rate(s.recent_metrics)}`;paintGroups()}
 function paintGroups(){const s=lastS;if(!s)return;const st=SORT.groups;
  const get=(g,k)=>k==='name'?keyName(g.key):k==='rate'?g.win_rate:g[k];
@@ -146,7 +150,7 @@ function paintGroups(){const s=lastS;if(!s)return;const st=SORT.groups;
  const tb=$('groups');tb.replaceChildren();
  if(!rows.length){$('groupsHead').replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent='この条件に合う試合はありません。';tr.append(td);tb.append(tr);return}
  $('groupsHead').innerHTML='<tr>'+th('groups','name','キャラ',st,'nm')+[['total','試合'],['wins','勝'],['losses','敗'],['draws','分'],['unknown','未確定'],['denominator','分母'],['rate','勝率']].map(([k,l])=>th('groups',k,l,st)).join('')+'</tr>';
- for(const g of rows){const tr=document.createElement('tr');[g.key.map(k=>k===null?'<span class="cname">不明</span>':lab(k)).join(' × '),g.total,g.wins,g.losses,g.draws,g.unknown,g.denominator,rate(g)].forEach((v,i)=>{const td=document.createElement('td');if(i===0){td.className='nm';td.innerHTML=v}else td.textContent=v;tr.append(td)});tb.append(tr)}}
+ for(const g of rows){const tr=document.createElement('tr');[mCharLabels&&g.key.length>1?'<span class="pair3">'+g.key.map(k=>k===null?'<span class="cname">不明</span>':labT(k)).join('')+'</span>':g.key.map(k=>k===null?'<span class="cname">不明</span>':labT(k)).join(' × '),g.total,g.wins,g.losses,g.draws,g.unknown,g.denominator,rate(g)].forEach((v,i)=>{const td=document.createElement('td');if(i===0){td.className='nm';td.innerHTML=v}else td.textContent=v;tr.append(td)});tb.append(tr)}}
 // ===== HistStats03（苦手・推移・相性）＋ HistStats02（キャラ別詳細）。同じ応答 data.analysis / data.detail を共用。追加の通信なし =====
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>v===null||v===undefined?'—':(v*100).toFixed(1)+'%';
@@ -193,7 +197,7 @@ function paintOwn(ex){const agg=new Map();for(const m of ex.a.matrix){const g=ag
  visibleOwn=rows.map(g=>g.id);
  const tb=$('own');tb.replaceChildren();
  for(const g of rows){const open=openOwn.has(g.id);const tr=document.createElement('tr');tr.className='ownrow'+(open?' open':'');
-  tr.innerHTML='<td class="nm"><button type="button" class="ownbtn" data-own="'+g.id+'" aria-expanded="'+open+'"><span class="arr">'+(open?'▼':'▶')+'</span>'+lab(g.id)+'</button></td><td>'+g.total+'</td><td>'+g.wins+'</td><td>'+g.losses+'</td><td>'+g.draws+'</td><td>'+pct(g.rate)+'</td><td>'+bar(g)+'</td>';tb.append(tr);
+  tr.innerHTML='<td class="nm"><button type="button" class="ownbtn" data-own="'+g.id+'" aria-expanded="'+open+'"><span class="arr">'+(open?'▼':'▶')+'</span>'+labT(g.id)+'</button></td><td>'+g.total+'</td><td>'+g.wins+'</td><td>'+g.losses+'</td><td>'+g.draws+'</td><td>'+pct(g.rate)+'</td><td>'+bar(g)+'</td>';tb.append(tr);
   if(open){const os=oppSort.get(g.id)||{k:'name',d:'asc'};
    const opps=sortRows(C.ids().map(id=>({id,m:ex.mat.get(g.id+'|'+id)||null,d:ex.det.get(g.id+'|'+id)||null})),oppGet,os,(x,y)=>byName(C.name(x.id),C.name(y.id)));
    const all=allOwn.has(g.id);const shown=all?opps:opps.filter(o=>o.m).slice(0,5);
@@ -206,8 +210,8 @@ function paintWeak(ex){const box=$('weak');box.replaceChildren();const by=new Ma
  const st=SORT.weak;const get=(w,k)=>k==='name'?nameVal(w.opponent):k==='rate'?w.rate:k==='decided'||k==='wins'||k==='losses'||k==='baseline'||k==='score'?w[k]:null;
  for(const [id,list0] of [...by].sort((x,y)=>byName(nameVal(x[0]),nameVal(y[0])))){const g=document.createElement('div');g.className='wgrp';
   const list=sortRows(list0,get,st,(x,y)=>byName(nameVal(x.opponent),nameVal(y.opponent)));
-  g.innerHTML='<h3>使用キャラ：'+lab(id)+'</h3><div class="table"><table class="tbl"><thead><tr>'+th('weak','name','相手キャラ',st,'nm')+[['decided','決着'],['wins','勝'],['losses','敗'],['rate','勝率'],['baseline','他の相手との勝率'],['score','苦手度']].map(([k,l])=>th('weak',k,l,st,'',k==='score'?'苦手度＝（他の相手との勝率－補正後の勝率）×決着数。大きいほど苦手です。':'')).join('')+'<th scope="col">移動</th></tr></thead><tbody>'
-   +list.map(w=>{const sid=C.siteId(w.opponent);return '<tr><td class="nm">'+lab(w.opponent)+'</td><td>'+w.decided+'</td><td>'+w.wins+'</td><td>'+w.losses+'</td><td title="補正後の勝率 '+pct(w.adjusted_rate)+'">'+pct(w.rate)+'</td><td>'+pct(w.baseline)+'</td><td>'+f2(w.score)+'</td><td><div class="act">'
+  g.innerHTML='<h3>使用キャラ：'+lab(id)+'</h3><div class="table"><table class="tbl"><thead><tr>'+th('weak','name','相手キャラ',st,'nm')+[['decided','決着'],['wins','勝'],['losses','敗'],['rate','勝率'],['baseline','他の相手との勝率'],['score','苦手度']].map(([k,l])=>th('weak',k,l,st,'',k==='score'?'苦手度＝（他の相手との勝率－補正後の勝率）×決着数。大きいほど苦手です。':'')).join('')+(mCharLabels?'':'<th scope="col">移動</th>')+'</tr></thead><tbody>'
+   +list.map(w=>{const sid=C.siteId(w.opponent);return '<tr'+(mCharLabels?' class="weakrow"':'')+'><td class="nm">'+labT(w.opponent)+'</td><td>'+w.decided+'</td><td>'+w.wins+'</td><td>'+w.losses+'</td><td title="補正後の勝率 '+pct(w.adjusted_rate)+'">'+pct(w.rate)+'</td><td>'+pct(w.baseline)+'</td><td>'+f2(w.score)+'</td>'+(mCharLabels?'</tr><tr class="weakgo"><td colspan="7">':'<td>')+'<div class="act">'
     +(sid?'<a class="btn" href="'+statsSiteHref('sheet')+'" data-nav="sheet" data-site="'+esc(sid)+'">技表</a><a class="btn" href="'+statsSiteHref('punish')+'" data-nav="punish" data-site="'+esc(sid)+'">確定反撃表</a>':'')+'<a class="btn" href="'+statsSiteHref('vs')+'" data-nav="loss" data-own="'+esc(w.own)+'" data-opp="'+esc(w.opponent)+'">負け試合</a></div></td></tr>'}).join('')+'</tbody></table></div>';box.append(g)}}
 function chart(title,pts,key,o){const W=640,H=190,L=62,R=14,T=12,B=26;const days=pts.map(p=>Date.parse(p.day+'T00:00:00Z'));const d0=Math.min(...days),d1=Math.max(...days);
  const X=t=>d1===d0?(L+W-R)/2:L+(t-d0)/(d1-d0)*(W-L-R);const valid=pts.filter(p=>p[key]!==null);
@@ -233,13 +237,34 @@ const lerp=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));const RED=[185,28,53]
 const MX_KEYS=[['name','キャラ名'],['total','対戦数'],['rate','勝率']];
 const sum=(ms)=>{const g={wins:0,losses:0,total:0,decided:0};for(const m of ms)if(m){g.wins+=m.wins;g.losses+=m.losses;g.total+=m.total;g.decided+=m.decided}return g};
 const mxGet=(a,k)=>k==='name'?nameVal(a.id):k==='total'?a.g.total:(a.g.decided?a.g.wins/a.g.decided:null);
-function mxCtl(){for(const ax of ['Row','Col']){const st=SORT['mx'+ax],s=document.querySelector('[data-mxsort="'+ax+'"]'),b=document.querySelector('[data-mxdir="'+ax+'"]');if(!s||!b)continue;s.value=st.k;b.textContent=st.d==='asc'?'▲ 昇順':'▼ 降順';b.setAttribute('aria-label',(ax==='Row'?'縦軸':'横軸')+'の昇順と降順を切り替える（いまは'+(st.d==='asc'?'昇順':'降順')+'）')}}
+function mxCtl(){for(const ax of ['Row','Col']){const st=SORT['mx'+ax],s=document.querySelector('[data-mxsort="'+ax+'"]'),b=document.querySelector('[data-mxdir="'+ax+'"]');if(!s||!b)continue;s.value=st.k;b.textContent=st.d==='asc'?'▲ 昇順':'▼ 降順';b.setAttribute('aria-label',((ax==='Row')!==mCharLabels?'縦軸':'横軸')+'の昇順と降順を切り替える（いまは'+(st.d==='asc'?'昇順':'降順')+'）')}}
+// M版の相性表：横＝使用キャラ、縦＝相手キャラ。幅に入る列数で区切り、残りは下に続ける（横には動かさない）
+const mxFit=()=>Math.max(4,Math.floor((($('matrix').clientWidth||320)-48)/26));
+let mxFitNow=0;
+function matrixM(ex,rows,ids){const max=mxFitNow=mxFit(),n=Math.ceil(rows.length/max),per=Math.ceil(rows.length/n),w=($('matrix').clientWidth-48)/per;let h='';
+ for(let at=0;at<rows.length;at+=per){const part=rows.slice(at,at+per);
+  h+='<table class="mxm'+(w<37?' tight':'')+'"><thead><tr><th class="oh" scope="col">相手＼使用</th>'+part.map(o=>'<th scope="col" title="'+esc(C.jp(o))+'"><span class="eyeimg pe'+o+'" aria-hidden="true"></span><span aria-label="使用 '+esc(C.jp(o))+'">'+short3(o)+'</span></th>').join('')+(part.length<per?'<th aria-hidden="true"></th>'.repeat(per-part.length):'')+'</tr></thead><tbody>';
+  for(const p of ids){h+='<tr><th class="oh" scope="row" title="'+esc(C.jp(p))+'"><span class="eyeimg pe'+p+'" aria-hidden="true"></span><b aria-label="相手 '+esc(C.jp(p))+'">'+short3(p)+'</b></th>';
+   for(const o of part){const m=ex.mat.get(o+'|'+p);
+    if(!m||!m.decided){h+='<td><span class="mc no" title="'+(m?'勝敗が確定した試合なし（分'+m.draws+'・未確定'+m.unknown+'）':'未対戦')+'">—</span></td>';continue}
+    const t=m.rate,c=t<.5?lerp(RED,MID,t/.5):lerp(MID,BLUE,(t-.5)/.5),dark=(c[0]*299+c[1]*587+c[2]*114)/1000>150,ref=m.decided<5,tip=esc(C.jp(o)+' × '+C.jp(p))+'：勝率'+Math.round(t*100)+'% '+m.wins+'勝'+m.losses+'敗（勝敗確定'+m.decided+'戦）'+(ref?'・参考値（5戦未満）':'');
+    h+='<td><button type="button" class="mc'+(ref?' ref':'')+'" data-cell="'+o+','+p+'" style="background:rgb('+c+');color:'+(dark?'#111827':'#fff')+'" title="'+tip+'" aria-label="'+tip+'">'+Math.round(t*100)+'<span class="u">%</span><small>'+m.decided+'<span class="u">戦</span></small></button></td>'}
+   h+='</tr>'}
+  h+='</tbody></table>'}
+ return h}
+if(mCharLabels){
+ const g=document.querySelectorAll('#mxCtl .axg');['横（使用キャラ）','縦（相手キャラ）'].forEach((t,i)=>{const s=document.createElement('span');s.className='axn';s.textContent=t;g[i].firstChild.replaceWith(s)});
+ const l=document.querySelector('#secMatrix .legend>span:last-child');if(l)l.textContent='数字は上が勝率（％）、下が試合数。「—」は未対戦（または勝敗が確定した試合なし）。点線・斜体は参考値（5戦未満）。マスを押すと、その組み合わせで絞り込みます。';
+ const top=()=>{const b=document.querySelector('header.top');if(b)document.documentElement.style.setProperty('--mh',Math.floor(b.getBoundingClientRect().height)+'px')};top();
+ let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{top();if(ext&&mxFit()!==mxFitNow)paintMatrix(ext)},150)});
+}
 function paintMatrix(ex){const box=$('matrix');box.replaceChildren();const ownIds=[...new Set(ex.a.matrix.map(m=>m.own))];
  if(!ownIds.length){box.innerHTML='<p class="empty">この条件に合う試合がありません。</p>';return}
  const tie=(x,y)=>byName(nameVal(x.id),nameVal(y.id));
  // 縦軸・横軸の並び替えは独立。対戦数・勝率は、いまの絞り込み範囲の合計（行＝その使用キャラの全相手、列＝その相手キャラの全使用キャラ）
  const rows=sortRows(ownIds.map(id=>({id,g:sum(C.ids().map(p=>ex.mat.get(id+'|'+p)))})),mxGet,SORT.mxRow,tie).map(x=>x.id);
  const ids=sortRows(C.ids().map(id=>({id,g:sum(ownIds.map(o=>ex.mat.get(o+'|'+id)))})),mxGet,SORT.mxCol,tie).map(x=>x.id);
+ if(mCharLabels){box.innerHTML=matrixM(ex,rows,ids);mxCtl();return}
  let h='<table class="mx"><thead><tr><th class="rh">使用キャラ ＼ 相手キャラ</th>'+ids.map(i=>'<th title="'+esc(C.name(i))+'"><div class="mx-head"><span class="eyeimg pe'+i+'"></span><div class="cv">'+esc(C.name(i))+'</div></div></th>').join('')+'</tr></thead><tbody>';
  for(const o of rows){h+='<tr><th class="rh">'+lab(o)+'</th>';for(const p of ids){const m=ex.mat.get(o+'|'+p);
   if(!m){h+='<td><span class="mc no" title="未対戦">—</span></td>';continue}

@@ -1,0 +1,87 @@
+/* M版 VS戦績：横に動かさなくても全部見える表・余白を詰めた数字（m-stats.html の M 表示だけ） */
+html[data-pt-m30="stats"]{--mh:52px}
+html[data-pt-m30="stats"] main.grid>.box .boxhd{min-height:0;padding:7px 10px;gap:4px 8px}
+html[data-pt-m30="stats"] main.grid>.box .boxbody{padding:8px}
+html[data-pt-m30="stats"] .boxbody>.empty{margin:0 0 6px;padding:0;font-size:.75rem;line-height:1.5}
+html[data-pt-m30="stats"] p.empty:empty{display:none}
+
+/* 絞り込み後の全試合：1段目4つ・2段目3つ */
+html[data-pt-m30="stats"] #total{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+html[data-pt-m30="stats"] #total .metric{grid-column:span 3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px 2px;border-width:1px;border-radius:10px;box-shadow:none;line-height:1.25;text-align:center;white-space:nowrap}
+html[data-pt-m30="stats"] #total .metric .v{margin:0;font-size:1rem;line-height:1.3}
+html[data-pt-m30="stats"] #total .metric:nth-child(3){order:3}
+html[data-pt-m30="stats"] #total .metric:nth-child(n+6){order:2}
+html[data-pt-m30="stats"] #total .metric:nth-child(3),html[data-pt-m30="stats"] #total .metric:nth-child(n+6){grid-column:span 4;flex-direction:row;gap:8px}
+html[data-pt-m30="stats"] #total .metric:nth-child(3) .v,html[data-pt-m30="stats"] #total .metric:nth-child(n+6) .v{font-size:.875rem}
+
+/* 表の共通：画面の幅に必ず収める */
+html[data-pt-m30="stats"] main.grid .table{overflow:visible}
+html[data-pt-m30="stats"] main.grid .tbl{width:100%;min-width:0;table-layout:fixed;font-size:12px;font-variant-numeric:tabular-nums}
+html[data-pt-m30="stats"] main.grid .tbl :is(th,td){padding:5px 1px;text-align:center;overflow-wrap:anywhere}
+html[data-pt-m30="stats"] main.grid .tbl thead th{height:auto;padding:2px 0;font-size:11px;white-space:normal;line-height:1.2}
+html[data-pt-m30="stats"] main.grid .tbl :is(th,td).nm{width:70px;min-width:0;padding-left:4px;text-align:left}
+html[data-pt-m30="stats"] main.grid .tbl .sortbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;min-width:0;min-height:40px;padding:2px 0;white-space:normal;line-height:1.2}
+html[data-pt-m30="stats"] main.grid .tbl .sortbtn .arw{min-width:0;height:10px;font-size:9px;line-height:10px}
+html[data-pt-m30="stats"] main.grid .tbl .sortbtn .arw:empty{display:none}
+html[data-pt-m30="stats"] .cname.s3{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+html[data-pt-m30="stats"] .cname.s3 .eyeimg{width:28px;height:15px;margin:0}
+html[data-pt-m30="stats"] .pair3{display:flex;flex-direction:column;gap:2px}
+html[data-pt-m30="stats"] #groupsHead th:nth-child(6){font-size:10px}
+html[data-pt-m30="stats"] #groupsHead th:last-child{width:52px}
+html[data-pt-m30="stats"] main.grid .tbl td{vertical-align:middle}
+
+/* 使用キャラ別 */
+html[data-pt-m30="stats"] .owntbl :is(th,td).nm{width:88px!important}
+html[data-pt-m30="stats"] .owntbl :is(th,td):last-child:not([colspan]){width:48px}
+html[data-pt-m30="stats"] .owntbl .ownbtn{gap:2px;min-height:40px;padding:0}
+html[data-pt-m30="stats"] .owntbl .ownrow td{padding-block:1px}
+html[data-pt-m30="stats"] #ownHead th:nth-child(6){width:50px}
+html[data-pt-m30="stats"] .oppctl{flex-wrap:nowrap}
+html[data-pt-m30="stats"] .oppctl label{flex:1 1 auto;min-width:0}
+html[data-pt-m30="stats"] .oppctl select{flex:1 1 auto;min-width:0}
+html[data-pt-m30="stats"] .oppctl .btn{flex:0 0 auto}
+html[data-pt-m30="stats"] .owntbl .ownbtn .arr{width:1.1em}
+html[data-pt-m30="stats"] .owntbl .bar{width:calc(100% - 6px)}
+html[data-pt-m30="stats"] .owntbl .xrow>td{padding:0;text-align:left;white-space:normal}
+html[data-pt-m30="stats"] .xbox{padding:6px}
+html[data-pt-m30="stats"] .opp{padding:8px;margin:6px 0}
+html[data-pt-m30="stats"] .opph{gap:4px 12px}
+html[data-pt-m30="stats"] .opph .bar{flex:1 1 100%}
+html[data-pt-m30="stats"] .oppn{grid-template-columns:minmax(0,1fr);gap:2px;margin-top:6px;font-size:.75rem}
+html[data-pt-m30="stats"] main.grid .tbl.mini .nm{width:84px}
+
+/* 苦手キャラ：移動ボタンは行のすぐ下に横3つ */
+html[data-pt-m30="stats"] .weakgo td{padding:0 4px 8px!important}
+html[data-pt-m30="stats"] .weakrow td{border-bottom:0!important;padding-top:8px!important}
+html[data-pt-m30="stats"] .weakgo .act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+html[data-pt-m30="stats"] .weakgo .btn{display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;padding:2px 4px;font-size:.75rem;white-space:nowrap}
+
+/* キャラ相性：横＝使用キャラ、縦＝相手キャラ。1画面の幅に収め、入りきらない分は下に続ける */
+html[data-pt-m30="stats"] #matrix{overflow:visible;max-height:none;border:0;background:none;border-radius:0}
+html[data-pt-m30="stats"] .legend{gap:4px 8px;font-size:.6875rem;margin-bottom:6px}
+html[data-pt-m30="stats"] .mxctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+html[data-pt-m30="stats"] .mxctl .axg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px;font-size:.6875rem}
+html[data-pt-m30="stats"] .mxctl .axn{grid-column:1/-1}
+html[data-pt-m30="stats"] .mxctl :is(select,.btn){min-width:0;width:100%;padding-inline:8px;font-size:.75rem}
+html[data-pt-m30="stats"] #matrix .mxm{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:1px;font-size:10px;font-variant-numeric:tabular-nums}
+html[data-pt-m30="stats"] #matrix .mxm+.mxm{margin-top:14px}
+html[data-pt-m30="stats"] #matrix .mxm :is(th,td){padding:0;text-align:center;font-weight:400;background:none;white-space:nowrap}
+html[data-pt-m30="stats"] #matrix .mxm .oh{width:47px}
+html[data-pt-m30="stats"] #matrix .mxm thead th{position:sticky;top:var(--mh);z-index:3;height:36px;background:var(--panel);font-size:9.5px;font-weight:700;line-height:1.2;vertical-align:middle}
+html[data-pt-m30="stats"] #matrix .mxm thead .oh{font-size:9px;color:var(--sub);white-space:normal}
+html[data-pt-m30="stats"] #matrix .mxm thead .eyeimg{display:block;width:min(100%,34px);height:13px;margin:0 auto 1px;border-radius:3px}
+html[data-pt-m30="stats"] #matrix .mxm tbody .oh{text-align:left}
+html[data-pt-m30="stats"] #matrix .mxm tbody .oh span{display:inline-block;vertical-align:middle}
+html[data-pt-m30="stats"] #matrix .mxm tbody .oh .eyeimg{width:17px;height:12px;margin:0 2px 0 0;border-radius:3px}
+html[data-pt-m30="stats"] #matrix .mxm tbody .oh b{font-size:10.5px;vertical-align:middle}
+html[data-pt-m30="stats"] #matrix .mxm .mc{width:100%;height:30px;min-height:0;margin:0;padding:0;border-radius:4px;font-size:11px;font-weight:700;line-height:1.15}
+html[data-pt-m30="stats"] #matrix .mxm .mc small{font-size:9px;font-weight:400}
+html[data-pt-m30="stats"] #matrix .mxm .mc.no{display:flex;align-items:center;justify-content:center;opacity:.55}
+html[data-pt-m30="stats"] #matrix .mxm .mc.ref{opacity:.82}
+html[data-pt-m30="stats"] #matrix .mxm.tight .u{display:none}
+html[data-pt-m30="stats"] .oppctl label{white-space:nowrap}
+html[data-pt-m30="stats"] main.grid .tbl.mini th:last-child{width:54px}
+html[data-pt-m30="stats"] main.grid .tbl.mini .nm{width:72px}
+html[data-pt-m30="stats"] #secWeak .tbl th:nth-child(2){width:30px}
+html[data-pt-m30="stats"] #secWeak .tbl :is(th:nth-child(3),th:nth-child(4)){width:27px}
+@media(max-width:345px){html[data-pt-m30="stats"] main.grid .tbl{font-size:10.5px}html[data-pt-m30="stats"] main.grid .tbl :is(th,td).nm{width:64px}html[data-pt-m30="stats"] main.grid .tbl.mini .nm{width:62px}html[data-pt-m30="stats"] .owntbl :is(th,td).nm{width:80px!important}html[data-pt-m30="stats"] .cname.s3{gap:3px}html[data-pt-m30="stats"] .cname.s3 .eyeimg{width:24px}html[data-pt-m30="stats"] .owntbl :is(th,td):last-child:not([colspan]){width:36px}html[data-pt-m30="stats"] main.grid .tbl thead th{font-size:10px}html[data-pt-m30="stats"] #groupsHead th:nth-child(6){font-size:9px}}

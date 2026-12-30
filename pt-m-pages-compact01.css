@@ -1,0 +1,22 @@
+/* M版の各ページ共通：余白を詰め、はみ出し・重なり・押しにくさを直す（PC版は読み込まない） */
+@media (max-width:640px){
+/* 世界統計：上の帯で「WORLD STATISTICS」と集計時刻が重なる／数字の枠が大きすぎる */
+html[data-pt-variant="m"] .topbar :is(.slash,.crumb-active){display:none}
+html[data-pt-variant="m"] .topbar .crumb{white-space:nowrap}
+html[data-pt-variant="m"] .summary-strip{gap:6px}
+html[data-pt-variant="m"] .summary-tile{min-height:0;padding:8px 10px}
+html[data-pt-variant="m"] .meta-bar>div{min-height:0;padding:8px 10px}
+/* LIVE：配信回数・配信者・最終確認を1段に、行の中の小さなボタンを押しやすく */
+html #pt-live #live-past-summary{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px}
+html #pt-live .ptl-past-fact{min-width:0;padding:5px 9px;white-space:nowrap}
+html #pt-live .ptl-past-fact small{font-size:11px}
+html #pt-live .ptl-past-fact strong{font-size:14px}
+html #pt-live .ptl-row-hide::after{inset:-10px -8px}
+html #pt-live .ptl-row-profile::after{inset:-8px -5px}
+html #pt-live .ptl-fav::after{inset:-10px -8px}
+/* トーナメント：ゲームと大会区分を横に並べる */
+#ptcApp .ptc-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px}
+#ptcApp .ptc-filters>label:last-child{grid-column:1/-1}
+/* 技チェックシート：長押しの案内 */
+#t02Sheet .t02-holdtip{margin:0 2px 6px;color:var(--sub);font-size:.75rem;line-height:1.4}
+}

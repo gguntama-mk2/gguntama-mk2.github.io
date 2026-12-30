@@ -102,6 +102,22 @@ const get = async (url, n = 3) => { for (let i = 1; ; i++) try { const r = await
       if (rows.length !== want.length || miss.length) badSheet.push([id, '画面' + rows.length, '公開' + want.length, miss.slice(0, 3)]);
     }
     check(tag + ' 技チェックシート ' + Object.keys(sheet).length + '人・' + moves + '技が、公開した内容と同じ', !badSheet.length, badSheet);
+    /* 答えの一時表示（スマホ＝長押し、PC＝右クリック）：作り直しで消えたことがあるので毎日確かめる */
+    const answer = await page.evaluate(async () => {
+      const wait = t => new Promise(ok => setTimeout(ok, t)), list = document.getElementById('t02List');
+      let cell;
+      if (list) {
+        const card = list.querySelector('.move-card'); if (card && !card.classList.contains('open')) card.querySelector('.head').click(); await wait(600);
+        cell = card && card.querySelector('.cell[data-col="startup"]:not(.na)');
+      } else cell = document.querySelector('td.cell:not(.na)');
+      if (!cell) return '項目なし';
+      cell.scrollIntoView({ block: 'center' }); await wait(500);
+      const b = cell.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: b.x + 20, clientY: b.y + 12, isPrimary: true, pointerId: 1 };
+      if (list) { cell.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'touch' })); await wait(700); cell.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'touch' })); }
+      else { cell.dispatchEvent(new PointerEvent('contextmenu', { ...at, button: 2, pointerType: 'mouse' })); await wait(400); }
+      const pop = document.getElementById('pop'); return pop && pop.classList.contains('show') && pop.innerText.includes('\n') ? 'ok' : '答えが出ない';
+    });
+    check(tag + ' 技チェックシートの答えの一時表示（長押し・右クリック）', answer === 'ok', answer);
     /* 確定反撃：管理者が決めた枠（出す技・出さない枠）のとおりに出るか */
     await page.evaluate(() => setPage('punish')); await page.waitForTimeout(5000);
     const badPunish = []; let slots = 0;
@@ -120,6 +136,16 @@ const get = async (url, n = 3) => { for (let i = 1; ; i++) try { const r = await
       }
     }
     check(tag + ' 確定反撃 ' + Object.keys(punish).length + '人・' + slots + '枠が、公開した内容と同じ', !badPunish.length, badPunish);
+    /* 確定反撃のコンボ始動技 → コンボ集の該当コンボが画面の中に出るか */
+    const jump = await page.evaluate(async () => {
+      const wait = t => new Promise(ok => setTimeout(ok, t)); let e = null;
+      for (const c of CHARACTERS) { if (!c.n) continue; current = c.id; renderChars(); onCharChanged(); await wait(150); e = document.getElementById('pnHost').shadowRoot.querySelector('.jp .pn-summary, .pc.jp[data-jump]'); if (e) break; }
+      if (!e) return 'リンクなし';
+      e.focus(); e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })); await wait(300); if (pageNow() !== 'combo') e.click(); await wait(2500);
+      const card = document.getElementById('cbHost').shadowRoot.querySelector('.combo[data-id]'); if (pageNow() !== 'combo' || !card) return 'コンボ集に移らない';
+      const top = card.getBoundingClientRect().top; return top > 0 && top < innerHeight * .7 ? 'ok' : '画面の外 ' + Math.round(top);
+    });
+    check(tag + ' 確定反撃から該当コンボへ移る', jump === 'ok', jump);
     }
     check(tag + ' エラーなし', !errors.length, errors); await c.close();
   }

@@ -301,6 +301,21 @@ function cardFor(m){
  hd.addEventListener('click',()=>{const c=sourceCardFor(m);if(!c){sourceUnavailable();return;}const o=!card.classList.contains('open');if(c.classList.contains('open')!==o){const h=c.querySelector('.head');if(h)h.click();}setOpen(o);if(o){syncCells();card._t02display(false);}setTimeout(()=>{if(sourceCardFor(m)){sync();syncCells();card._t02display(true);}},30);});
  sync();syncCells();card._t02display(true);card._t02sync=()=>{sync();syncCells();card._t02display(true);};
  return {card,nm};}
+/* 長押し（スマホ）・右クリック（マウス）で答えを一時表示。一覧を作り直した時に移されていなかった機能を戻す。表示は元の showAnswer をそのまま使う */
+function bindHoldAnswer(list){
+ const HOLD=420;let p=null,mute=null;
+ const usable=e=>{const c=e.target.closest&&e.target.closest('.cell[data-col]');return c&&list.contains(c)&&c.getAttribute('aria-disabled')!=='true'&&!c.classList.contains('na')?c:null;};
+ const show=c=>{const card=c.closest('.move-card[data-i]');if(!card||typeof showAnswer!=='function')return false;try{showAnswer(c,card);return true;}catch(_){return false;}};
+ const end=()=>{if(!p)return;clearTimeout(p.t);clearTimeout(p.a);p.c.classList.remove('pressing','arming');p=null;};
+ list.addEventListener('pointerdown',e=>{end();mute=null;const c=usable(e);if(!c||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+  p={c,x:e.clientX,y:e.clientY,t:0,a:0};c.classList.add('pressing');
+  p.a=setTimeout(()=>{c.style.setProperty('--hold',(HOLD-120)+'ms');c.classList.add('arming');},120);
+  p.t=setTimeout(()=>{c.classList.remove('arming');if(show(c)){mute=c;if(navigator.vibrate)try{navigator.vibrate(18);}catch(_){}}},HOLD);});
+ list.addEventListener('pointermove',e=>{if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>10)end();});
+ for(const t of ['pointerup','pointercancel','pointerleave'])list.addEventListener(t,end);
+ list.addEventListener('click',e=>{const c=mute;mute=null;if(c&&e.detail!==0&&c.contains(e.target)){e.preventDefault();e.stopPropagation();}},true);
+ list.addEventListener('contextmenu',e=>{const any=e.target.closest&&e.target.closest('.cell[data-col]');if(!any)return;e.preventDefault();const c=usable(e);if(c&&(e.pointerType==='mouse'||e.button===2)&&e.pointerType!=='touch')show(c);});
+}
 function setStatus(pill,text){if(!statusEl)return;const p=statusEl.querySelector('.pill'),s=statusEl.querySelector('.st');if(p)p.textContent=pill;if(s)s.textContent=text;}
 function ui01ActionFocus(list){
  const active=document.activeElement;if(!active||!list.contains(active))return null;
@@ -512,7 +527,8 @@ function buildSheet(v){
  for(const [name,label] of [['all','すべて'],['todo','未完了'],['done','完了']]){const b=btn(label,()=>{for(const x of seg.querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));state.prog=name;shownN=PAGE;renderMoves();},'');b.dataset.f=name;b.setAttribute('aria-pressed',String(name==='all'));seg.append(b);}
  prow.append(seg);tools.append(prow,st);v.append(tools);
  const fnote=mk('p','sp-filter-note','絞り込み条件を保持しています。技データ未接続のため、一覧への適用結果は表示されません。');fnote.id='spFilterNote';fnote.hidden=true;v.append(fnote);
- const list=mk('div','list card-list');list.id='t02List';v.append(list);listHost=list;statusEl=st;
+ v.append(mk('p','t02-holdtip','💡 チェック欄を長押しすると、その項目の答えが表示されます'));
+ const list=mk('div','list card-list');list.id='t02List';v.append(list);listHost=list;bindHoldAnswer(list);statusEl=st;
  search.addEventListener('input',()=>{state.query=search.value;clearSearch.disabled=!search.value;renderMoves();});
  watchProduction();loadFromProduction();
  renderChips(false);
