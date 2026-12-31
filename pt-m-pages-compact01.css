@@ -20,3 +20,7 @@ html #pt-live .ptl-fav::after{inset:-10px -8px}
 /* 技チェックシート：長押しの案内 */
 #t02Sheet .t02-holdtip{margin:0 2px 6px;color:var(--sub);font-size:.75rem;line-height:1.4}
 }
+/* キャラクター選択を4列にする（全ページ共通）。名前は1行に収める */
+html[data-pt-m16="1"] #charSheet #chargrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+html[data-pt-m16="1"] #charSheet #chargrid .chbtn{padding:5px 1px}
+html[data-pt-m16="1"] #charSheet #chargrid .chbtn .n{font-size:clamp(8.5px,2.7vw,12px);letter-spacing:-.04em;white-space:nowrap}

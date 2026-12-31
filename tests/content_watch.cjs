@@ -78,7 +78,7 @@ const get = async (url, n = 3) => { for (let i = 1; ; i++) try { const r = await
     check(tag + ' 大会の結果 ' + (data.tournaments.length - noResult.length) + '/' + data.tournaments.length + '件が出る', !noResult.length, noResult);
     /* コンボ：公開したコンボの数と、画面の数 */
     await page.evaluate(() => setPage('combo')); await page.waitForTimeout(8000);
-    const counts = await page.evaluate(async ids => { const out = {}; for (const id of ids) { current = id; renderChars(); onCharChanged(); await new Promise(z => setTimeout(z, 250)); out[id] = document.getElementById('cbHost').shadowRoot.querySelectorAll('.combo').length; } return out; }, Object.keys(live.combos));
+    const counts = await page.evaluate(async ids => { const out = {}; for (const id of ids) { current = id; renderChars(); onCharChanged(); await new Promise(z => setTimeout(z, 250)); const cb = document.getElementById('cbHost').shadowRoot, every = cb.querySelector('.strow[data-k="*"]'); if (every) every.click();   /* PC版は始動技ごとに出すので「すべて表示」にして数える */ out[id] = cb.querySelectorAll('.combo').length; } return out; }, Object.keys(live.combos));
     const wrong = Object.keys(live.combos).filter(id => counts[id] !== live.combos[id].filter(c => c.av === undefined).length).map(id => [id, counts[id], live.combos[id].filter(c => c.av === undefined).length]);
     check(tag + ' コンボ ' + Object.keys(live.combos).length + '人分の数が、公開した数と同じ', !wrong.length, wrong);
     if (!leftovers) {                // 古い下書きの影響を受けない機能なので、1 回だけ確かめる

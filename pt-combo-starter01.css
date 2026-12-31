@@ -1,0 +1,163 @@
+/* コンボ集：始動技から選ぶ（試作）。色・枠・角丸は本番の変数と既存の部品に合わせる */
+.stwrap{display:grid;grid-template-columns:clamp(262px,24vw,310px) minmax(0,1fr);gap:16px;align-items:start}
+.stmain{min-width:0}
+.stmain>.list{grid-template-columns:minmax(0,1fr)}
+.stside{position:sticky;top:12px;min-width:0;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+.stsum{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 6px 8px;font-size:.8125rem;color:var(--sub)}
+.stsum b{color:var(--text);font-size:1rem}
+.stlist{display:grid;grid-auto-rows:max-content;gap:7px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 8px 2px;scrollbar-width:thin}
+.strow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:7px 13px;background:var(--pt-neutral-card-bg,var(--panel));border:1px solid var(--line);border-radius:18px;color:var(--text);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.strow:hover{border-color:var(--sub)}
+.strow[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.strow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stname{display:grid;gap:2px;min-width:0}
+.stname .cnicons{margin:0;line-height:1.9;font-size:.8125rem}
+.stname .cn{margin:0;font-weight:800;font-size:.875rem;overflow-wrap:anywhere}
+.stname .cmvname{margin:0;font-size:.75rem;line-height:1.35}
+.stname .cmvname small{display:none}
+.stcnt{flex:none;display:grid;justify-items:end;gap:1px;font-size:.75rem;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stcnt .dmg{margin:0;font-size:.9375rem}
+.sthead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--accent);border-radius:22px;background:var(--accent-soft)}
+.sthead[hidden]{display:none}
+.sttitle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-width:0}
+.sttitle .cnicons{margin:0}
+.sttitle .cmvname{margin:0}
+.stinfo{font-size:.8125rem;color:var(--sub);white-space:nowrap}
+.stnav{display:flex;gap:8px;flex-wrap:wrap}
+.stnav .fchip:disabled{opacity:.4;cursor:default}
+.stback{display:none}
+.stwrap[data-empty] .stside{display:none}
+.stwrap[data-empty]{grid-template-columns:minmax(0,1fr)}
+/* 左の一覧の分類の見出し（本番の分類の見出しと同じ部品） */
+.stlist .stgh{margin:8px 0 0;min-width:0}
+.stlist .stgh .stcar{flex:0 0 auto;min-width:34px;min-height:36px;justify-content:center}
+.stlist .stgh .stgn{min-height:36px;padding-left:8px;border-left:0!important;overflow-wrap:anywhere}
+.stlist .stgh[data-on]{border-color:var(--accent)}
+.stlist .stgh[data-on] .gt{color:var(--accent)}
+.stlist .stgh .gh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* コンボのカードの左の色付き縦線をなくす（PC・スマホ共通） */
+.list > .combo:not(.ghost){border-inline-start-width:1px}
+.list > .combo:not(.ghost,.arch,.sel,.dragging){border-inline-start-color:color-mix(in srgb,var(--text) 32%,var(--line))}
+/* コンボのコマンド表記を元の大きさから、絵は40%・文字は30%小さく（PCだけ） */
+.stmain .combo .recipe{font-size:.5625rem}
+.stmain .combo .cnicons{font-size:.525rem}
+.stmain .combo .recipe .ct,.stmain .combo .recipe:is(.raw,.empty){font-size:.65625rem}
+.stmain .combo .cnicons .ct{font-size:.56875rem}
+.stmain .combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.ra,.hd,.tch,.jst,.hld,.kk,.smv){font-size:.6125rem}
+@media(max-width:819px){
+.stwrap{grid-template-columns:minmax(0,1fr)}
+.stwrap[data-st="combo"] .stside,.stwrap[data-st="list"] .stmain{display:none}
+.stside{position:static;max-height:none}
+.stlist{overflow:visible;padding:0 0 8px}
+.strow{min-height:52px}
+.sthead{padding:8px 10px}
+.stnav{width:100%;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.stnav .fchip{min-height:44px;padding:4px;font-size:.75rem;white-space:nowrap}
+.stnav .stback{display:inline-flex;align-items:center;justify-content:center}
+.stnav .stback:only-child{grid-column:1/-1}
+}
+/* スマホ：縦線を細くした分を余白で補い、中身の位置を今までと同じにする */
+:host(.stm) .list > .combo:not(.ghost){padding-inline-start:12px}
+/* スマホ：並べ替えのつまみがある時も「始動技へ」を右上、「開く・閉じる」をその下に置く（つまみは左の下の段） */
+@media(max-width:819px){
+:host(.stm) .list:not(.selmode) > .combo .chead:has(> .grip){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 6px;align-items:center}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > :is(.cno,.cn,.dmg,.cb-starter-go){grid-row:1}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .cno{grid-column:1}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .cn{grid-column:2}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .dmg{grid-column:3}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .cb-starter-go{grid-column:4;align-self:start}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .grip{grid-row:2;grid-column:1;justify-self:start;margin:0}
+:host(.stm) .list:not(.selmode) .chead:has(> .grip) > .compact-toggle{grid-row:2;grid-column:3/5;justify-self:end}
+}
+/* スマホ：コンボのコマンド表記を20%小さくしてから10%大きく（元の88%） */
+:host(.stm) .combo .recipe{font-size:.748rem}
+:host(.stm) .combo .cnicons{font-size:.704rem}
+:host(.stm) .combo .cnicons .ct{font-size:.715rem}
+:host(.stm) .combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.ra,.hd,.tch,.jst,.hld,.kk,.smv){font-size:.6688rem}
+/* 閉じているカードは、どこを押しても開く */
+.list:not(.selmode) > .combo[data-compact-closed]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* スマホ：絞り込みの並び。見出しを上・部品を下にそろえ、プルダウンとボタンを同じ幅・同じ高さにする */
+@media(max-width:819px){
+:host(.stm) .filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 6px;align-items:end;margin-bottom:10px}
+:host(.stm) .filters > .fgrp:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;grid-column:auto}
+:host(.stm) .filters > #cb-fMode:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;grid-column:1/-1}
+:host(.stm) #cb-fMode > .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:host(.stm) .filters > #cb-vWrap:not([hidden]),:host(.stm) .filters > #cb-gWrap:not([hidden]),:host(.stm) .filters > #cb-fIcon:not([hidden]),:host(.stm) .filters > #cb-gWrap[hidden] + .fgrp{grid-column:auto}
+:host(.stm) #cb-fMode > .fchip{min-width:0;height:40px;min-height:40px;padding:4px 1px;white-space:nowrap!important;letter-spacing:-.02em;font-size:clamp(9.5px,2.85vw,12px)!important}
+:host(.stm) .filters > .fgrp > .lbl{margin:0 0 0 4px;font-size:.6875rem;line-height:1.35}
+:host(.stm) .filters > .fgrp > select{width:100%;height:40px;min-height:40px;box-sizing:border-box}
+@media(max-width:385px){:host(.stm) .filters > .fgrp > select{padding-inline:9px 0;letter-spacing:-.045em}}
+:host(.stm) .filters > #cb-fIcon:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 6px}
+:host(.stm) #cb-fIcon > .lbl{grid-column:1/-1}
+:host(.stm) #cb-fIcon > .fchip{width:100%;height:40px;min-height:40px;padding:4px 2px;box-sizing:border-box;justify-content:center}
+:host(.stm) .filters:has(> #cb-gWrap[hidden]):not(:has(> #cb-vWrap[hidden])) > #cb-fIcon,:host(.stm) .filters:has(> #cb-vWrap[hidden]):not(:has(> #cb-gWrap[hidden])) > #cb-fIcon{grid-column:1/-1}
+:host(.stm) .filters > #cb-tools{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;width:100%;margin:0}
+:host(.stm) #cb-tools > .btn{width:100%!important;min-width:0!important;max-width:none!important;margin:0;padding-inline:4px;box-sizing:border-box;justify-content:center;white-space:nowrap}
+}
+/* ---- 難易度・しぼり込み・練習の印・おすすめ・渡す ---- */
+.lvhelp{margin:0 0 0 6px;padding:2px 4px;background:none;border:0;color:var(--text);font:inherit;font-size:.6875rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lvhelp:focus-visible,.mkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lvnone{color:var(--sub);white-space:nowrap}
+.combo .cmeta > .tag.rec{border-color:var(--accent);background:var(--accent);color:#14110a}
+.mkbtn{margin-left:auto;min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:99px;background:var(--pt-neutral-inset-bg,var(--bg));color:var(--sub);font:inherit;font-size:.75rem;font-weight:700;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.mkbtn[data-m="1"]{border-color:var(--accent);color:var(--text)}
+.mkbtn[data-m="2"]{border-color:#4ade80;color:#4ade80}
+:host(.stm) .mkbtn{min-height:36px}
+.share{display:flex;gap:6px;flex-wrap:wrap}
+.share .btn,.cfoot .recbtn{min-height:40px;padding:4px 12px;font-size:.8125rem;white-space:nowrap}
+.list.selmode :is(.share,.mkbtn){display:none}
+.lvdlg dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:10px 0 16px;font-size:.875rem;line-height:1.6}
+.lvdlg dt{font-weight:800;color:var(--accent);white-space:nowrap}.lvdlg dd{margin:0;color:var(--text)}
+dialog.shdlg{width:min(720px,94vw)}
+#cb-shImg{display:block;width:100%;height:auto;margin:10px 0;border-radius:10px}#cb-shImg[hidden]{display:none}
+#cb-shUrl{width:100%;box-sizing:border-box;margin:10px 0;padding:10px 14px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--text);font-size:16px}#cb-shUrl[hidden]{display:none}
+@media(max-width:819px){:host(.stm) .filters > :is(#cb-lvWrap,#cb-mkWrap){grid-column:auto}:host(.stm) .lvhelp{padding:0 4px}:host(.stm) .share{width:100%}:host(.stm) .share .btn{flex:1}}
+/* ---- 2026-12-31 仕上げ：高さ・並び・余白をそろえる ---- */
+/* つまみが列からはみ出さないようにする */
+.list > .ghr > .ggrip{margin-left:0}
+/* 「開く」「閉じる」を同じ幅にして、となりの「始動技へ」が動かないようにする */
+.combo .chead > .compact-toggle{min-width:64px;box-sizing:border-box}
+/* 「渡す」「おすすめ」「練習」の文字が、押せない部品のように見えないようにする */
+.share .btn,.cfoot .recbtn,.cfoot .edit,.cfoot .copy{color:var(--text)!important}
+.mkbtn:not([data-m="2"]){color:var(--text)}
+/* 左の一覧：絵と技名を枠の中央にそろえる */
+.strow{min-height:54px;padding-block:6px;box-sizing:border-box}
+.stname{gap:3px}
+.stname .cnicons{line-height:1.2;display:flex;align-items:center;flex-wrap:wrap}
+.stname .cnicons .ci{width:1.85em;height:1.85em;vertical-align:middle}
+.stcnt{align-content:center}
+@media(min-width:820px){
+:host(:not(.stm)) :is(.filters > .fgrp > select,.filters > .fgrp > .fchip,#cb-tools > .btn){height:34px!important;min-height:34px!important;max-height:34px!important;box-sizing:border-box;padding-block:0}
+:host(:not(.stm)) .bar > :is(.search,.btn),:host(:not(.stm)) .bar .search{height:40px;min-height:40px;box-sizing:border-box}
+:host(:not(.stm)) .filters{gap:8px 18px}
+/* 状況の数はキャラごとに変わるので最後の段に置き、ほかの部品の場所が動かないようにする */
+:host(:not(.stm)) .filters > .sttags{order:5;flex:1 1 440px}
+:host(:not(.stm)) .filters > #cb-tools{order:6}
+:host(:not(.stm)) #cb-lvWrap > .lbl{display:contents}
+:host(:not(.stm)) #cb-lvWrap label{font-size:.8125rem;color:var(--sub);margin-right:2px}
+:host(:not(.stm)) #cb-lvWrap .lvhelp{order:3;margin-left:2px;font-size:.75rem}
+/* 追加・編集の画面：分類とダメージの高さをそろえる */
+:host(:not(.stm)) #cb-edDlg :is(#cb-edGroupSel,#cb-edDmg,#cb-edLv,#cb-edAv){height:44px;min-height:44px;box-sizing:border-box}
+}
+@media(max-width:819px){
+/* カードの見出し：つまみの有無や画面の幅に関係なく、同じ場所に置く */
+:host(.stm) .list:not(.selmode) > .combo:not(.ghost) .chead{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 6px;align-items:center}
+:host(.stm) .list:not(.selmode) > .combo .chead > :is(.cno,.cn,.dmg,.cb-starter-go){grid-row:1}
+:host(.stm) .list:not(.selmode) > .combo .chead > .cno{grid-column:1}
+:host(.stm) .list:not(.selmode) > .combo .chead > .cn{grid-column:2}
+:host(.stm) .list:not(.selmode) > .combo .chead > .dmg{grid-column:3}
+:host(.stm) .list:not(.selmode) > .combo .chead > .cb-starter-go{grid-column:4;align-self:start;min-width:70px}
+:host(.stm) .list:not(.selmode) > .combo .chead > .compact-toggle{grid-row:2;grid-column:3/5;justify-self:end;min-width:70px}
+/* 「開く」の左の空いた場所に、始動技の絵を入れる */
+:host(.stm) .list:not(.selmode) > .combo > .chead + .cnicons{display:flex;flex-wrap:wrap;align-items:center;min-height:44px;margin:-49px 0 0;padding-right:78px;line-height:1.5;pointer-events:none}
+:host(.stm) .list:not(.selmode) > .combo > .chead:has(> .grip) + .cnicons{padding-left:48px}
+:host(.stm) .cfoot{gap:6px}
+:host(.stm) .cfoot .acts{width:100%;margin:0;gap:6px;flex-wrap:nowrap}
+:host(.stm) .cfoot .acts .btn:not(.trash){flex:1 1 auto;padding-inline:6px}
+:host(.stm) .list > .ghr > .ggrip{margin-left:0}
+:host(.stm) .lvhelp{position:relative}
+:host(.stm) .lvhelp::before{content:"";position:absolute;inset:-14px -8px -2px}
+}
+@media(min-width:820px){:host(:not(.stm)) .filters > #cb-tools{align-self:flex-start}}
+/* 「次の動画へ」を押しやすくする */
+:host(.stm) #cb-vidNext{min-height:40px;padding-inline:8px}
