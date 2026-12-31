@@ -213,7 +213,7 @@
   <div class="msg err" id="cb-edMsg" role="alert"></div>
 </dialog>`;const host=document.getElementById("cbHost");if(!host)return;if(!host.attachShadow){host.textContent="このブラウザではコンボ集を表示できません。新しいバージョンのブラウザでお試しください。";return;}
 const root=host.attachShadow({mode:"open"});
-root.innerHTML='<link rel="stylesheet" href="'+CB_CSS_HREF+'"><link rel="stylesheet" href="pt-combo-icons-security25.css?v=1"><link rel="stylesheet" href="pt-combo-starter01.css?v=13">'+CB_HTML;const $=id=>root.getElementById("cb-"+id);const $$=sel=>root.querySelectorAll(sel);const MEMO_KEY="tekken-combo-memo-v1";let USER_KEY="tekken-combo-user-v1";const ICON_KEY="tekken-combo-icons";let DEL_KEY="tekken-combo-del-v1";let ORDER_KEY="tekken-combo-order-v1";let EDIT_KEY="tekken-combo-edit-v1";let GONE_KEY="tekken-combo-gone-v1";let OKORD_KEY="tekken-combo-orderok-v1";let GORDER_KEY="tekken-combo-gorder-v1";let OKGORD_KEY="tekken-combo-gorderok-v1";const EDIT_FIELDS=["g","n","c","d","lv","t","note","av","yt"];const REC="おすすめ";const TAG_PRESETS=[REC,"通常ヒット","カウンター","壁","ヒート","レイジ","トルネード","床破壊","近距離","ディレイ","SE中"];const CHAR_ONLY_TAGS={"SE中":"bryan"};const tagForChar=t=> !CHAR_ONLY_TAGS[t]||CHAR_ONLY_TAGS[t]===current;const HIT_TAGS=["通常ヒット","カウンター"];const HIT_KEY="tekken-combo-hit-v1";const DAN_KEY="tekken-combo-dan-v2";const danName=v=>(typeof v==="string"?v.replace(/(\d+)発目(ch|nh)/gi,"$1段目$2"):v);const WLR_KEY="tekken-combo-wlr-v1";const wlrFix=v=>(typeof v==="string"?v.replace(/WL/g,(m,i,s)=>(s[i-1]==="S"?m:"LP+LK")).replace(/WR/g,(m,i,s)=>(s[i-1]==="S"?m:"RP+RK")):v);const SWFIX_KEY="tekken-combo-swfix-v1";const swRestore=v=>(typeof v==="string"?v.replace(/S(LP\+LK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWL")).replace(/S(RP\+RK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWR")):v);const lrFix=v=>wlrFix(swRestore(v));const OLD_PRESETS=["浮かせ","崩し","カウンター","確定反撃","壁","ヒート","レイジ","トルネード"];const DEFAULT_GROUPS=["通常コンボ","スターバースト中","壁コンボ","壁付近","ヒートダッシュ","ヒートバーストルート","レイジアーツルート","下段捌き"];const GROUP_PRESETS=OLD_PRESETS.concat(DEFAULT_GROUPS,["その他"]);const UI_KEY="tekken-combo-ui-v1";let GREN_KEY="tekken-combo-grename-v1";let GLIST_KEY="tekken-combo-glist-v1";const BUILD_KEY="tekken-combo-build-v1";const BASEFP_KEY="tekken-combo-basefp-v1";const BAK_KEY="tekken-combo-backups-v1";let OKGREN_KEY="tekken-combo-grenameok-v1";const BUILD_ID="0b58cb";const BAKED0=(typeof COMBOS_BAKED!=="undefined"&&COMBOS_BAKED&&typeof COMBOS_BAKED==="object")?COMBOS_BAKED:{};const BAKED={};function bakedReset(extra){Object.keys(BAKED).forEach(c=>delete BAKED[c]);[BAKED0,extra].forEach(m=>{if(m)Object.keys(m).forEach(cid=>{BAKED[cid]=Object.assign(BAKED[cid]||{},m[cid]);});});}
+root.innerHTML='<link rel="stylesheet" href="'+CB_CSS_HREF+'"><link rel="stylesheet" href="pt-combo-icons-security25.css?v=1"><link rel="stylesheet" href="pt-combo-starter01.css?v=14">'+CB_HTML;const $=id=>root.getElementById("cb-"+id);const $$=sel=>root.querySelectorAll(sel);const MEMO_KEY="tekken-combo-memo-v1";let USER_KEY="tekken-combo-user-v1";const ICON_KEY="tekken-combo-icons";let DEL_KEY="tekken-combo-del-v1";let ORDER_KEY="tekken-combo-order-v1";let EDIT_KEY="tekken-combo-edit-v1";let GONE_KEY="tekken-combo-gone-v1";let OKORD_KEY="tekken-combo-orderok-v1";let GORDER_KEY="tekken-combo-gorder-v1";let OKGORD_KEY="tekken-combo-gorderok-v1";const EDIT_FIELDS=["g","n","c","d","lv","t","note","av","yt"];const REC="おすすめ";const TAG_PRESETS=[REC,"通常ヒット","カウンター","壁","ヒート","レイジ","トルネード","床破壊","近距離","ディレイ","SE中"];const CHAR_ONLY_TAGS={"SE中":"bryan"};const tagForChar=t=> !CHAR_ONLY_TAGS[t]||CHAR_ONLY_TAGS[t]===current;const HIT_TAGS=["通常ヒット","カウンター"];const HIT_KEY="tekken-combo-hit-v1";const DAN_KEY="tekken-combo-dan-v2";const danName=v=>(typeof v==="string"?v.replace(/(\d+)発目(ch|nh)/gi,"$1段目$2"):v);const WLR_KEY="tekken-combo-wlr-v1";const wlrFix=v=>(typeof v==="string"?v.replace(/WL/g,(m,i,s)=>(s[i-1]==="S"?m:"LP+LK")).replace(/WR/g,(m,i,s)=>(s[i-1]==="S"?m:"RP+RK")):v);const SWFIX_KEY="tekken-combo-swfix-v1";const swRestore=v=>(typeof v==="string"?v.replace(/S(LP\+LK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWL")).replace(/S(RP\+RK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWR")):v);const lrFix=v=>wlrFix(swRestore(v));const OLD_PRESETS=["浮かせ","崩し","カウンター","確定反撃","壁","ヒート","レイジ","トルネード"];const DEFAULT_GROUPS=["通常コンボ","スターバースト中","壁コンボ","壁付近","ヒートダッシュ","ヒートバーストルート","レイジアーツルート","下段捌き"];const GROUP_PRESETS=OLD_PRESETS.concat(DEFAULT_GROUPS,["その他"]);const UI_KEY="tekken-combo-ui-v1";let GREN_KEY="tekken-combo-grename-v1";let GLIST_KEY="tekken-combo-glist-v1";const BUILD_KEY="tekken-combo-build-v1";const BASEFP_KEY="tekken-combo-basefp-v1";const BAK_KEY="tekken-combo-backups-v1";let OKGREN_KEY="tekken-combo-grenameok-v1";const BUILD_ID="0b58cb";const BAKED0=(typeof COMBOS_BAKED!=="undefined"&&COMBOS_BAKED&&typeof COMBOS_BAKED==="object")?COMBOS_BAKED:{};const BAKED={};function bakedReset(extra){Object.keys(BAKED).forEach(c=>delete BAKED[c]);[BAKED0,extra].forEach(m=>{if(m)Object.keys(m).forEach(cid=>{BAKED[cid]=Object.assign(BAKED[cid]||{},m[cid]);});});}
 bakedReset();const bakedK=(cid,uid)=>(BAKED[cid]&&Object.prototype.hasOwnProperty.call(BAKED[cid],uid))?String(BAKED[cid][uid]):null;const LIVE_KEY="tekken-livepack-v1";const PUB_KEY="tekken-publish-v1";const LIVE_URL="combos-live.json";const LIVE_FORMAT="tekken-combo-live";const EMB={};Object.keys(COMBOS).forEach(c=>{EMB[c]=COMBOS[c];});const EMB_REV=(typeof COMBOS_REV==="number"&&COMBOS_REV>=0)?COMBOS_REV:0;const EMB_NEXT=(typeof COMBOS_NEXT!=="undefined"&&COMBOS_NEXT&&typeof COMBOS_NEXT==="object")?COMBOS_NEXT:{};let liveRev=0,liveAt="",liveNext={},liveBaked={},liveFetchAt=0,liveBusy=false,adoptMoved=0;const liveStr=(v,n)=>(typeof v==="string"?v.slice(0,n):"");const YT_ID= /^[A-Za-z0-9_-]{11}$/;function ytStart(v){v=String(v==null?"":v).trim().toLowerCase();if(!v)return 0;if(/^\d+$/.test(v))return Math.min(+v,43199);const m= /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);if(!m|| !(m[1]||m[2]||m[3]))return 0;return Math.min((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0),43199);}
 function ytParse(s){s=String(s==null?"":s).trim();if(!s||s.length>300|| /\s/.test(s))return null;if(YT_ID.test(s))return{id:s,start:0};let u;try{u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(s)?s:"https://"+s);}catch(_){return null;}
 if(u.protocol!=="https:"&&u.protocol!=="http:")return null;const h=u.hostname.toLowerCase().replace(/^(?:www|m|music)\./,""),p=u.pathname.split("/").filter(Boolean);let id="";if(h==="youtu.be")id=p[0]||"";else if(h==="youtube.com"||h==="youtube-nocookie.com"){if(p[0]==="watch")id=u.searchParams.get("v")||"";else if(["embed","shorts","live","v"].includes(p[0]))id=p[1]||"";}else return null;if(!YT_ID.test(id))return null;const hs= /[#&]t=([^&]+)/.exec(u.hash||"");return{id,start:ytStart(u.searchParams.get("t")||u.searchParams.get("start")||(hs?hs[1]:""))};}
@@ -232,7 +232,7 @@ function liveInit(){let t="";try{t=localStorage.getItem(LIVE_KEY)||"";}catch(_){
 if(!t)return;let p=null;try{p=liveClean(JSON.parse(t));}catch(_){}
 if(p&&p.rev>EMB_REV)liveApply(p);else{try{localStorage.removeItem(LIVE_KEY);}catch(_){}}}
 function liveAdopt(p,text,quiet){if(!p||p.rev<=Math.max(EMB_REV,liveRev))return false;liveApply(p);put(LIVE_KEY,text);migrateBaked();reconcileLive(quiet);return true;}
-function liveRefresh(){dirty=true;if(shown&& !drag&& !root.querySelector("dialog[open]:not(#cb-ioDlg)"))renderAll();if(CB_CSS_HREF.includes("-mobile"))document.dispatchEvent(new Event("pt-combo-links-updated"));}
+function liveRefresh(){dirty=true;if(shown&& !drag&& !stReorderDrag&& !root.querySelector("dialog[open]:not(#cb-ioDlg)"))renderAll();if(CB_CSS_HREF.includes("-mobile"))document.dispatchEvent(new Event("pt-combo-links-updated"));}
 /* 公開データを読めなかったときは「登録されていません」と出さず、間をあけて読み直す（最大5回。その後は、ページを開き直す・通信が戻る・ボタンで再開） */
 const LIVE_WAIT=[2000,5000,15000,30000,60000];let liveState="wait",liveTries=0,liveTimer=0;
 const liveMissing=()=>coll==="admin"&&!liveRev&&liveState!=="ok"&& /^https?:$/.test(location.protocol);
@@ -401,7 +401,124 @@ function stIcons(n){const i=iconMode?nameIcons(n):null;if(i){i.className="cnicon
 function stDmg(c,k){const d=String(c.d==null?"":c.d),p=stParts(c.n),v=d.split("/");if(p.length<2)return d;if(v.length===1)return d;return v.length===p.length?v[p.findIndex(x=>stKey(x)===k)]||"":"";}
 function stBest(l,k){let b=null;l.forEach(c=>{(stDmg(c,k).match(/\d+(?:\.\d+)?/g)||[]).map(Number).forEach(v=>{if(b===null||v>b)b=v;});});return b;}
 /* 左の一覧：分類ごとに始動技を並べる。同じ始動技が2つの分類にある時は、それぞれの分類に出す */
+
+/* 始動技一覧だけの並び順。コンボ本体・コンボ順・分類順の保存／公開とは分離する。 */
+const ST_ORDER_PREFIX="tekken-combo-starter-order-v1:";
+let stReorderDrag=null;
+const stOrderKey=(cid,g)=>ST_ORDER_PREFIX+JSON.stringify([ROLE,coll,cid,g]);
+function stOrderRead(cid,g){
+ try{const a=JSON.parse(localStorage.getItem(stOrderKey(cid,g)));return Array.isArray(a)?a.filter(x=>typeof x==="string"):[];}catch(_){return [];}
+}
+function stOrderApply(cid,g,items){
+ const saved=stOrderRead(cid,g);if(!saved.length)return items;
+ const rank=new Map();saved.forEach((id,i)=>{if(!rank.has(id))rank.set(id,i);});
+ return items.slice().sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
+}
+function stOrderNext(ids,from,to,after){
+ if(from===to||!ids.includes(from)||!ids.includes(to))return null;
+ const a=ids.filter(x=>x!==from),i=a.indexOf(to);a.splice(i+(after?1:0),0,from);
+ return a.every((id,i)=>id===ids[i])?null:a;
+}
+function stOrderAllowed(q){return stOn&&!selMode&&!view.past&&!view.ver&&!q&&!view.mv&&!view.tag&&!view.lv&&!view.mk&&view.sort==="reg";}
+function stOrderContext(d){
+ return shown&&d.cid===current&&d.collection===coll&&d.role===ROLE&&d.epoch===comboEpoch&&d.panel.isConnected&&stOrderAllowed(normC($("q").value));
+}
+function stOrderSave(d,to,after){
+ if(!stOrderContext(d))return false;
+ const ids=d.ids,next=stOrderNext(ids,d.from,to,after);if(!next)return false;
+ const k=stOrderKey(d.cid,d.group);
+ try{localStorage.setItem(k,JSON.stringify(next));}catch(_){showToast("並び順を保存できませんでした。ブラウザの保存設定をご確認ください。");return false;}
+ stScroll=d.panel.scrollTop;renderList();
+ const focus=[...stBox.side.querySelectorAll(".stgrip")].find(e=>e.dataset.sid===d.from);
+ if(focus)focus.focus({preventScroll:true});
+ showToast("始動技の表示順を保存しました。");return true;
+}
+function stOrderHit(d,x,y){
+ const b=d.panel.getBoundingClientRect();
+ if(x<0||y<0||x>=window.innerWidth||y>=window.innerHeight||!starterRectHas(x,y,b))return null;
+ for(const el of d.panel.querySelectorAll(".stentry")){
+  if(el.dataset.group!==d.group||el.dataset.sid===d.from)continue;
+  const r=el.getBoundingClientRect();
+  if(starterRectHas(x,y,r))return {el,id:el.dataset.sid,after:y>=r.top+r.height/2};
+ }
+ return null;
+}
+function stOrderPaint(d){
+ if(d.target)d.target.el.classList.remove("st-insert-before","st-insert-after");
+ d.target=stOrderHit(d,d.x,d.y);
+ if(d.target)d.target.el.classList.add(d.target.after?"st-insert-after":"st-insert-before");
+}
+function stOrderTick(){
+ const d=stReorderDrag;if(!d||!d.started)return;
+ if(!stOrderContext(d)){stOrderCancel();return;}
+ const b=d.panel.getBoundingClientRect(),top=Math.max(0,b.top),bottom=Math.min(window.innerHeight,b.bottom);
+ if(d.x>=b.left&&d.x<=b.right&&d.y>=top&&d.y<=bottom&&bottom>top){
+  const step=d.y<top+24?-8:d.y>bottom-24?8:0;
+  if(step){
+   if(d.panel.scrollHeight>d.panel.clientHeight)d.panel.scrollTop+=step;
+   else if(stPhone())window.scrollBy({top:step,left:0,behavior:"instant"});
+   stOrderPaint(d);
+  }
+ }
+ d.raf=requestAnimationFrame(stOrderTick);
+}
+function stOrderCancel(){
+ const d=stReorderDrag;if(!d)return;stReorderDrag=null;
+ cancelAnimationFrame(d.raf);
+ window.removeEventListener("pointermove",stOrderMove);
+ window.removeEventListener("pointerup",stOrderEnd);
+ window.removeEventListener("pointercancel",stOrderEnd);
+ window.removeEventListener("keydown",stOrderKeyDown,true);
+ window.removeEventListener("blur",stOrderCancel);
+ d.grip.removeEventListener("lostpointercapture",stOrderCancel);
+ if(d.target)d.target.el.classList.remove("st-insert-before","st-insert-after");
+ d.entry.classList.remove("st-moving");
+ try{if(d.grip.hasPointerCapture(d.pid))d.grip.releasePointerCapture(d.pid);}catch(_){}
+}
+function stOrderDown(e,d){
+ if(stReorderDrag||drag||!stOrderContext(d)||(e.pointerType==="mouse"&&e.button!==0)||e.isPrimary===false)return;
+ e.preventDefault();e.stopPropagation();
+ stReorderDrag=Object.assign(d,{pid:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,started:false,target:null,raf:0});
+ try{d.grip.setPointerCapture(d.pid);}catch(_){}
+ window.addEventListener("pointermove",stOrderMove,{passive:false});
+ window.addEventListener("pointerup",stOrderEnd);
+ window.addEventListener("pointercancel",stOrderEnd);
+ window.addEventListener("keydown",stOrderKeyDown,true);
+ window.addEventListener("blur",stOrderCancel);
+ d.grip.addEventListener("lostpointercapture",stOrderCancel);
+}
+function stOrderMove(e){
+ const d=stReorderDrag;if(!d||e.pointerId!==d.pid)return;
+ if(!stOrderContext(d)){stOrderCancel();return;}
+ d.x=e.clientX;d.y=e.clientY;
+ if(!d.started){if(Math.hypot(d.x-d.sx,d.y-d.sy)<5)return;d.started=true;d.entry.classList.add("st-moving");d.raf=requestAnimationFrame(stOrderTick);}
+ e.preventDefault();stOrderPaint(d);
+}
+function stOrderEnd(e){
+ const d=stReorderDrag;if(!d||e.pointerId!==d.pid)return;
+ const t=e.type==="pointerup"&&d.started&&stOrderContext(d)?stOrderHit(d,e.clientX,e.clientY):null;
+ stOrderCancel();if(t)stOrderSave(d,t.id,t.after);
+}
+function stOrderKeyDown(e){if(e.key==="Escape"&&stReorderDrag){e.preventDefault();e.stopPropagation();stOrderCancel();}}
+function stOrderEntry(b,y,x,ul,cid){
+ const entry=document.createElement("div");entry.className="stentry";entry.dataset.sid=y.id;entry.dataset.group=x.g;
+ const h=document.createElement("button");h.type="button";h.className="stgrip";h.dataset.sid=y.id;h.textContent="⠿";
+ h.title="ドラッグで始動技の表示順を変更（同じ分類内）／上下キーでも移動できます";
+ h.setAttribute("aria-label",y.n+"の表示順を変更");h.setAttribute("aria-keyshortcuts","ArrowUp ArrowDown");
+ const context=()=>({cid,collection:coll,role:ROLE,epoch:comboEpoch,group:x.g,ids:x.items.map(z=>z.id),from:y.id,entry,grip:h,panel:ul});
+ h.onpointerdown=e=>stOrderDown(e,context());
+ h.onclick=e=>{e.preventDefault();e.stopPropagation();};
+ h.onkeydown=e=>{
+  if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+  e.preventDefault();e.stopPropagation();if(stReorderDrag||drag)return;
+  const d=context(),i=d.ids.indexOf(y.id),j=i+(e.key==="ArrowUp"?-1:1);
+  if(j>=0&&j<d.ids.length)stOrderSave(d,d.ids[j],j>i);
+ };
+ entry.append(b,h);return entry;
+}
+
 function stPane(cid,all,rows,q){
+ stOrderCancel();
  if(!stOn){view.st=ST_ALL;return rows;}
  const T=stBox.tags,cnt=new Map();all.forEach(c=>(c.t||[]).filter(t=>t!==REC).forEach(t=>cnt.set(t,(cnt.get(t)||0)+1)));T.replaceChildren();T.hidden=cnt.size<2;
  if(cnt.size>1){const l=document.createElement("span");l.className="lbl";l.textContent="状況";T.append(l);[["","すべて"]].concat([...cnt.keys()].map(t=>[t,t])).forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="fchip";b.setAttribute("aria-pressed",String(view.tag===v));b.textContent=v?t+"（"+cnt.get(v)+"）":t;b.onclick=()=>{view.tag=v;renderList();};T.append(b);});}
@@ -409,7 +526,7 @@ function stPane(cid,all,rows,q){
  const empties= !q&& !view.mv&& !view.past&& !ro&& !view.tag&& !view.g&& !view.lv&& !view.mk&&view.sort==="reg";const recs=rows.filter(isRec);
  groupOrder(cid).forEach(g=>{if(rows.some(c=>gOf(c)===g)||(empties&&g!=="その他"))G.set(g,{g,l:[],m:new Map()});});
  rows.slice().sort((a,b)=>(nm.get(a.id)||0)-(nm.get(b.id)||0)).forEach(c=>{const g=gOf(c);if(!G.has(g))G.set(g,{g,l:[],m:new Map()});const x=G.get(g);x.l.push(c);new Set(stParts(c.n)).forEach(p=>{const k=stKey(p);if(!x.m.has(k))x.m.set(k,{id:stId(g,k),g,k,n:p,l:[]});x.m.get(k).l.push(c);});});
- const secs=[...G.values()],L=[];secs.forEach(x=>{x.items=[...x.m.values()];x.items.forEach(y=>{y.best=stBest(y.l,y.k);});if(view.sort==="dmg")x.items.sort((a,b)=>(b.best??-1)-(a.best??-1));L.push(...x.items);});
+ const secs=[...G.values()],L=[];secs.forEach(x=>{x.items=[...x.m.values()];x.items.forEach(y=>{y.best=stBest(y.l,y.k);});if(view.sort==="dmg")x.items.sort((a,b)=>(b.best??-1)-(a.best??-1));else if(view.sort==="reg"&&!view.past&&!view.ver)x.items=stOrderApply(cid,x.g,x.items);L.push(...x.items);});
  const phone=stPhone(),S=stBox.side,H=stBox.head;
  const known=()=>view.st===ST_ALL||(view.st===ST_REC&&recs.length>0)||secs.some(x=>stG(x.g)===view.st)||L.some(x=>x.id===view.st);
  if(view.st&& !known())view.st="";
@@ -422,13 +539,13 @@ function stPane(cid,all,rows,q){
   if(id===ST_ALL||id===ST_REC){const t=document.createElement("b");t.textContent=id===ST_REC?"★ おすすめコンボ":"すべて表示";a.append(t);}else{a.append(stIcons(n));const mv=document.createElement("span");mv.className="cmvname";mv.hidden=true;a.append(mv);const fill=()=>mvFill(mv,cid,n);if(MVN[cid])fill();else mvGet(cid,fill);}
   const c=document.createElement("span");c.className="stcnt";const x=document.createElement("span");x.textContent=l+"件";c.append(x);if(best!=null){const d=document.createElement("span");d.className="dmg";const s=document.createElement("small");s.textContent="最大";d.append(s,document.createTextNode(String(best)));c.append(d);}
   b.setAttribute("aria-label",(id===ST_ALL?"すべてのコンボ":id===ST_REC?"おすすめコンボ":n)+"、"+l+"件"+(best!=null?"、最大ダメージ"+best:""));b.append(a,c);b.onclick=()=>stSelect(id,true);return b;};
- const only=secs.length===1&&secs[0].g==="その他";
+ const only=secs.length===1&&secs[0].g==="その他",reorder=stOrderAllowed(q);
  if(rows.length){if(recs.length)ul.append(row(ST_REC,"",recs.length,null));ul.append(row(ST_ALL,"",rows.length,null));secs.forEach(x=>{const open= !!q||only|| !stClosed.has(x.g);
   if(!only){const h=document.createElement("div");h.className="ghr stgh";h.dataset.g=x.g;h.toggleAttribute("data-on",view.st===stG(x.g));if(!ro&&!x.l.length)h.dataset.k=stG(x.g);
    const t=document.createElement("button");t.type="button";t.className="gh stcar";t.setAttribute("aria-expanded",String(open));t.setAttribute("aria-label","分類「"+x.g+"」の始動技を"+(open?"閉じる":"開く"));t.innerHTML='<span class="car">▾</span>';t.onclick=()=>{if(stClosed.has(x.g))stClosed.delete(x.g);else stClosed.add(x.g);renderList();};
    const b=document.createElement("button");b.type="button";b.className="gh stgn";b.setAttribute("aria-pressed",String(view.st===stG(x.g)));b.title=!ro&&!x.l.length?"0件の分類：コピーしたコンボをここへドラッグして移動できます":"この分類のコンボをすべて表示";b.innerHTML='<span class="gt"></span><span class="gc"></span>';b.firstChild.textContent=x.g;b.lastChild.textContent=x.l.length+"件";b.onclick=()=>stSelect(stG(x.g),true);h.append(t,b);ul.append(h);}
-  if(open)x.items.forEach(y=>ul.append(row(y.id,y.n,y.l.length,y.best)));});}
- S.append(ul);ul.scrollTop=stScroll;ul.addEventListener("scroll",()=>{stScroll=ul.scrollTop;},{passive:true});
+  if(open)x.items.forEach(y=>{const b=row(y.id,y.n,y.l.length,y.best);ul.append(reorder&&x.items.length>1?stOrderEntry(b,y,x,ul,cid):b);});});}
+ if(reorder&&secs.some(x=>x.items.length>1)){const n=document.createElement("div");n.className="storder-note";n.textContent="⠿ をドラッグして並べ替え（このブラウザに保存）";S.append(n);}S.append(ul);ul.scrollTop=stScroll;ul.addEventListener("scroll",()=>{stScroll=ul.scrollTop;},{passive:true});
  const cur=L.find(x=>x.id===view.st),sec=view.st===ST_REC?{rec:1,l:recs}:secs.find(x=>stG(x.g)===view.st);H.replaceChildren();H.hidden=!rows.length||!(cur||sec||(phone&&view.st===ST_ALL&& !view.mv));
  if(!H.hidden){const btn=(t,f,dis)=>{const b=document.createElement("button");b.type="button";b.className="fchip";b.textContent=t;b.disabled=!!dis;b.onclick=f;return b;};
   const nav=document.createElement("div");nav.className="stnav";nav.append(Object.assign(btn("← 始動技の一覧",()=>stSelect("",true)),{className:"fchip stback"}));
@@ -659,7 +776,7 @@ function ggripEl(g,row){const b=document.createElement("button");b.type="button"
 if(!moveGroup(g,t.dataset.g,dir>0))return;renderAll();const nr=rowOf(g);if(nr){const gg=nr.querySelector(".ggrip");if(gg)gg.focus({preventScroll:true});nr.scrollIntoView({block:"nearest"});}
 flashGroup(g);liveMsg("分類「"+g+"」を"+rows.length+"件中"+(i+dir+1)+"番目へ移動しました");});return b;}
 function gTarget(){const d=drag,list=$("list"),lr=list.getBoundingClientRect();d.tgt=null;d.mark.hidden=true;if(d.x<lr.left-40||d.x>lr.right+40||d.y<lr.top-60||d.y>lr.bottom+80)return;const rows=[...list.querySelectorAll(".ghr")];let best=null,bd=Infinity;rows.forEach(e=>{const r=e.getBoundingClientRect();const dy=d.y<r.top?r.top-d.y:d.y>r.bottom?d.y-r.bottom:0;if(dy<bd){bd=dy;best=e;}});if(!best||best===d.card)return;const r=best.getBoundingClientRect();const after=d.y>r.top+r.height/2;const si=rows.indexOf(d.card),bi=rows.indexOf(best);if((after&&bi===si-1)||(!after&&bi===si+1))return;d.tgt={g:best.dataset.g,after,vy:after?r.bottom:r.top};const m=d.mark.style;d.mark.hidden=false;m.height="4px";m.width=r.width+"px";m.left=(r.left-lr.left)+"px";m.top=((after?r.bottom+4:r.top-8)-lr.top)+"px";}
-let drag=null;function dragStart(e,card,grip,kind){if(drag||selMode||(e.pointerType==="mouse"&&e.button!==0))return;e.preventDefault();const r=card.getBoundingClientRect();drag={kind:kind||"c",id:kind==="g"?card.dataset.g:card.dataset.id,card,grip,pid:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,h:r.height,started:false,ghost:null,mark:null,tgt:null,raf:0};if(kind!=="g"&&stBox&&!ro){const c=baseOf(current).find(x=>x.id===card.dataset.id&&x.user);if(c){drag.starterIds=new Set(starterMoveTargets(current,c).map(x=>x.id));drag.moveContext={cid:current,coll,role:ROLE,epoch:comboEpoch};}}try{grip.setPointerCapture(e.pointerId);}catch(_){}
+let drag=null;function dragStart(e,card,grip,kind){if(drag||stReorderDrag||selMode||(e.pointerType==="mouse"&&e.button!==0))return;e.preventDefault();const r=card.getBoundingClientRect();drag={kind:kind||"c",id:kind==="g"?card.dataset.g:card.dataset.id,card,grip,pid:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,h:r.height,started:false,ghost:null,mark:null,tgt:null,raf:0};if(kind!=="g"&&stBox&&!ro){const c=baseOf(current).find(x=>x.id===card.dataset.id&&x.user);if(c){drag.starterIds=new Set(starterMoveTargets(current,c).map(x=>x.id));drag.moveContext={cid:current,coll,role:ROLE,epoch:comboEpoch};}}try{grip.setPointerCapture(e.pointerId);}catch(_){}
 window.addEventListener("pointermove",dragMove);window.addEventListener("pointerup",dragEnd);window.addEventListener("pointercancel",dragEnd);window.addEventListener("keydown",dragKey,true);}
 function dragBegin(){const d=drag,list=$("list");d.started=true;d.card.classList.add("dragging");list.classList.add("dragging");document.documentElement.setAttribute("data-cbdrag","");if(d.kind==="g"){d.top0=d.card.getBoundingClientRect().top;list.classList.add("gdrag");const t1=d.card.getBoundingClientRect().top;if(Math.abs(t1-d.top0)>0.5)window.scrollBy({top:t1-d.top0,left:0,behavior:"instant"});}
 const g=d.card.cloneNode(true);g.classList.remove("dragging","sel","moved");g.classList.add("ghost");g.setAttribute("aria-hidden","true");g.inert=true;const src=d.card.querySelector("textarea.memo"),dst=g.querySelector("textarea.memo");if(src&&dst)dst.value=src.value;g.style.width=d.w+"px";g.style.maxHeight=Math.min(d.h,170)+"px";if(d.kind==="g")g.classList.add("ghost-g");root.appendChild(g);d.ghost=g;const m=document.createElement("div");m.className="dropmark";m.hidden=true;list.appendChild(m);d.mark=m;d.raf=requestAnimationFrame(dragTick);}
@@ -675,7 +792,7 @@ function starterDragRegion(d){
 }
 function starterDragRow(d,region){
  if(!region||!region.overList)return null;
- return [...region.panel.querySelectorAll(".strow,.stgh[data-k]")].find(e=>d.starterIds.has(e.dataset.k)&&starterRectHas(d.x,d.y,e.getBoundingClientRect()))||null;
+ return [...region.panel.querySelectorAll(".strow,.stgh[data-k]")].find(e=>d.starterIds.has(e.dataset.k)&&starterRectHas(d.x,d.y,(e.parentElement?.classList.contains("stentry")?e.parentElement:e).getBoundingClientRect()))||null;
 }
 function dragTarget(){if(drag.kind==="g"){gTarget();return;}
 const d=drag,list=$("list"),lr=list.getBoundingClientRect();d.tgt=null;d.mark.hidden=true;
