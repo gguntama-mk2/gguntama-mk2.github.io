@@ -35,3 +35,10 @@ html[data-pt-m30="sp"] body > .pt-m-nav-more01:focus-visible {
   outline:2px solid var(--pt-m-jump-accent,var(--accent,#f2c14e));
   outline-offset:1px;
 }
+
+/* Nav10: full 7-character label at the 390px breakpoint with a classic 15px scrollbar. */
+@media (min-width:390px) and (max-width:409px) {
+  html[data-pt-m30="sp"] body > nav#ptMNavEight01.pagenav[data-pt-nav-eight] > button[data-go="analytics"] > .ptM32-label {
+    font-size:11px!important;
+  }
+}
