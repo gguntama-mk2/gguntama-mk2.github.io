@@ -179,7 +179,7 @@
   <div class="fld cb-move-pick" id="cb-edMoveWrap" hidden>
     <label for="cb-edMove">別の始動技へ移動</label>
     <select id="cb-edMove" aria-describedby="cb-edMoveHelp"><option value="">移動先を選ぶ</option></select>
-    <p class="cb-move-help" id="cb-edMoveHelp">移動先を選ぶと始動技名と分類が変わります。コマンド・ダメージなどは元の内容のままです。移動先で成立するか確認し、必要に応じて内容を編集してから保存してください。</p>
+    <p class="cb-move-help" id="cb-edMoveHelp">始動技への移動では始動技名と分類が変わります。空の分類への移動では始動技名を維持します。コマンド・ダメージなどは元の内容のままです。必要に応じて内容を編集してから保存してください。</p>
   </div>
   <div class="fld"><label for="cb-edName">コンボ名・始動技</label><input type="text" id="cb-edName" maxlength="60" placeholder="例：3RP 始動／壁コンボ" autocomplete="off"><div class="mvhint" id="cb-edMv" hidden></div></div>
   <div class="frow grow">
@@ -213,7 +213,7 @@
   <div class="msg err" id="cb-edMsg" role="alert"></div>
 </dialog>`;const host=document.getElementById("cbHost");if(!host)return;if(!host.attachShadow){host.textContent="このブラウザではコンボ集を表示できません。新しいバージョンのブラウザでお試しください。";return;}
 const root=host.attachShadow({mode:"open"});
-root.innerHTML='<link rel="stylesheet" href="'+CB_CSS_HREF+'"><link rel="stylesheet" href="pt-combo-icons-security25.css?v=1"><link rel="stylesheet" href="pt-combo-starter01.css?v=12">'+CB_HTML;const $=id=>root.getElementById("cb-"+id);const $$=sel=>root.querySelectorAll(sel);const MEMO_KEY="tekken-combo-memo-v1";let USER_KEY="tekken-combo-user-v1";const ICON_KEY="tekken-combo-icons";let DEL_KEY="tekken-combo-del-v1";let ORDER_KEY="tekken-combo-order-v1";let EDIT_KEY="tekken-combo-edit-v1";let GONE_KEY="tekken-combo-gone-v1";let OKORD_KEY="tekken-combo-orderok-v1";let GORDER_KEY="tekken-combo-gorder-v1";let OKGORD_KEY="tekken-combo-gorderok-v1";const EDIT_FIELDS=["g","n","c","d","lv","t","note","av","yt"];const REC="おすすめ";const TAG_PRESETS=[REC,"通常ヒット","カウンター","壁","ヒート","レイジ","トルネード","床破壊","近距離","ディレイ","SE中"];const CHAR_ONLY_TAGS={"SE中":"bryan"};const tagForChar=t=> !CHAR_ONLY_TAGS[t]||CHAR_ONLY_TAGS[t]===current;const HIT_TAGS=["通常ヒット","カウンター"];const HIT_KEY="tekken-combo-hit-v1";const DAN_KEY="tekken-combo-dan-v2";const danName=v=>(typeof v==="string"?v.replace(/(\d+)発目(ch|nh)/gi,"$1段目$2"):v);const WLR_KEY="tekken-combo-wlr-v1";const wlrFix=v=>(typeof v==="string"?v.replace(/WL/g,(m,i,s)=>(s[i-1]==="S"?m:"LP+LK")).replace(/WR/g,(m,i,s)=>(s[i-1]==="S"?m:"RP+RK")):v);const SWFIX_KEY="tekken-combo-swfix-v1";const swRestore=v=>(typeof v==="string"?v.replace(/S(LP\+LK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWL")).replace(/S(RP\+RK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWR")):v);const lrFix=v=>wlrFix(swRestore(v));const OLD_PRESETS=["浮かせ","崩し","カウンター","確定反撃","壁","ヒート","レイジ","トルネード"];const DEFAULT_GROUPS=["通常コンボ","スターバースト中","壁コンボ","壁付近","ヒートダッシュ","ヒートバーストルート","レイジアーツルート","下段捌き"];const GROUP_PRESETS=OLD_PRESETS.concat(DEFAULT_GROUPS,["その他"]);const UI_KEY="tekken-combo-ui-v1";let GREN_KEY="tekken-combo-grename-v1";let GLIST_KEY="tekken-combo-glist-v1";const BUILD_KEY="tekken-combo-build-v1";const BASEFP_KEY="tekken-combo-basefp-v1";const BAK_KEY="tekken-combo-backups-v1";let OKGREN_KEY="tekken-combo-grenameok-v1";const BUILD_ID="0b58cb";const BAKED0=(typeof COMBOS_BAKED!=="undefined"&&COMBOS_BAKED&&typeof COMBOS_BAKED==="object")?COMBOS_BAKED:{};const BAKED={};function bakedReset(extra){Object.keys(BAKED).forEach(c=>delete BAKED[c]);[BAKED0,extra].forEach(m=>{if(m)Object.keys(m).forEach(cid=>{BAKED[cid]=Object.assign(BAKED[cid]||{},m[cid]);});});}
+root.innerHTML='<link rel="stylesheet" href="'+CB_CSS_HREF+'"><link rel="stylesheet" href="pt-combo-icons-security25.css?v=1"><link rel="stylesheet" href="pt-combo-starter01.css?v=13">'+CB_HTML;const $=id=>root.getElementById("cb-"+id);const $$=sel=>root.querySelectorAll(sel);const MEMO_KEY="tekken-combo-memo-v1";let USER_KEY="tekken-combo-user-v1";const ICON_KEY="tekken-combo-icons";let DEL_KEY="tekken-combo-del-v1";let ORDER_KEY="tekken-combo-order-v1";let EDIT_KEY="tekken-combo-edit-v1";let GONE_KEY="tekken-combo-gone-v1";let OKORD_KEY="tekken-combo-orderok-v1";let GORDER_KEY="tekken-combo-gorder-v1";let OKGORD_KEY="tekken-combo-gorderok-v1";const EDIT_FIELDS=["g","n","c","d","lv","t","note","av","yt"];const REC="おすすめ";const TAG_PRESETS=[REC,"通常ヒット","カウンター","壁","ヒート","レイジ","トルネード","床破壊","近距離","ディレイ","SE中"];const CHAR_ONLY_TAGS={"SE中":"bryan"};const tagForChar=t=> !CHAR_ONLY_TAGS[t]||CHAR_ONLY_TAGS[t]===current;const HIT_TAGS=["通常ヒット","カウンター"];const HIT_KEY="tekken-combo-hit-v1";const DAN_KEY="tekken-combo-dan-v2";const danName=v=>(typeof v==="string"?v.replace(/(\d+)発目(ch|nh)/gi,"$1段目$2"):v);const WLR_KEY="tekken-combo-wlr-v1";const wlrFix=v=>(typeof v==="string"?v.replace(/WL/g,(m,i,s)=>(s[i-1]==="S"?m:"LP+LK")).replace(/WR/g,(m,i,s)=>(s[i-1]==="S"?m:"RP+RK")):v);const SWFIX_KEY="tekken-combo-swfix-v1";const swRestore=v=>(typeof v==="string"?v.replace(/S(LP\+LK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWL")).replace(/S(RP\+RK)/g,(m,a,i,s)=>(s[i-1]==="S"?m:"SWR")):v);const lrFix=v=>wlrFix(swRestore(v));const OLD_PRESETS=["浮かせ","崩し","カウンター","確定反撃","壁","ヒート","レイジ","トルネード"];const DEFAULT_GROUPS=["通常コンボ","スターバースト中","壁コンボ","壁付近","ヒートダッシュ","ヒートバーストルート","レイジアーツルート","下段捌き"];const GROUP_PRESETS=OLD_PRESETS.concat(DEFAULT_GROUPS,["その他"]);const UI_KEY="tekken-combo-ui-v1";let GREN_KEY="tekken-combo-grename-v1";let GLIST_KEY="tekken-combo-glist-v1";const BUILD_KEY="tekken-combo-build-v1";const BASEFP_KEY="tekken-combo-basefp-v1";const BAK_KEY="tekken-combo-backups-v1";let OKGREN_KEY="tekken-combo-grenameok-v1";const BUILD_ID="0b58cb";const BAKED0=(typeof COMBOS_BAKED!=="undefined"&&COMBOS_BAKED&&typeof COMBOS_BAKED==="object")?COMBOS_BAKED:{};const BAKED={};function bakedReset(extra){Object.keys(BAKED).forEach(c=>delete BAKED[c]);[BAKED0,extra].forEach(m=>{if(m)Object.keys(m).forEach(cid=>{BAKED[cid]=Object.assign(BAKED[cid]||{},m[cid]);});});}
 bakedReset();const bakedK=(cid,uid)=>(BAKED[cid]&&Object.prototype.hasOwnProperty.call(BAKED[cid],uid))?String(BAKED[cid][uid]):null;const LIVE_KEY="tekken-livepack-v1";const PUB_KEY="tekken-publish-v1";const LIVE_URL="combos-live.json";const LIVE_FORMAT="tekken-combo-live";const EMB={};Object.keys(COMBOS).forEach(c=>{EMB[c]=COMBOS[c];});const EMB_REV=(typeof COMBOS_REV==="number"&&COMBOS_REV>=0)?COMBOS_REV:0;const EMB_NEXT=(typeof COMBOS_NEXT!=="undefined"&&COMBOS_NEXT&&typeof COMBOS_NEXT==="object")?COMBOS_NEXT:{};let liveRev=0,liveAt="",liveNext={},liveBaked={},liveFetchAt=0,liveBusy=false,adoptMoved=0;const liveStr=(v,n)=>(typeof v==="string"?v.slice(0,n):"");const YT_ID= /^[A-Za-z0-9_-]{11}$/;function ytStart(v){v=String(v==null?"":v).trim().toLowerCase();if(!v)return 0;if(/^\d+$/.test(v))return Math.min(+v,43199);const m= /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);if(!m|| !(m[1]||m[2]||m[3]))return 0;return Math.min((+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0),43199);}
 function ytParse(s){s=String(s==null?"":s).trim();if(!s||s.length>300|| /\s/.test(s))return null;if(YT_ID.test(s))return{id:s,start:0};let u;try{u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(s)?s:"https://"+s);}catch(_){return null;}
 if(u.protocol!=="https:"&&u.protocol!=="http:")return null;const h=u.hostname.toLowerCase().replace(/^(?:www|m|music)\./,""),p=u.pathname.split("/").filter(Boolean);let id="";if(h==="youtu.be")id=p[0]||"";else if(h==="youtube.com"||h==="youtube-nocookie.com"){if(p[0]==="watch")id=u.searchParams.get("v")||"";else if(["embed","shorts","live","v"].includes(p[0]))id=p[1]||"";}else return null;if(!YT_ID.test(id))return null;const hs= /[#&]t=([^&]+)/.exec(u.hash||"");return{id,start:ytStart(u.searchParams.get("t")||u.searchParams.get("start")||(hs?hs[1]:""))};}
@@ -424,9 +424,9 @@ function stPane(cid,all,rows,q){
   b.setAttribute("aria-label",(id===ST_ALL?"すべてのコンボ":id===ST_REC?"おすすめコンボ":n)+"、"+l+"件"+(best!=null?"、最大ダメージ"+best:""));b.append(a,c);b.onclick=()=>stSelect(id,true);return b;};
  const only=secs.length===1&&secs[0].g==="その他";
  if(rows.length){if(recs.length)ul.append(row(ST_REC,"",recs.length,null));ul.append(row(ST_ALL,"",rows.length,null));secs.forEach(x=>{const open= !!q||only|| !stClosed.has(x.g);
-  if(!only){const h=document.createElement("div");h.className="ghr stgh";h.dataset.g=x.g;h.toggleAttribute("data-on",view.st===stG(x.g));
+  if(!only){const h=document.createElement("div");h.className="ghr stgh";h.dataset.g=x.g;h.toggleAttribute("data-on",view.st===stG(x.g));if(!ro&&!x.l.length)h.dataset.k=stG(x.g);
    const t=document.createElement("button");t.type="button";t.className="gh stcar";t.setAttribute("aria-expanded",String(open));t.setAttribute("aria-label","分類「"+x.g+"」の始動技を"+(open?"閉じる":"開く"));t.innerHTML='<span class="car">▾</span>';t.onclick=()=>{if(stClosed.has(x.g))stClosed.delete(x.g);else stClosed.add(x.g);renderList();};
-   const b=document.createElement("button");b.type="button";b.className="gh stgn";b.setAttribute("aria-pressed",String(view.st===stG(x.g)));b.title="この分類のコンボをすべて表示";b.innerHTML='<span class="gt"></span><span class="gc"></span>';b.firstChild.textContent=x.g;b.lastChild.textContent=x.l.length+"件";b.onclick=()=>stSelect(stG(x.g),true);h.append(t,b);ul.append(h);}
+   const b=document.createElement("button");b.type="button";b.className="gh stgn";b.setAttribute("aria-pressed",String(view.st===stG(x.g)));b.title=!ro&&!x.l.length?"0件の分類：コピーしたコンボをここへドラッグして移動できます":"この分類のコンボをすべて表示";b.innerHTML='<span class="gt"></span><span class="gc"></span>';b.firstChild.textContent=x.g;b.lastChild.textContent=x.l.length+"件";b.onclick=()=>stSelect(stG(x.g),true);h.append(t,b);ul.append(h);}
   if(open)x.items.forEach(y=>ul.append(row(y.id,y.n,y.l.length,y.best)));});}
  S.append(ul);ul.scrollTop=stScroll;ul.addEventListener("scroll",()=>{stScroll=ul.scrollTop;},{passive:true});
  const cur=L.find(x=>x.id===view.st),sec=view.st===ST_REC?{rec:1,l:recs}:secs.find(x=>stG(x.g)===view.st);H.replaceChildren();H.hidden=!rows.length||!(cur||sec||(phone&&view.st===ST_ALL&& !view.mv));
@@ -675,7 +675,7 @@ function starterDragRegion(d){
 }
 function starterDragRow(d,region){
  if(!region||!region.overList)return null;
- return [...region.panel.querySelectorAll(".strow")].find(e=>d.starterIds.has(e.dataset.k)&&starterRectHas(d.x,d.y,e.getBoundingClientRect()))||null;
+ return [...region.panel.querySelectorAll(".strow,.stgh[data-k]")].find(e=>d.starterIds.has(e.dataset.k)&&starterRectHas(d.x,d.y,e.getBoundingClientRect()))||null;
 }
 function dragTarget(){if(drag.kind==="g"){gTarget();return;}
 const d=drag,list=$("list"),lr=list.getBoundingClientRect();d.tgt=null;d.mark.hidden=true;
@@ -820,6 +820,13 @@ function starterMoveTargets(cid,source){
    const id=stId(g,k);if(!out.has(id))out.set(id,{id,n,g});
   }
  }
+ // The visible current-version 0-count categories have no starter row yet.
+ // A group-only destination preserves the source name (and all recipe fields).
+ const populated=new Set(combosOf(cid).filter(row=>version?(row.av||"")===version:!isArch(row)).map(row=>row.g||"その他"));
+ for(const g of groupOrder(cid)){
+  if(!g||g.length>20||g===oldG||populated.has(g))continue;
+  const id=stG(g);out.set(id,{id,n:source.n||"",g,groupOnly:true});
+ }
  return [...out.values()];
 }
 function resetStarterMovePicker(c){
@@ -827,7 +834,7 @@ function resetStarterMovePicker(c){
  const wrap=$("edMoveWrap"),select=$("edMove");wrap.hidden=!c||!c.user;select.replaceChildren();
  const add=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.appendChild(o);};
  add("",moveOptions.length?"移動先を選ぶ":"移動できる登録済み始動技がありません（名前は手入力できます）");
- moveOptions.forEach((x,i)=>add(String(i),x.g+" ／ "+x.n));select.disabled=!moveOptions.length;select.value="";$("edSave").textContent="保存";
+ moveOptions.forEach((x,i)=>add(String(i),x.groupOnly?x.g+" ／ 空の分類（始動技名を維持）":x.g+" ／ "+x.n));select.disabled=!moveOptions.length;select.value="";$("edSave").textContent="保存";
 }
 function applyStarterMove(targetId){
  if(!editAllowed()||!editing||!editing.user||!baseOf(current).some(x=>x.id===editing.id&&x.user))return false;
