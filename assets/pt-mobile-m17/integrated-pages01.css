@@ -1,0 +1,27 @@
+/* M shell only; no changes to legacy PC or SP. */
+html[data-pt-m30="sp"] :is(#ptIntegratedHost,.pt-integrated-title)[hidden]{display:none!important}
+html[data-pt-m30="sp"]:is([data-page="stats"],[data-page="tools"],[data-page="community-polls"],[data-page="analytics"],[data-page="live"],[data-page="world-statistics"],[data-page="analytics-history"]) body > :is(#viewSheet,#viewHome,#viewLogin,#viewCombo,#viewPunish,#viewVs,#viewGlossary,#viewStage,#viewPlayers,#viewTournaments,#viewGallery,#viewUpdate,#viewPrivacy,#viewPrice,#viewDownload,#viewGuide){display:none!important}
+html[data-pt-m30="sp"]:is([data-page="stats"],[data-page="tools"],[data-page="community-polls"],[data-page="analytics"],[data-page="live"],[data-page="world-statistics"],[data-page="analytics-history"]) [data-only]:not([data-only~="stats"]):not([data-only~="tools"]):not([data-only~="community-polls"]):not([data-only~="analytics"]):not([data-only~="live"]):not([data-only~="world-statistics"]):not([data-only~="analytics-history"]){display:none!important}
+header.top .pt-integrated-title{display:none!important}
+html[data-pt-m30="sp"][data-page="stats"] header.top .pt-integrated-title[data-only="stats"],
+html[data-pt-m30="sp"][data-page="tools"] header.top .pt-integrated-title[data-only="tools"],
+html[data-pt-m30="sp"][data-page="community-polls"] header.top .pt-integrated-title[data-only="community-polls"],
+html[data-pt-m30="sp"][data-page="analytics"] header.top .pt-integrated-title[data-only="analytics"],
+html[data-pt-m30="sp"][data-page="live"] header.top .pt-integrated-title[data-only="live"],
+html[data-pt-m30="sp"][data-page="world-statistics"] header.top .pt-integrated-title[data-only="world-statistics"],
+html[data-pt-m30="sp"][data-page="analytics-history"] header.top .pt-integrated-title[data-only="analytics-history"]{display:flex!important}
+html[data-pt-m30="sp"] #ptIntegratedHost{box-sizing:border-box;max-width:var(--ptm-content,720px);width:100%;margin:0 auto;min-width:0}
+html[data-pt-m30="sp"] .pt-integrated-frame{display:block;width:100%;min-width:0;min-height:240px;height:440px;border:0;background:transparent}
+html[data-pt-m30="sp"] #ptIntegratedFallback{padding:8px;text-align:center;color:var(--text,#e4e6ea)}
+html[data-pt-m30="sp"] #ptIntegratedFallback[hidden]{display:none!important}
+
+/* Only the child content is visible. Standalone entry points are unchanged. */
+html[data-pt-m-embedded="stats"] body > :is(header.top,nav.pagenav,#ptM17StatsNav,#toTopBar,#mnTab),
+html[data-pt-m-embedded="stats"] .hdr-pc,
+html:is([data-pt-m-embedded="tools"],[data-pt-m-embedded="community-polls"],[data-pt-m-embedded="analytics"],[data-pt-m-embedded="live"],[data-pt-m-embedded="world-statistics"],[data-pt-m-embedded="analytics-history"]) body > :is(header.a-shell,#a-menu,#a-up){display:none!important}
+html[data-pt-m-embedded] body{padding-top:0!important;padding-bottom:0!important;margin:0!important}
+html[data-pt-m-embedded] body::after{display:none!important}
+html[data-pt-m-embedded="tools"] #pt-tools.pt57-host{padding-bottom:0!important;scroll-padding-bottom:0!important}
+
+/* Short content: the common MENU must not occupy 28.5px above the sticky header. Keep the existing bottom-left placement. */
+html[data-pt-m30="sp"]:is([data-page="stats"],[data-page="tools"],[data-page="community-polls"],[data-page="analytics"],[data-page="live"],[data-page="world-statistics"],[data-page="analytics-history"]) body > #mnTab{position:fixed!important;top:auto!important;right:auto!important;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30}
