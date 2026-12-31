@@ -179,3 +179,12 @@ dialog.shdlg{width:min(720px,94vw)}
  :host(.stm) .lvhelp::before{content:none}
  :host(.stm) .mkhelp summary{line-height:44px}
 }
+
+/* Cross-starter move: keep existing card action row unchanged. */
+.cb-move-pick{min-width:0;max-width:100%}
+.cb-move-pick select{width:100%;min-width:0;max-width:100%;min-height:44px}
+.cb-move-help{font-size:.8125rem;line-height:1.55;margin:4px 0 0;color:var(--sub);overflow-wrap:anywhere}
+.toast[data-move]{box-sizing:border-box;flex-wrap:wrap;gap:6px 8px}
+.toast[data-move] #cb-toastTxt{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
+.toast[data-move] .btn{min-height:44px;max-width:100%}
+.strow.cb-starter-drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
