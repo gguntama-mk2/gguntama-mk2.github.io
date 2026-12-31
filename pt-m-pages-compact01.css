@@ -23,4 +23,6 @@ html #pt-live .ptl-fav::after{inset:-10px -8px}
 /* キャラクター選択を4列にする（全ページ共通）。名前は1行に収める */
 html[data-pt-m16="1"] #charSheet #chargrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 html[data-pt-m16="1"] #charSheet #chargrid .chbtn{padding:5px 1px}
-html[data-pt-m16="1"] #charSheet #chargrid .chbtn .n{font-size:clamp(8.5px,2.7vw,12px);letter-spacing:-.04em;white-space:nowrap}
+html[data-pt-m16="1"] #charSheet #chargrid .chbtn .n{font-size:12px;line-height:1.2;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
+
+@media(max-width:389px){html[data-pt-m16="1"] #charSheet #chargrid{grid-template-columns:repeat(3,minmax(0,1fr))}}

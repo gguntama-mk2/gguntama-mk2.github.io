@@ -161,3 +161,21 @@ dialog.shdlg{width:min(720px,94vw)}
 @media(min-width:820px){:host(:not(.stm)) .filters > #cb-tools{align-self:flex-start}}
 /* 「次の動画へ」を押しやすくする */
 :host(.stm) #cb-vidNext{min-height:40px;padding-inline:8px}
+
+/* Combo review: readable commands, draft notification reflow and touch targets. */
+[data-pt-diff="1"]{box-sizing:border-box;min-width:0;max-width:100%}
+[data-pt-diff="1"] > span{min-width:0;overflow-wrap:anywhere}
+[data-pt-diff="1"] > .btn{flex:0 0 auto;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.stmain .combo .recipe,.stmain .combo .cnicons{font-size:max(12px,.75rem)}
+.stmain .combo .recipe .ct,.stmain .combo .recipe:is(.raw,.empty),.stmain .combo .cnicons .ct{font-size:max(13px,.8125rem)}
+.stmain .combo :is(.recipe,.cnicons) :is(.tor,.dsh,.hb,.ra,.hd,.tch,.jst,.hld,.kk,.smv){font-size:max(12px,.75rem)}
+.mkhelp{font-size:.8125rem;color:var(--sub);margin:6px 0 12px;line-height:1.6}
+.mkhelp summary{width:fit-content;max-width:100%;cursor:pointer;color:var(--text)}
+.mkhelp p{margin:4px 0;overflow-wrap:anywhere}
+@media(max-width:819px){
+ :host(.stm) [data-pt-diff="1"] > :is(span,.btn){flex:1 1 100%;min-width:0}
+ :host(.stm) :is(.mkbtn,.lvhelp,.mkhelp summary){min-height:44px;box-sizing:border-box}
+ :host(.stm) .lvhelp{min-width:44px;margin:0;padding:0 4px}
+ :host(.stm) .lvhelp::before{content:none}
+ :host(.stm) .mkhelp summary{line-height:44px}
+}
