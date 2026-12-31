@@ -65,11 +65,23 @@
   if(page==='stats')for(const a of document.querySelectorAll('#login a'))a.target='_top';
   const content=document.querySelector(({stats:'body > .wrap',tools:'#pt-tools','community-polls':'#pt-poll-public',analytics:'main.page',live:'#pt-live','world-statistics':'main.main-content','analytics-history':'main.page'})[page]);
   if(!content)return;
-  let raf=0,last=0;
+  let raf=0,last=0,probeWidth=0,probeCount=0,probeNatural=0;
   function measure(){
    raf=0;
    if(document.documentElement.dataset.ptM30Pending)return;
-   const h=Math.ceil(content.getBoundingClientRect().bottom+scrollY+8);
+   let h=Math.ceil(content.getBoundingClientRect().bottom+scrollY+8);
+   if(page==='stats'){
+    // Width-responsive graphs can be shorter after a classic scrollbar appears.
+    // The parent may then size the iframe to that narrow geometry, retaining a gutter
+    // even when no vertical overflow remains. Give the full-width layout a bounded
+    // chance to settle; keep ordinary scrolling available if it does not.
+    const root=document.documentElement,bar=innerWidth-root.clientWidth;
+    if(probeWidth!==innerWidth||Math.abs(h-probeNatural)>256){probeWidth=innerWidth;probeCount=0;probeNatural=h;}
+    if(bar>0&&root.scrollHeight<=root.clientHeight&&h<=innerHeight+1&&
+       (!last||innerHeight>=last)&&probeCount<2&&innerHeight<100000){
+     h=Math.min(100000,Math.max(h,innerHeight+(probeCount===0?96:192)));probeCount++;
+    }
+   }
    if(h<0||h===last)return;last=h;
    parent.postMessage({ptIntegrated:1,page,height:Math.min(100000,h)},location.origin);
   }
