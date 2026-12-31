@@ -25,3 +25,8 @@ html[data-pt-m-embedded="tools"] #pt-tools.pt57-host{padding-bottom:0!important;
 
 /* Short content: the common MENU must not occupy 28.5px above the sticky header. Keep the existing bottom-left placement. */
 html[data-pt-m30="sp"]:is([data-page="stats"],[data-page="tools"],[data-page="community-polls"],[data-page="analytics"],[data-page="live"],[data-page="world-statistics"],[data-page="analytics-history"]) body > #mnTab{position:fixed!important;top:auto!important;right:auto!important;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30}
+
+/* Integration05: remove standalone-only vertical space from embedded content.
+   Preserve real overflow (including inner tables, dialogs and controls). */
+html:is([data-pt-m-embedded="community-polls"],[data-pt-m-embedded="analytics"],[data-pt-m-embedded="live"],[data-pt-m-embedded="analytics-history"]) body{min-height:0!important}
+html[data-pt-m-embedded="stats"][data-pt-m30="stats"] body{padding-bottom:0!important}
