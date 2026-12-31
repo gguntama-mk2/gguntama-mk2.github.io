@@ -188,3 +188,16 @@ dialog.shdlg{width:min(720px,94vw)}
 .toast[data-move] #cb-toastTxt{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}
 .toast[data-move] .btn{min-height:44px;max-width:100%}
 .strow.cb-starter-drop,.stgh.cb-starter-drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
+
+/* 始動技表示順専用：コンボカードのドラッグとは別のハンドル */
+.storder-note{color:var(--sub);font-size:.75rem;padding:0 6px 5px;overflow-wrap:anywhere}
+.stentry{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:3px;position:relative;min-width:0}
+.stentry>.strow{min-width:0;padding-inline:8px}
+.stgrip{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--pt-neutral-card-bg,var(--panel));color:var(--text);font:inherit;font-size:1.4rem;cursor:grab;touch-action:none;user-select:none}
+.stgrip:hover,.stgrip:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.st-moving>.strow{opacity:.65}
+.st-moving>.stgrip{cursor:grabbing;color:var(--accent);border-color:var(--accent)}
+.stentry.st-insert-before::before,.stentry.st-insert-after::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--accent);pointer-events:none;z-index:2}
+.stentry.st-insert-before::before{top:-5px}
+.stentry.st-insert-after::after{bottom:-5px}
+@media(max-width:819px){.stentry{grid-template-columns:minmax(0,1fr) 44px}}
