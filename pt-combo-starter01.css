@@ -201,3 +201,12 @@ dialog.shdlg{width:min(720px,94vw)}
 .stentry.st-insert-before::before{top:-5px}
 .stentry.st-insert-after::after{bottom:-5px}
 @media(max-width:819px){.stentry{grid-template-columns:minmax(0,1fr) 44px}}
+
+/* 全キャラ共通の分類は名前と件数を縦に並べ、操作ボタンの追加で名前が縦書き状になるのを防ぐ */
+.catrow.catall .cathd{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px 6px;align-items:center}
+.catrow.catall .catnm{grid-column:1;grid-row:1;min-width:0}
+.catrow.catall .catn{grid-column:1;grid-row:2;min-width:0;margin:0}
+.catrow.catall .catplus{grid-column:2;grid-row:1/span 2}
+.catrow.catall .catren{grid-column:3;grid-row:1/span 2}
+.catrow.catall .catdel{grid-column:4;grid-row:1/span 2}
+.stgh.st-group-drop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
