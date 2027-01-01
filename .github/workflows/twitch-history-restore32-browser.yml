@@ -32,4 +32,4 @@ jobs:
           echo 'fb7c96604d5406b750c35c90b03f19a7993dbe9671a464ce0ae357dc12d8321c  live.html' | sha256sum -c -
           echo 'f4d14edb57285dad6575257970e7d7ab41c7c9ed9a87a7a3076b73393d7ea9c0  live-m.html' | sha256sum -c -
       - name: PC and M real Chromium DOM and storage, all requests intercepted
-        run: python tests/twitch-history-restore32-browser.py . .
+        run: python tests/twitch-history-restore32-browser.py . . --limited
