@@ -1,0 +1,35 @@
+name: Twitch history restore32 isolated browser
+on:
+  push:
+    branches: [test/twitch-history-restore32-20270101]
+    paths: ['.github/workflows/twitch-history-restore32-browser.yml']
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /live.html
+            /live-m.html
+            /assets/pt-live/history01.js
+            /tests/twitch-history-restore32-browser.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated browser
+        run: |
+          python -m pip install --disable-pip-version-check playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Validate exact three candidate files
+        run: |
+          echo '6a597f5c78dd7d71eaf4fa9f31d1e34d6b2290588613afb03ab53b5f8cdbae3f  assets/pt-live/history01.js' | sha256sum -c -
+          echo 'fb7c96604d5406b750c35c90b03f19a7993dbe9671a464ce0ae357dc12d8321c  live.html' | sha256sum -c -
+          echo 'f4d14edb57285dad6575257970e7d7ab41c7c9ed9a87a7a3076b73393d7ea9c0  live-m.html' | sha256sum -c -
+      - name: PC and M real Chromium DOM and storage, all requests intercepted
+        run: python tests/twitch-history-restore32-browser.py . .
