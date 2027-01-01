@@ -24,12 +24,16 @@
  const recentHistory=new Map();let recentKey='',recentExpiry=Infinity;
  // Memory-only prior verified observation; never a current LIVE card.
  let lastTwitchObservation=null;
- // PC/M have no legacy preview mount. Keep the prior observation outside
- // both the active list and the 30-day history. No fetch, image or storage.
- let priorPanel=null,priorKey='';
- function renderPrior(missing,q,lang){
+ // Prior observations are display-only, never members of the live snapshot.
+ // Use the ordinary list layout, with distinctly labelled, image-free cards.
+ const priorCards=new Map();
+ function clearPrior(){for(const node of priorCards.values())node.remove();priorCards.clear();}
+ function renderPrior(missing,q,lang,order){
   const saved=lastTwitchObservation,t=age();
-  const allowed=enabled&&missing.includes('twitch')&&waitStarted!==null&&waiting()
+  // Bridge the local handover as well as a verified 204 wait. A failure,
+  // clock discontinuity, confirmed replacement or expiry ends this display.
+  // This does not renew the lease, alter retries, or assert a LIVE status.
+  const allowed=enabled&&missing.includes('twitch')&&displayWait()
    &&saved&&confirmed&&saved.stamp===confirmed.stamp&&t>=TTL&&t<TTL+WAIT_CAP;
   const rows=allowed?saved.rows.filter(r=>{
    const l=r.language?.split('-')[0]||'';
@@ -37,28 +41,41 @@
     &&(!q||(r.name+' '+r.title).normalize('NFKC').toLocaleLowerCase().includes(q))
     &&(!lang||(lang==='unknown'?!l:lang==='other'?!!l&&!['ja','en','ko','zh'].includes(l):l===lang));
   }):[];
-  if(!rows.length){
-   priorPanel?.remove();priorPanel=null;priorKey='';return;
-  }
+  if(order==='name')rows.sort((a,b)=>a.name.localeCompare(b.name,'ja'));
   rows.sort((a,b)=>Number(prefs.fav.has('twitch:'+b.login))-Number(prefs.fav.has('twitch:'+a.login)));
-  const key=JSON.stringify([saved.stamp,rows.map(r=>r.login)]);
-  if(priorPanel&&priorKey===key)return;
-  const panel=text('section','','ptl-prior'),heading=text('h3','Twitch 前回の記録');
-  heading.id='live-prior-title';panel.id='live-twitch-previous';
-  panel.setAttribute('aria-labelledby',heading.id);
-  const entries=text('ul','');
-  for(const r of rows){
-   const row=text('li',''),name=text('strong',r.name),title=text('span',r.title);
-   name.dir=title.dir='auto';name.title=r.name;title.title=r.title;
-   row.append(name,title);entries.append(row);
+  const keyed=rows.map(r=>[JSON.stringify([saved.stamp,r.login]),r]),desired=new Set(keyed.map(x=>x[0]));
+  for(const [key,node] of priorCards)if(!desired.has(key)){node.remove();priorCards.delete(key);}
+  for(let i=0;i<keyed.length;i++){
+   const [key,r]=keyed[i];let item=priorCards.get(key);
+   const k='twitch:'+r.login, favOn=prefs.fav.has(k);
+   if(!item){
+    item=text('article','','ptl-stream ptl-prior-card');
+    item.dataset.observation='previous';
+    const frame=text('a','','ptl-thumbnail'),main=text('div','','ptl-stream-main'),head=text('div','','ptl-row-head'),foot=text('div','','ptl-row-foot'),view=text('div','','ptl-viewers');
+    const url='https://www.twitch.tv/'+r.login;
+    frame.href=url;frame.target='_blank';frame.rel='noopener noreferrer';frame.setAttribute('aria-label',r.name+' のTwitchチャンネルを開く');
+    frame.append(text('span','前回確認','ptl-thumbnail-fallback'));
+    const a=text('a',r.name,'ptl-row-name');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title=r.name+'\n'+r.title;a.dir='auto';
+    const fav=button('','ptl-fav',()=>setPref('fav',k,r.name,!prefs.fav.has(k)));
+    head.append(fav,serviceIcon('twitch'),a);
+    const title=text('p',r.title);title.dir='auto';title.title=r.title;
+    foot.append(text('small','最終確認 '+clockLabel(saved.stamp).replace('（日本時間）','')));
+    const hide=button('非表示','ptl-row-hide',()=>setPref('hide',k,r.name,true));hide.setAttribute('aria-label',r.name+' を自分の画面で非表示にする');
+    main.append(head,title,foot);
+    view.append(text('strong','確認待ち','ptl-prior-badge'),text('span','現在未確認','ptl-row-elapsed'),hide);
+    item.append(frame,main,view);priorCards.set(key,item);
+   }
+   const fav=item.querySelector('.ptl-fav');
+   syncFav(fav,{provider:'twitch',official_url:'https://www.twitch.tv/'+r.login,display_name:r.name});
+   item.toggleAttribute('data-fav',favOn);
+   const index=cards.size+i;
+   if(list.children[index]!==item)list.insertBefore(item,list.children[index]||null);
   }
-  panel.append(heading,text('p',clockLabel(saved.stamp)+' · 現在の配信状況は未確認です。'),entries);
-  if(priorPanel)priorPanel.replaceWith(panel);else list.after(panel);
-  priorPanel=panel;priorKey=key;
+  return rows.length;
  }
- function renderRecent(missing,q,lang){
+ function renderRecent(missing,q,lang,order){
   const box=$('live-recent-preview'),target=$('live-recent-rows');
-  if(!box||!target)return renderPrior(missing,q,lang);
+  if(!box||!target)return renderPrior(missing,q,lang,order);
   const cutoff=now()-86400, selected=[];
   if(enabled&&!lang)for(const service of missing){
    const seen=new Set();
@@ -82,6 +99,7 @@
    }
   }
   box.hidden=selected.length===0;
+  return 0;
  }
  document.addEventListener('pt-live-recent-history',e=>{
   const d=e.detail;if(!d||!['twitch','youtube'].includes(d.service)||!Array.isArray(d.rows))return;
@@ -475,9 +493,10 @@
   });
   renderHidden();
   $('live-count').textContent='件数：'+(available?rows.length:'—');
-  $('live-filter-summary').textContent=available?rows.length+'件の配信を表示'+(hidden?'（非表示 '+hidden+'件）':''):'';
+  const priorCount=renderRecent([...(enabled&&activeProvider()&&!twitchAvailable?['twitch']:[]),...(ytActive()&&!youtubeAvailable?['youtube']:[])],q,lang,order);
+  const summary=available?rows.length+'件の配信を表示'+(hidden?'（非表示 '+hidden+'件）':''):'';
+  $('live-filter-summary').textContent=[summary,priorCount?'Twitch 前回確認 '+priorCount+'件（現在未確認）':''].filter(Boolean).join(' / ');
   showStatus(available,rows.length,available&&allRows.length>0&&Boolean(q||lang||hidden),status.partial);
-  renderRecent([...(enabled&&activeProvider()&&!twitchAvailable?['twitch']:[]),...(ytActive()&&!youtubeAvailable?['youtube']:[])],q,lang);
  }
  async function readBounded(response){
   if(response.status!==200||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body){try{await response.body?.cancel();}catch(_){}throw Error('response');}
@@ -516,21 +535,20 @@
   const w=Date.now(),m=monotonic(),wallGap=w-wallSample,elapsed=m-monoSample;
   wallSample=w;monoSample=m;
   // A clock discontinuity cannot revive a previous observation.
-  if(lastTwitchObservation&&(wallGap<0||elapsed<0||Math.abs(wallGap-elapsed)>2000)){
-   lastTwitchObservation=null;
-   if(priorPanel){priorPanel.remove();priorPanel=null;priorKey='';}
-  }
+  const invalidated=lastTwitchObservation&&(wallGap<0||elapsed<0||Math.abs(wallGap-elapsed)>2000);
+  if(invalidated){lastTwitchObservation=null;clearPrior();}
   if((document.hidden||slept)&&wallGap-elapsed>2000){
    if(loading)suspensions++;
    if(confirmed)confirmed.origin-=wallGap-elapsed;
    if(waitStarted!==null){waitStarted-=wallGap-elapsed;retryAt=0;}
   }
+  if(invalidated)render();
  }
  function tick(){
   guardResume();slept=document.hidden;yt?.tick(ytActive());
   const m=monotonic(),box=$('live-empty');
   if(lastTwitchObservation&&confirmed&&age()>=TTL+WAIT_CAP){lastTwitchObservation=null;render();}
-  if(now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
+  if((priorCards.size&&!displayWait())||now()>=recentExpiry||(snapshot&&!fresh())||(confirmed&&confirmed.members.length&&age()>=TTL)||
      (box.dataset.state==='waiting'&&!displayWait())||$('live-status').textContent!==noticeFor(availability(enabled&&activeProvider(),ytActive(),fresh()&&activeProvider(),ytActive()&&yt.available(),displayWait(),yt?.busy?.(),yt?.connecting?.()).notice))render();
   else{
    showRecheck();
