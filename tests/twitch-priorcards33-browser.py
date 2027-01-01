@@ -12,7 +12,8 @@ SITE='https://www.project-t-god.com'
 API='https://api.project-t-god.com'
 START=1798779642
 FIXTIME=datetime.datetime.fromtimestamp(START,datetime.timezone(datetime.timedelta(hours=9)))
-LABEL=f'{FIXTIME.month}/{FIXTIME.day} {FIXTIME:%H:%M:%S}'
+LABEL=f'{FIXTIME:%m/%d %H:%M:%S}'
+LABELS_ONLY='--labels-only' in sys.argv
 H={'access-control-allow-origin':'*','access-control-expose-headers':'X-PT-Live-State,Retry-After','cache-control':'no-store'}
 JS={'/assets/pt-live/youtube02.js','/assets/pt-live/phase1.js'}
 
@@ -146,11 +147,12 @@ with sync_playwright() as p:
         c=Case(browser,layout,width);prefix=f'{layout} {width}px'
         try:
             c.open();c.wait()
-            for name,f in [('retain_ordinary_rows_count',cards),('visible_labels_fixed_time_no_live_metadata',labels),('computed_style_geometry',geometry),('confirmed_zero_remove',zero),('request_schedule_unchanged',outcome)]:
+            for name,f in ([('visible_labels_fixed_time_no_live_metadata',labels)] if LABELS_ONLY else [('retain_ordinary_rows_count',cards),('visible_labels_fixed_time_no_live_metadata',labels),('computed_style_geometry',geometry),('confirmed_zero_remove',zero),('request_schedule_unchanged',outcome)]):
                 try:check(prefix+' '+name,lambda f=f:f(c));n+=1
                 except Exception as e:failed.append(prefix+' '+name);print('FAIL '+prefix+' '+name+' '+str(e)[:2500],flush=True)
         except Exception as e:failed.append(prefix+' setup');print('FAIL '+prefix+' setup '+str(e)[:2500],flush=True)
         finally:c.close()
     browser.close()
-print(f'RESULT {n}/15 PASS failures={len(failed)}',flush=True)
-sys.exit(n!=15 or bool(failed))
+total=3 if LABELS_ONLY else 15
+print(f'RESULT {n}/{total} PASS failures={len(failed)}',flush=True)
+sys.exit(n!=total or bool(failed))

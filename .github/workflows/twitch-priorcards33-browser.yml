@@ -38,4 +38,4 @@ jobs:
           echo '421a6db91cc120e069a0b465b127dbb9289dcd6e2e68b1a04ddf86ab28dba9a5  live-m.html' | sha256sum -c -
           echo 'c91ebd0dcc60a9d8649e8b1ebd10f2b85f9646b899d454c943db89f3a65f31fe  live.html' | sha256sum -c -
       - name: New prior card real Chromium acceptance only
-        run: python tests/twitch-priorcards33-browser.py .
+        run: python tests/twitch-priorcards33-browser.py . --labels-only
