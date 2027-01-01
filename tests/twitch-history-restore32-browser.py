@@ -46,11 +46,11 @@ class Case:
         elif u.netloc=='api.project-t-god.com' and u.path in ('/api/live/v1/history','/api/live/v2/history'):
             self.calls.append((u.path,u.query))
             h={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'X-PT-Live-State,Retry-After','Cache-Control':'no-store'}
-            if self.mode=='fail':r.fulfill(status=503,headers=h,body='');return
+            if self.mode=='fail' or (self.mode=='partial-v1-fail' and u.path=='/api/live/v1/history'):r.fulfill(status=503,headers=h,body='');return
             if self.mode=='deny':r.fulfill(status=403,headers=h,body='');return
             if self.mode=='wait' and u.path=='/api/live/v1/history':
                 r.fulfill(status=204,headers=dict(h,**{'X-PT-Live-State':'waiting','Retry-After':'60'}));return
-            if self.mode=='partial' and u.path=='/api/live/v2/history':
+            if self.mode in ('partial','partial-v1-fail') and u.path=='/api/live/v2/history':
                 x=result([Y],avail={'twitch':False,'youtube':True,'chzzk':False})
             elif u.path=='/api/live/v1/history':
                 x=legacy([] if self.mode=='zero' else [T])
@@ -128,9 +128,9 @@ def tab_cached_from_partial(c):
     # A confirmed Twitch-only response should still be restorable after a reload
     # when the unified endpoint is unavailable. Save exact Twitch scope first.
     c.open();c.show('Alpha');c.tab('twitch');c.show('Alpha')
-    c.error_reload('partial');c.tab('twitch');c.show('Alpha');c.status('保存済み')
+    c.error_reload('partial-v1-fail');c.tab('twitch');c.show('Alpha');c.status('保存済み')
 
-tests=[restore_reload] if RED else [restore_reload,partial_reload,exact_twitch,planned_wait,zero_replaces,expired,no_cross_scope,storage_disabled,no_deny_replay,tab_cached_from_partial]
+tests=[tab_cached_from_partial] if '--limited' in sys.argv else [restore_reload] if RED else [restore_reload,partial_reload,exact_twitch,planned_wait,zero_replaces,expired,no_cross_scope,storage_disabled,no_deny_replay,tab_cached_from_partial]
 fail=[];n=0
 with sync_playwright() as p:
     browser=p.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage'])
