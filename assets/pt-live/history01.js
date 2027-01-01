@@ -10,6 +10,9 @@
  let waitingScope=null,twitchRetryAt=0,deferred=null;
  let drawnChannels=null,drawnRows=null,drawnPager=null,drawnSummary=null;
  const cache=new Map(),views=new Map(),CACHE_MAX=16;
+ // Separate local recovery from the ten-minute fresh-view cache. These are
+ // already-public history pages only, not current LIVE or server evidence.
+ const STORE_KEY='pt-live-history-restore/1',STORE_TTL=24*3600000,STORE_MAX=8,STORE_CHARS=512*1024;
  const scopeKey=q=>JSON.stringify([q.provider,q.channel,q.page]);
  const current=()=>({provider,channel,page});
  const expected=q=>q.provider==='all'?['twitch','youtube']:q.provider==='chzzk'?[]:[q.provider];
@@ -41,7 +44,7 @@
     throw Object.assign(Error('planned wait'),{plannedWait:true,delay});
    }
   }
-  if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Object.assign(Error('response'),{refused:r.status===503});
+  if(r.status!==200||!/^application\/json/i.test(r.headers.get('content-type')||'')||!r.body)throw Object.assign(Error('response'),{refused:r.status===503,status:r.status});
   const rd=r.body.getReader(),dec=new TextDecoder('utf-8',{fatal:true});let n=0,s='';
   try{for(;;){const {done,value}=await rd.read();if(done)break;n+=value.byteLength;if(n>MAX)throw Error('size');s+=dec.decode(value,{stream:true});}return JSON.parse(s+dec.decode());}
   finally{try{await rd.cancel();}catch(_){}rd.releaseLock();}
@@ -54,6 +57,76 @@
   const key=scopeKey(q),v=cache.get(key);if(!v)return null;
   if(performance.now()-v.at>=REFRESH){cache.delete(key);return null;}
   cache.delete(key);cache.set(key,v);return v;
+ }
+ // Persist only complete, exact Twitch-containing scopes. Do not merge
+ // differently paginated services or synthesize missing observations.
+ const scopeValid=q=>q&&(q.provider==='all'||q.provider==='twitch')&&typeof q.channel==='string'&&
+   (!q.channel||/^twitch:[a-z0-9_]{1,25}$/.test(q.channel))&&ok(q.page)&&q.page>=1&&q.page<=1000;
+ const recoverable=(q,d)=>scopeValid(q)&&valid(d)&&complete(q,d)&&d.available?.twitch===true&&d.page===q.page&&
+   d.items.length>0&&d.summary.streams>=d.items.length&&
+   d.items.every(r=>d.available?.[r.provider]===true&&(q.provider==='all'||r.provider===q.provider)&&
+     (!q.channel||r.provider+':'+r.login===q.channel)&&r.start<=r.last_seen&&(r.end===null||r.start<=r.end&&r.end<=r.last_seen))&&
+   d.channels.every(c=>d.available?.[c.provider]===true&&c.login.startsWith(c.provider+':')&&(q.provider==='all'||c.provider===q.provider));
+ function stored(){
+  try{
+   const raw=localStorage.getItem(STORE_KEY);if(!raw||raw.length>STORE_CHARS)return [];
+   const values=JSON.parse(raw),now=Date.now();if(!Array.isArray(values)||values.length>STORE_MAX)return [];
+   return values.filter(v=>v&&ok(v.at)&&v.at<=now&&now-v.at<STORE_TTL&&recoverable(v.q,v.d));
+  }catch(_){return [];}
+ }
+ function storeValues(values){
+  try{
+   let a=values.slice(0,STORE_MAX),raw=JSON.stringify(a);
+   while(a.length&&raw.length>STORE_CHARS){a.pop();raw=JSON.stringify(a);}
+   if(a.length)localStorage.setItem(STORE_KEY,raw);else localStorage.removeItem(STORE_KEY);
+  }catch(_){} // storage disabled or full must never break normal history
+ }
+ function persist(q,d){
+  if(!scopeValid(q)||!complete(q,d)||d.available?.twitch!==true)return;
+  const actual={...q,page:d.page},sameScope=v=>v.q.provider===q.provider&&v.q.channel===q.channel;
+  let next=stored().filter(v=>!sameScope(v)||v.q.page!==q.page&&v.q.page!==d.page&&v.q.page<=d.pages);
+  // A complete, authoritative zero is not an outage. Invalidate known old
+  // Twitch-containing views for that scope, including a mixed all-service cache.
+  if(d.summary.streams===0&&d.items.length===0){
+   const obsolete=v=>q.channel?v.q.channel===q.channel:
+    q.provider==='all'||v.q.provider==='twitch'||v.d.items.some(r=>r.provider==='twitch')||v.d.channels.some(c=>c.provider==='twitch');
+   next=next.filter(v=>!obsolete(v));
+   for(const [key,v] of cache){
+    const [provider,channel,page]=JSON.parse(key);
+    if(obsolete({q:{provider,channel,page},d:v.d}))cache.delete(key);
+   }
+  }
+  if(recoverable(actual,d)){
+   // Store only fields the public history renderer already uses.
+   const safe={schema:d.schema,page:d.page,pages:d.pages,observed_at:ok(d.observed_at)?d.observed_at:null,
+    available:{twitch:d.available.twitch===true,youtube:d.available.youtube===true,chzzk:false},
+    summary:{streams:d.summary.streams,seconds:d.summary.seconds,channels:d.summary.channels},
+    channels:d.channels.map(c=>({provider:c.provider,login:c.login,name:c.name,streams:c.streams,seconds:c.seconds})),
+    items:d.items.map(r=>({provider:r.provider,login:r.login,name:r.name,start:r.start,last_seen:r.last_seen,end:r.end,
+     seconds:r.seconds,titles:r.titles,archive:r.provider==='youtube'?r.archive:undefined}))};
+   next.unshift({q:actual,d:safe,at:Date.now()});
+  }
+  // A verified empty view or clamped page invalidates the previous scope,
+  // rather than letting earlier rows reappear following a subsequent error.
+  storeValues(next);
+ }
+ function forget(q){
+  if(!scopeValid(q))return;
+  const key=scopeKey(q);cache.delete(key);storeValues(stored().filter(v=>scopeKey(v.q)!==key));
+ }
+ function restore(q,reason,allowTwitchOnly=false){
+  if(!scopeValid(q))return false;
+  const values=stored(),key=scopeKey(q);
+  let entry=values.find(v=>scopeKey(v.q)===key),partial='';
+  // If every history request failed, an exact Twitch first page can still be
+  // shown in the unfiltered all tab. Never merge pages or imply all-service totals.
+  if(!entry&&allowTwitchOnly&&q.provider==='all'&&!q.channel&&q.page===1){
+   entry=values.find(v=>scopeKey(v.q)===scopeKey({provider:'twitch',channel:'',page:1}));
+   if(entry)partial='Twitchのみの';
+  }
+  if(!entry)return false;
+  const at=Math.floor(entry.at/1000),note=reason+' '+partial+'保存済み履歴（'+day(at)+' '+hm(at)+'取得時点の過去30日）を表示しています。現在の配信状況とは別です。';
+  commit(q,entry.d,note);return true; // No fresh-cache promotion or recent-history event.
  }
  // Reuse the existing history refresh. If it falls inside Retry-After,
  // postpone that same tick instead of adding an independent polling loop.
@@ -114,19 +187,27 @@
       d=await request(API+query);
      }
     }
-    catch(e){if(q.provider!=='all'||c.signal.aborted||q.channel.startsWith('youtube:'))throw e;d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
+    catch(e){if(q.provider!=='all'||c.signal.aborted||q.channel.startsWith('youtube:')||e.status===401||e.status===403)throw e;d=legacy(await request(V1+'?page='+q.page+(q.channel?'&channel='+encodeURIComponent(q.channel.replace(/^twitch:/,'')):'')));note='現在はTwitchの履歴のみ確認できています。';}
    }
    if(id!==epoch)return;
    if(!valid(d)||d.items.some(r=>d.available?.[r.provider]!==true)||d.channels.some(r=>d.available?.[r.provider]!==true))throw Error('data');
    const absent=missing(q,d);
+   // V1 fallback (or an explicitly Twitch-only V2 result) is itself a
+   // complete Twitch history page, not a complete all-service page.
+   if(q.provider==='all'&&d.available?.twitch===true&&d.available?.youtube===false&&d.available?.chzzk!==true&&
+      (!q.channel||q.channel.startsWith('twitch:'))&&d.items.every(r=>r.provider==='twitch')&&d.channels.every(c=>c.provider==='twitch')){
+    persist({...q,provider:'twitch'},d);
+   }
    if(absent.length){
     const unavailable=absent.map(label).join('・')+'の履歴を確認できません。';
     const oldNote=unavailable+'直前の確認済み履歴を表示しています。';
-    if(last&&key===scopeKey(current())&&expected(q).some(p=>last.available?.[p]===true&&d.available?.[p]!==true)){
+    const twitchZero=d.available?.twitch===true&&d.summary.streams===0&&d.items.length===0;
+    if(!twitchZero&&last&&key===scopeKey(current())&&expected(q).some(p=>last.available?.[p]===true&&d.available?.[p]!==true)){
      lastNote=oldNote+(complete(q,last)?'':'（一部のサービスのみ）');
      $('live-past-status').textContent=lastNote;return;
     }
-    if(prior&&complete(q,prior.d)){commit(q,prior.d,oldNote);return;}
+    if(!twitchZero&&prior&&complete(q,prior.d)){commit(q,prior.d,oldNote);return;}
+    if(d.available?.twitch!==true&&restore(q,unavailable))return;
     // Never replace a specific provider/channel or page with a guessed zero
     // or a differently paginated partial result. Keep the current view.
     if(q.provider!=='all'||absent.length===expected(q).length||
@@ -148,16 +229,22 @@
    }
    // Cache only complete views. Incomplete counts must never become the
    // basis for a later filter/page switch.
-   if(complete(q,d)){remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);}
+   if(complete(q,d)){
+    remember(q,d,note);if(d.page!==q.page)remember({...q,page:d.page},d,note);
+    persist(q,d);
+   }
    commit(q,d,note);
   }catch(error){
    if(id===epoch){
     if(error.plannedWait===true&&!c.signal.aborted){
      if(error.delay!==undefined)twitchRetryAt=performance.now()+error.delay*1000;
      waitingScope={...q};
+     if(restore(q,'Twitchの次回確認待ちです。',true))return;
      $('live-past-status').textContent=last?'Twitchの次回確認待ちです。直前の確認済み履歴を表示しています。':'Twitchの次回確認待ちです。自動更新までお待ちください。';
      return;
     }
+    if(error.status===401||error.status===403)forget(q);
+    else if(restore(q,'履歴の確認ができませんでした。',true))return;
     $('live-past-status').textContent=last?'履歴の切替・更新ができませんでした。直前の表示を保持しています。':'配信履歴を読み込めませんでした。時間をおいて自動で再確認します。';
    }
   }finally{clearTimeout(t);if(id===epoch){busy=false;active=null;pending=null;box.removeAttribute('aria-busy');}}
