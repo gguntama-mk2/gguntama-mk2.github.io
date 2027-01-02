@@ -37,7 +37,7 @@
       rows.forEach(function (a) {
         var c = make("a", "kt-card"); c.href = "kaitai.html?a=" + encodeURIComponent(a.id);
         var cv2 = make("div", "kt-cv");
-        if (a.cover && /^[0-9a-f]{64}$/.test(a.cover)) { var im = make("img"); im.src = API + "/api/v1/kaitai/file/" + a.cover; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.referrerPolicy = "no-referrer"; cv2.append(im); } else cv2.textContent = "📖";
+        if (a.cover && /^[0-9a-f]{64}$/.test(a.cover)) { var im = make("img"); im.src = Core.imageSrc(a.cover, "public"); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.referrerPolicy = "no-referrer"; cv2.append(im); } else cv2.textContent = "📖";
         var b = make("div", "kt-cb"), meta = make("div", "kt-meta");
         meta.append(make("span", "kt-tag", charName(a.character_id)));
         (a.tags || []).slice(0, 3).forEach(function (t) { meta.append(make("span", "kt-tag", t)); });
@@ -60,7 +60,7 @@
     (a.tags || []).forEach(function (t) { meta.append(make("span", "kt-tag", t)); }); meta.append(make("span", "", "更新 " + dateJa(a.updated_at)));
     var h1 = make("h1", "", a.title), body = make("div");
     card.append(h1, meta);
-    if (a.cover && /^[0-9a-f]{64}$/.test(a.cover)) { var cf = make("figure", "kt-fig"), ci = make("img"); ci.src = API + "/api/v1/kaitai/file/" + a.cover; ci.alt = ""; ci.referrerPolicy = "no-referrer"; cf.append(ci); card.append(cf); }
+    if (a.cover && /^[0-9a-f]{64}$/.test(a.cover)) { var cf = make("figure", "kt-fig"), ci = make("img"); ci.src = Core.imageSrc(a.cover, "public"); ci.alt = ""; ci.referrerPolicy = "no-referrer"; cf.append(ci); card.append(cf); }
     card.append(body); layout.append(card);
     var hs = Core.render(body, a.body);
     if (hs.length >= 2) {

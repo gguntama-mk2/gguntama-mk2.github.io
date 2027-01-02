@@ -9,24 +9,20 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 concurrency:
   group: site-release
   cancel-in-progress: true
 jobs:
-  release:
+  release-build:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       # 取り込みが 60 秒ほとんど進まないときは、待ち続けずにやり直す（checkout は 3 回まで試す）
       GIT_HTTP_LOW_SPEED_LIMIT: '1000'
       GIT_HTTP_LOW_SPEED_TIME: '60'
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,8 +45,21 @@ jobs:
           set -euo pipefail
           sha256sum --strict -c release/SHA256SUMS.txt
           node release/build_site.cjs _site
+      - name: Reject unexpected or sensitive staged publication files
+        run: python3 release/security_gate01.py _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
+  release:
+    needs: release-build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

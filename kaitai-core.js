@@ -14,7 +14,9 @@
   var BAD_STYLE = /url\s*\(|expression|javascript|@|\\|var\s*\(|\/\*|<|>|!important/i;
   var DROP = { script: 1, style: 1, iframe: 1, object: 1, embed: 1, noscript: 1, template: 1, textarea: 1, select: 1, svg: 1, math: 1, title: 1, head: 1 };
   var OK = { display: /^(block|inline-block|inline|flex|grid)$/, position: /^(relative|absolute)$/, "z-index": /^\d{1,2}$/, overflow: /^(hidden|visible|auto)$/, float: /^(left|right|none)$/ };
-  var FILE_RE = /^(?:https:\/\/[A-Za-z0-9.-]+)?\/api\/v1\/kaitai\/file\/([0-9a-f]{64})$/;
+  var FILE_RE = /^(?:https:\/\/[A-Za-z0-9.-]+)?\/api\/v1\/kaitai\/(?:file|file-v14)\/([0-9a-f]{64})$/;
+  var IMAGE_LINK_RE = /^(?:https:\/\/(?:api|www)\.project-t-god\.com)?\/api\/v1\/kaitai\/(?:file|file-v14)\/([0-9a-f]{64})$/;
+  var PRIVATE_FILE = "/api/v1/admin/kaitai/file/";
   var HREF_RE = /^(?:https?:\/\/[^\s"'<>]{1,500}|\/[A-Za-z0-9_.\/?=&%#~+-]{0,300}|#[A-Za-z0-9_-]{1,60}|[a-z0-9_-]{1,40}\.html(?:[?#][A-Za-z0-9_=&%.-]{0,120})?)$/;
   var YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -31,13 +33,37 @@
     });
     return out.join(";");
   }
-  function fileSrc(v) { var m = FILE_RE.exec(String(v || "").trim()); return m ? "/api/v1/kaitai/file/" + m[1] : ""; }
+  function privateSha(v) {
+    var raw = String(v || "").trim();
+    if (API && raw.indexOf(API + PRIVATE_FILE) === 0) raw = raw.slice(API.length);
+    if (raw.indexOf(PRIVATE_FILE) !== 0) return "";
+    var sha = raw.slice(PRIVATE_FILE.length);
+    return /^[0-9a-f]{64}$/.test(sha) ? sha : "";
+  }
+  function fileSrc(v, allowPrivate) {
+    var m = FILE_RE.exec(String(v || "").trim()), sha = m ? m[1] : allowPrivate ? privateSha(v) : "";
+    return sha ? "/api/v1/kaitai/file/" + sha : "";
+  }
+  function imageSrc(sha, mode) {
+    if (!/^[0-9a-f]{64}$/.test(String(sha || ""))) return "";
+    if (mode === "private") return API + PRIVATE_FILE + sha;
+    if (mode === "public") return API + "/api/v1/kaitai/file-v14/" + sha;
+    return "/api/v1/kaitai/file/" + sha;
+  }
+  function imageLink(v, mode) {
+    var m = IMAGE_LINK_RE.exec(String(v || "").trim());
+    var sha = m ? m[1] : (mode === "private" || mode === "save") ? privateSha(v) : "";
+    return sha ? imageSrc(sha, mode) : v;
+  }
   function fullSrc(path) { return API + path; }
 
   /* 文字列の HTML → 無害化した DocumentFragment */
-  function sanitize(html, doc) {
+  function sanitize(html, doc, mode) {
     doc = doc || document;
-    var parsed = new DOMParser().parseFromString("<!doctype html><body>" + String(html || ""), "text/html");
+    // Template contents are inert: untrusted or old image URLs are never
+    // requested before the allowlist and the selected delivery path are applied.
+    var parsed = doc.createElement("template");
+    parsed.innerHTML = String(html || "");
     var frag = doc.createDocumentFragment();
     (function walk(src, dst, depth) {
       for (var n = src.firstChild; n; n = n.nextSibling) {
@@ -57,8 +83,8 @@
           else if (name === "data-start") { if (/^\d{1,5}$/.test(val)) el.setAttribute(name, String(+val)); }
           else if (name === "id") { if (/^kt-[a-z0-9-]{1,40}$/.test(val)) el.setAttribute(name, val); }
           else if (allowed.indexOf(name) >= 0) {
-            if (name === "href") { if (HREF_RE.test(val.trim())) { el.setAttribute("href", val.trim()); if (/^https?:/i.test(val.trim())) { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer nofollow"); } } }
-            else if (name === "src") { var f = fileSrc(val); if (f) el.setAttribute("src", f); }
+            if (name === "href") { if (HREF_RE.test(val.trim())) { el.setAttribute("href", imageLink(val.trim(), mode)); if (/^https?:/i.test(val.trim())) { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer nofollow"); } } }
+            else if (name === "src") { var f = fileSrc(val, mode === "private" || mode === "save"); if (f) el.setAttribute("src", imageSrc(f.slice(-64), mode)); }
             else if (/^(width|height|colspan|rowspan|start)$/.test(name)) { if (/^\d{1,4}$/.test(val)) el.setAttribute(name, String(+val)); }
             else if (name === "open") el.setAttribute("open", "");
             else el.setAttribute(name, val.slice(0, 200));
@@ -70,15 +96,18 @@
         dst.appendChild(el);
         if (!VOID[tag]) walk(n, el, depth + 1);
       }
-    })(parsed.body, frag, 0);
+    })(parsed.content, frag, 0);
     return frag;
   }
 
   /* 画像の置き場所を、API の場所に直す（保存されているのは /api/v1/kaitai/file/指紋 だけ） */
-  function fixImages(root) {
+  function fixImages(root, mode) {
     root.querySelectorAll("img").forEach(function (im) {
-      var s = im.getAttribute("src") || "";
-      if (s.charAt(0) === "/") { im.setAttribute("src", fullSrc(s)); }
+      var s = im.getAttribute("src") || "", f = fileSrc(s, mode === "private");
+      if (f) {
+        var next = imageSrc(f.slice(-64), mode || "public");
+        if (next !== s) im.setAttribute("src", next);
+      }
       if (!im.getAttribute("loading")) im.setAttribute("loading", "lazy");
       im.setAttribute("decoding", "async");
       im.setAttribute("referrerpolicy", "no-referrer");
@@ -119,8 +148,9 @@
     opts = opts || {};
     root.textContent = "";
     root.classList.add("kt-body");
-    root.appendChild(sanitize(html));
-    fixImages(root);
+    var mode = opts.privateImages ? "private" : "public";
+    root.appendChild(sanitize(html, document, mode));
+    fixImages(root, mode);
     if (!opts.editing) { wireVideos(root); glossary(root); }
     return headings(root);
   }
@@ -376,7 +406,7 @@
     });
   }
 
-  window.PTKaitaiCore = { recipe: recipe, recipeHasIcon: recipeHasIcon, capHtml: capHtml, ciHtml: ciHtml, sepHtml: sepHtml, CAPS: CAPS, notation: notation, looksLikeNotation: looksLikeNotation, notationText: notationText, notationPNG: notationPNG, glossary: glossary, GLOSS: GLOSS, API: API, sanitize: sanitize, render: render, headings: headings, cleanStyle: cleanStyle, fixImages: fixImages, wireVideos: wireVideos, fileSrc: fileSrc, fullSrc: fullSrc, YT_ID: YT_ID,
+  window.PTKaitaiCore = { recipe: recipe, recipeHasIcon: recipeHasIcon, capHtml: capHtml, ciHtml: ciHtml, sepHtml: sepHtml, CAPS: CAPS, notation: notation, looksLikeNotation: looksLikeNotation, notationText: notationText, notationPNG: notationPNG, glossary: glossary, GLOSS: GLOSS, API: API, sanitize: sanitize, render: render, headings: headings, cleanStyle: cleanStyle, fixImages: fixImages, imageSrc: imageSrc, wireVideos: wireVideos, fileSrc: fileSrc, fullSrc: fullSrc, YT_ID: YT_ID,
     ytParse: function (s) {
       s = String(s == null ? "" : s).trim(); if (!s || s.length > 300 || /\s/.test(s)) return null;
       if (YT_ID.test(s)) return { id: s, start: 0 };
