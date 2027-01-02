@@ -810,12 +810,12 @@ function mvTimingNameOf(idx,n,k){
  // Only the actual 6n23/6n3 route spelling and the matching explicit 3+button condition.
  // The original route wins (e.g. Heihachi's normal/blue fastest thunder god fist).
  const alt=bare.replace(/6n(2?)3(lp|rp|lk|rk)\(3と\2同時押し\)$/,(m,t,b)=>"6n"+(t?"":"2")+"3"+b+"(3と"+b+"同時押し)");
- if(alt!==bare){const name=idx.tm.get(alt);if(name)return[name,true];}
+ if(alt!==bare){const name=idx.tm.get(alt);if(name)return[name,bare!==k];}
  // Devil Jin's actual table says (ジャスト), not (3とRP同時押し).
  // Match only the indexed fastest wind god fist; never infer this for a different move.
  if(/6n(?:2)?3rp\(3とrp同時押し\)$/.test(bare)){
   const j=bare.replace(/6n(?:2)?3rp\(3とrp同時押し\)$/,"6n23rp(ジャスト)");
-  const name=idx.tm.get(j);if(name==="最速風神拳")return[name,true];
+  const name=idx.tm.get(j);if(name==="最速風神拳")return[name,bare!==k];
  }
  // If the palette used only "ジャスト", the registered explicit 3+button route is a
  // prediction, not a verified new input notation. Keep same-route priority.
@@ -828,7 +828,9 @@ function mvTimingNameOf(idx,n,k){
  // Never silently convert an explicitly timed input to an ordinary move.
  return["",false];
 }
-function mvIndex(j){const ex=new Map(),st=new Map(),dh=new Map(),tm=new Map();(Array.isArray(j)?j:[]).forEach(m=>{const cmd=m&&m.a&&m.a.command,nm=m&&m.name;if(!cmd||!nm)return;const e=cmdKey(cmd),k=starterKey(cmd),d=mvDirectionKey(cmd),entry={n:String(nm),p:/[(（]/.test(cmd),h:/ホールド/.test(cmd)};if(e&&!ex.has(e))ex.set(e,String(nm));const t=mvTimingKey(cmd);if(t&&!tm.has(t))tm.set(t,String(nm));if(k){const l=st.get(k)||[];l.push(entry);st.set(k,l);}if(/[1-46-9]\^/.test(d)){const l=dh.get(d)||[];l.push(entry);dh.set(d,l);}});return{ex,st,dh,tm};}
+/* Full registered command/name equality is distinct from permissive starter prediction. */
+function mvRegisteredKey(t){return normQ(t).replace(/（/g,"(").replace(/）/g,")").replace(/＋/g,"+");}
+function mvIndex(j){const ex=new Map(),st=new Map(),dh=new Map(),tm=new Map(),raw=new Map(),full=new Map(),names=new Map();(Array.isArray(j)?j:[]).forEach(m=>{const cmd=m&&m.a&&m.a.command,nm=m&&m.name;if(!nm)return;const name=String(nm),nk=mvRegisteredKey(name);if(nk&&!names.has(nk))names.set(nk,name);if(!cmd)return;const rc=String(cmd).trim(),fc=mvRegisteredKey(cmd);if(rc&&!raw.has(rc))raw.set(rc,name);if(fc&&!full.has(fc))full.set(fc,name);const e=cmdKey(cmd),k=starterKey(cmd),d=mvDirectionKey(cmd),entry={n:name,p:/[(（]/.test(cmd),h:/ホールド/.test(cmd)};if(e&&!ex.has(e))ex.set(e,name);const t=mvTimingKey(cmd);if(t&&!tm.has(t))tm.set(t,name);if(k){const l=st.get(k)||[];l.push(entry);st.set(k,l);}if(/[1-46-9]\^/.test(d)){const l=dh.get(d)||[];l.push(entry);dh.set(d,l);}});return{ex,st,dh,tm,raw,full,names};}
 function mvPick(l,hold){if(!l||!l.length)return"";const hh=hold?l.filter(x=>x.h):[];if(hh.length)l=hh;else{const plain=l.filter(x=>!x.p);if(plain.length)l=plain;}const names=Array.from(new Set(l.map(x=>x.n)));return names.length>2?names.slice(0,2).join("／")+" ほか":names.join("／");}
 /* 返り値 [技名, 予想か]。「2LK派生なし」のように後ろに説明が付いていても、先頭のコマンドから技名を予想する */
 const MV_HEAD=/^(?:ヒート|se|武の境地|無刀ノ極|しゃがみ|背向け)*[0-9a-z+]*/;
@@ -842,10 +844,10 @@ function mvHoldNameOf(idx,n,k){
  for(const d of keys){const b=d.replace(/([1-46-9])\^/g,"$1");const r=idx.ex.get(b)||mvPick((idx.st.get(b)||[]).filter(x=>!x.h),false);if(r)return[r,true];}
  return["",false];
 }
-function mvNameOf(idx,n){if(!idx||!n)return["",false];const e=cmdKey(n);if(idx.ex.has(e))return[idx.ex.get(e),false];const t=mvTimingKey(n);if(t)return mvTimingNameOf(idx,n,t);const d=mvDirectionKey(n);if(/[1-46-9]\^/.test(d))return mvHoldNameOf(idx,n,d);const k=starterKey(n);if(!k)return["",false];const hold=/ホールド/.test(n);let r=mvPick(idx.st.get(k),hold);if(r)return[r,false];if(/[\/、，,]/.test(n))return["",false];const m=MV_HEAD.exec(k);let h=m?m[0].replace(/(?:ch|nh)+$/,""):"";if(h&&h!==k&&h.length>=2){r=mvPick(idx.st.get(h),hold);if(r)return[r,true];}return["",false];}
+function mvNameOf(idx,n){if(!idx||!n)return["",false];const raw=String(n).trim(),full=mvRegisteredKey(n);if(idx.raw.has(raw))return[idx.raw.get(raw),false];if(idx.full.has(full))return[idx.full.get(full),false];if(idx.names.has(full))return[idx.names.get(full),false];const e=cmdKey(n);if(idx.ex.has(e))return[idx.ex.get(e),false];const t=mvTimingKey(n);if(t)return mvTimingNameOf(idx,n,t);const d=mvDirectionKey(n);if(/[1-46-9]\^/.test(d))return mvHoldNameOf(idx,n,d);const k=starterKey(n);if(!k)return["",false];const hold=/ホールド/.test(n);let r=mvPick(idx.st.get(k),hold);if(r)return[r,false];if(/[\/、，,]/.test(n))return["",false];const m=MV_HEAD.exec(k);let h=m?m[0].replace(/(?:ch|nh)+$/,""):"";if(h&&h!==k&&h.length>=2){r=mvPick(idx.st.get(h),hold);if(r)return[r,true];}return["",false];}
 function mvGet(cid,cb){if(MVN[cid]===undefined){MVN[cid]=null;MVN_WAIT[cid]=[];fetch("c/"+encodeURIComponent(cid)+".json").then(r=>r.ok?r.json():null).then(j=>{MVN[cid]=j?mvIndex(j):false;}).catch(()=>{MVN[cid]=false;}).then(()=>{const w=MVN_WAIT[cid]||[];delete MVN_WAIT[cid];w.forEach(f=>{try{f();}catch(e){}});});}
 if(cb&&MVN[cid]===null&&MVN_WAIT[cid])MVN_WAIT[cid].push(cb);return MVN[cid]||null;}
-function mvFill(el,cid,n){const r=mvNameOf(MVN[cid]||null,n),nm=r[0];el.textContent="";if(!nm){el.hidden=true;return;}const s=document.createElement("small");s.textContent=r[1]?"技名（予想）":"技名";el.append(s,document.createTextNode(nm));el.hidden=false;}
+function mvFill(el,cid,n){const r=mvNameOf(MVN[cid]||null,n),nm=r[0];el.textContent="";if(!nm){el.hidden=true;return;}const s=document.createElement("small");s.textContent="技名";el.append(s,document.createTextNode(nm));el.hidden=false;}
 function mvTag(cid,n){if(!n||!starterKey(n))return null;const el=document.createElement("div");el.className="cmvname";el.hidden=true;const idx=mvGet(cid,()=>{if(el.isConnected)mvFill(el,cid,n);});if(idx)mvFill(el,cid,n);return el;}
 function cardEl(c,showG,canDrag){const cid=current;const card=document.createElement("article");card.className="combo";card.dataset.id=c.id;card.classList.toggle("arch",isArch(c));card.classList.toggle("sel",sel.has(c.id));card.dataset.grp=showG?"":(c.g||"その他");const hd=document.createElement("div");hd.className="chead";if(canDrag)hd.appendChild(gripEl(c,card));const sl=document.createElement("label");sl.className="selchk";const sb=document.createElement("input");sb.type="checkbox";sb.className="selbox";sb.checked=sel.has(c.id);sb.setAttribute("aria-label",holdDisplay(c.n||"コンボ")+" を削除する対象に選ぶ");sb.onchange=()=>{if(sb.checked)sel.add(c.id);else sel.delete(c.id);card.classList.toggle("sel",sb.checked);updateBulk();};sl.appendChild(sb);hd.appendChild(sl);card.addEventListener("click",e=>{if(!selMode||(e.target.closest&&e.target.closest("input, textarea, button, label, select, a")))return;sb.checked= !sb.checked;sb.onchange();});const no=numMap.get(c.id);if(no){const nb=document.createElement("span");nb.className="cno";nb.dataset.no=String(no);nb.title="上から"+no+"番目のコンボ";nb.setAttribute("aria-label","コンボ番号 "+no);const ns=document.createElement("small");ns.textContent="No.";nb.append(ns,document.createTextNode(String(no)));hd.appendChild(nb);}
 const h=document.createElement("h3");h.className="cn"+(c.n?"":" none");h.textContent=holdDisplay(c.n||"（名前なし）");hd.appendChild(h);if(c.d!==undefined&&c.d!==null&&String(c.d)!==""){const d=document.createElement("span");d.className="dmg";const s=document.createElement("small");s.textContent="ダメージ";d.append(s,document.createTextNode(String(c.d)));hd.appendChild(d);}
